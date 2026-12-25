@@ -128,7 +128,11 @@ pub fn run(game: Game, options: &Options) -> Result<(), Box<dyn Error>> {
                 .map_err(|error| format!("{}: {error}", path.display()))?;
             let cinematic = Cinematic::parse(&text)
                 .map_err(|error| format!("{}: {error}", path.display()))?;
-            Some(Player::new(cinematic))
+            let mut player = Player::new(cinematic);
+            if options.cinematic_start > 0.0 {
+                player.seek(options.cinematic_start);
+            }
+            Some(player)
         }
         None => None,
     };

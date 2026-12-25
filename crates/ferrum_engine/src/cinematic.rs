@@ -245,7 +245,7 @@ fn blend(from: &Transform, to: &Transform, u: f32) -> Transform {
     }
 }
 
-/// A cinematic and how far it has got. Sounds play once, not every frame.
+/// A cinematic and how far it has got. Sounds and events play once.
 pub struct Player {
     cinematic: Cinematic,
     played: Vec<bool>,
@@ -269,6 +269,26 @@ impl Player {
 
     pub fn time(&self) -> f32 {
         self.t
+    }
+
+    /// Start at a moment: sounds and events before it are already done.
+    pub fn seek(&mut self, at: f32) {
+        self.t = at.clamp(0.0, self.cinematic.duration);
+        self.played = self
+            .cinematic
+            .sounds
+            .iter()
+            .map(|sound| sound.at <= self.t)
+            .collect();
+        self.played_events = self
+            .cinematic
+            .events
+            .iter()
+            .map(|event| event.at <= self.t)
+            .collect();
+        if self.t >= self.cinematic.duration && !self.cinematic.repeat {
+            self.done = true;
+        }
     }
 
     /// Where the camera is now, if the cinematic has a camera track.
