@@ -59,6 +59,9 @@ pub struct Event {
     /// Time the motion takes to blend in.
     #[serde(default)]
     pub over: Option<f32>,
+    /// A sound to play at the same moment, at the actor.
+    #[serde(default)]
+    pub sound: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -356,6 +359,9 @@ impl Player {
                 return Err(format!("the mesh of {} is not available", event.target));
             };
             mesh.play(&event.clip, event.joint.as_deref(), event.over.unwrap_or(0.0));
+            if let Some(sound) = &event.sound {
+                world.play_sound(sound, world.actor_transform(actor).translation);
+            }
         }
         for (index, sound) in self.cinematic.sounds.iter().enumerate() {
             if self.played[index] || self.t < sound.at {
