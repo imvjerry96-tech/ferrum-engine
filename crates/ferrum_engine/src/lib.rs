@@ -5,6 +5,7 @@
 
 mod actor;
 pub mod actors;
+mod cinematic;
 mod component;
 pub mod components;
 mod errands;
@@ -26,6 +27,7 @@ mod timer;
 mod world;
 
 pub use actor::{Actor, ActorId, Ctx, TickGroup};
+pub use cinematic::{Cinematic, Player};
 pub use component::{Collision, Component, ComponentId};
 pub use errands::Goal;
 pub use input::{ActionState, PlayerInput};

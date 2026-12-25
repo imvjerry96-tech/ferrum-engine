@@ -1,0 +1,271 @@
+//! A cutscene: tracks of keys played in time order, for camera, actors and sound.
+//!
+//! A cinematic is a text file. Every track names an actor and gives keys, each
+//! with a time and a place. Between two keys the actor goes in a straight line
+//! or smoothly, and after the last key it stays where it is. A sound track says
+//! when a sound starts and where it comes from.
+
+use serde::Deserialize;
+
+use ferrum_core::{Quat, Transform, Vec3};
+
+use crate::World;
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct Cinematic {
+    pub duration: f32,
+    #[serde(default)]
+    pub camera: Option<CameraTrack>,
+    #[serde(default)]
+    pub actors: Vec<ActorTrack>,
+    #[serde(default)]
+    pub sounds: Vec<SoundTrack>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct CameraTrack {
+    /// The actor that carries the camera.
+    pub target: String,
+    pub keys: Vec<Key>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct ActorTrack {
+    pub target: String,
+    pub keys: Vec<Key>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct Key {
+    pub at: f32,
+    pub location: [f32; 3],
+    /// x, y, z, w of the rotation. Identity when it is left out.
+    #[serde(default)]
+    pub rotation: [f32; 4],
+    #[serde(default = "ones")]
+    pub scale: [f32; 3],
+    #[serde(default)]
+    pub ease: Ease,
+}
+
+fn ones() -> [f32; 3] {
+    [1.0; 3]
+}
+
+/// How an actor gets from one key to the next.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Ease {
+    /// Same speed all the way.
+    #[default]
+    Linear,
+    /// Slow at both ends, fast in the middle.
+    Smooth,
+}
+
+impl Key {
+    fn transform(&self) -> Transform {
+        Transform {
+            translation: Vec3::new(self.location[0], self.location[1], self.location[2]),
+            rotation: Quat::from_xyzw(
+                self.rotation[0],
+                self.rotation[1],
+                self.rotation[2],
+                self.rotation[3],
+            ),
+            scale: Vec3::new(self.scale[0], self.scale[1], self.scale[2]),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct SoundTrack {
+    pub at: f32,
+    pub sound: String,
+    /// Comes from an actor, so it moves with it.
+    #[serde(default)]
+    pub actor: Option<String>,
+    /// Or from a fixed place, in the world.
+    #[serde(default)]
+    pub location: Option<[f32; 3]>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Sound {
+    pub sound: String,
+    pub actor: Option<String>,
+    pub location: Option<Vec3>,
+}
+
+/// What the cinematic says at one moment, before anybody is touched.
+#[derive(Clone, Debug, Default)]
+pub struct Frame {
+    pub camera: Option<Transform>,
+    pub actors: Vec<(String, Transform)>,
+    pub sounds: Vec<Sound>,
+}
+
+impl Cinematic {
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let mut cinematic: Self = serde_json::from_str(text)
+            .map_err(|error| format!("the cinematic is not valid: {error}"))?;
+        for keys in cinematic
+            .camera
+            .as_mut()
+            .map(|track| &mut track.keys)
+            .into_iter()
+            .chain(cinematic.actors.iter_mut().map(|track| &mut track.keys))
+        {
+            keys.sort_by(|a, b| a.at.total_cmp(&b.at));
+        }
+        Ok(cinematic)
+    }
+
+    /// What is true at time `t`, with the last key before it and the first
+    /// key after it.
+    pub fn sample(&self, t: f32) -> Frame {
+        let t = t.clamp(0.0, self.duration);
+        let camera = self
+            .camera
+            .as_ref()
+            .and_then(|track| transform_of(&track.keys, t));
+        let actors = self
+            .actors
+            .iter()
+            .filter_map(|track| transform_of(&track.keys, t).map(|place| (track.target.clone(), place)))
+            .collect();
+        let sounds = self
+            .sounds
+            .iter()
+            .filter(|sound| sound.at <= t)
+            .map(|sound| Sound {
+                sound: sound.sound.clone(),
+                actor: sound.actor.clone(),
+                location: sound.location.map(|location| Vec3::new(location[0], location[1], location[2])),
+            })
+            .collect();
+        Frame {
+            camera,
+            actors,
+            sounds,
+        }
+    }
+}
+
+fn transform_of(keys: &[Key], t: f32) -> Option<Transform> {
+    let first = keys.first()?;
+    if keys.len() == 1 || t <= first.at {
+        return Some(first.transform());
+    }
+    let last = keys.last()?;
+    if t >= last.at {
+        return Some(last.transform());
+    }
+    for pair in keys.windows(2) {
+        let (a, b) = (&pair[0], &pair[1]);
+        if t >= a.at && t <= b.at {
+            let span = b.at - a.at;
+            let u = if span > 0.0 { (t - a.at) / span } else { 1.0 };
+            let u = if b.ease != Ease::Linear {
+                match b.ease {
+                    Ease::Smooth => u * u * (3.0 - 2.0 * u),
+                    Ease::Linear => u,
+                }
+            } else {
+                match a.ease {
+                    Ease::Smooth => u * u * (3.0 - 2.0 * u),
+                    Ease::Linear => u,
+                }
+            };
+            return Some(blend(&a.transform(), &b.transform(), u));
+        }
+    }
+    Some(last.transform())
+}
+
+fn blend(from: &Transform, to: &Transform, u: f32) -> Transform {
+    let lerp = |a: f32, b: f32| a + (b - a) * u;
+    Transform {
+        translation: Vec3::new(
+            lerp(from.translation.x, to.translation.x),
+            lerp(from.translation.y, to.translation.y),
+            lerp(from.translation.z, to.translation.z),
+        ),
+        rotation: from.rotation.slerp(to.rotation, u),
+        scale: Vec3::new(
+            lerp(from.scale.x, to.scale.x),
+            lerp(from.scale.y, to.scale.y),
+            lerp(from.scale.z, to.scale.z),
+        ),
+    }
+}
+
+/// A cinematic and how far it has got. Sounds play once, not every frame.
+pub struct Player {
+    cinematic: Cinematic,
+    played: Vec<bool>,
+    t: f32,
+    done: bool,
+}
+
+impl Player {
+    pub fn new(cinematic: Cinematic) -> Self {
+        let played = vec![false; cinematic.sounds.len()];
+        Self {
+            cinematic,
+            played,
+            t: 0.0,
+            done: false,
+        }
+    }
+
+    pub fn time(&self) -> f32 {
+        self.t
+    }
+
+    pub fn is_done(&self) -> bool {
+        self.done
+    }
+
+    /// Advances by `dt` and puts the world where the cinematic says. True when
+    /// the cinematic has finished.
+    pub fn update(&mut self, world: &mut World, dt: f32) -> Result<bool, String> {
+        if self.done {
+            return Ok(true);
+        }
+        self.t = (self.t + dt).min(self.cinematic.duration);
+        let frame = self.cinematic.sample(self.t);
+
+        if let Some(camera) = frame.camera {
+            if let Some(track) = &self.cinematic.camera {
+                if let Some(id) = world.find_actor(&track.target) {
+                    world.set_actor_transform(id, camera);
+                }
+            }
+        }
+        for (name, place) in &frame.actors {
+            if let Some(id) = world.find_actor(name) {
+                world.set_actor_transform(id, *place);
+            }
+        }
+        for (index, sound) in self.cinematic.sounds.iter().enumerate() {
+            if self.played[index] || self.t < sound.at {
+                continue;
+            }
+            self.played[index] = true;
+            let location = match (&sound.actor, &sound.location) {
+                (Some(name), _) => world
+                    .find_actor(name)
+                    .map(|id| world.actor_transform(id).translation)
+                    .unwrap_or_else(|| Vec3::ZERO),
+                (None, Some(location)) => Vec3::new(location[0], location[1], location[2]),
+                (None, None) => Vec3::ZERO,
+            };
+            world.play_sound(&sound.sound, location);
+        }
+        if self.t >= self.cinematic.duration {
+            self.done = true;
+        }
+        Ok(self.done)
+    }
+}

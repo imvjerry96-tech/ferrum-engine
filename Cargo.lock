@@ -889,6 +889,7 @@ dependencies = [
  "ferrum_ui",
  "ron",
  "serde",
+ "serde_json",
 ]
 
 [[package]]
