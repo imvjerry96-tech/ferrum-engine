@@ -15,6 +15,7 @@ pub struct Sequencer {
     cinematic: Option<Cinematic>,
     time: f32,
     playing: bool,
+    preview: bool,
     note: String,
 }
 
@@ -109,8 +110,19 @@ impl Sequencer {
                     let at = camera.translation;
                     ui.label(format!("cam {:.0} {:.0} {:.0}", at.x, at.y, at.z));
                 }
+                ui.toggle_value(&mut self.preview, "Preview");
             }
         });
+    }
+
+    /// Where the camera is at the playhead, for the viewport to preview.
+    pub fn preview_camera(&self) -> Option<(ferrum_core::Vec3, ferrum_core::Rotator)> {
+        self.cinematic.as_ref().and_then(|c| c.sample(self.time).camera).map(|t| (t.translation, t.rotator()))
+    }
+
+    /// Whether the viewport should follow the cinematic camera.
+    pub fn previewing(&self) -> bool {
+        self.preview
     }
 
     /// One row per track, each key / event / sound draggable in time.

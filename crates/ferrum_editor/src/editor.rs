@@ -567,6 +567,12 @@ impl Editor {
             ui.painter().rect_stroke(rect, 0.0, line, egui::StrokeKind::Inside);
             return;
         }
+        if self.sequencer.previewing() {
+            if let Some((location, rotation)) = self.sequencer.preview_camera() {
+                self.viewport.eye.view.location = location;
+                self.viewport.eye.view.rotation = rotation;
+            }
+        }
         let response = self.viewport.show(ui, &mut self.work, dt);
         let work = &mut self.work;
         response.context_menu(|ui| {
