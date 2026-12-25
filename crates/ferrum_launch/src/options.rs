@@ -298,8 +298,8 @@ impl Options {
         if options.save.is_some() && !options.headless {
             return Err("--save only works together with --headless; in a window, F6 saves the game".into());
         }
-        if options.cinematic.is_some() && !options.headless {
-            return Err("--cinematic only works together with --headless".into());
+        if options.cinematic.is_some() && !options.headless && (options.serve || options.join.is_some()) {
+            return Err("--cinematic is not available in server or join mode".into());
         }
         if options.other_inputs.len() >= options.players {
             return Err(format!("there are more --input than --players, which is {}", options.players));
