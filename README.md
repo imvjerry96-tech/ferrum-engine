@@ -244,6 +244,47 @@ cargo test --workspace
 Hơn 460 bài kiểm tra, trong đó một robot chơi Rivet từ đầu đến cuối chỉ bằng phím và chuột, rồi chơi lại qua một mạng
 chậm và hay mất gói ([playthrough.rs](games/rivet/src/playthrough.rs)). Phần vẽ được kiểm tra trên card đồ họa thật.
 
+## Cinematic
+
+Một cảnh là một file JSON: thời lượng, track camera (mỗi key là một lúc), track nhân vật, event và sound. Event làm vừa một motion và có thể kèm một sound; `repeat` thì chạy lại từ đầu; `--cinematic-start` mở cảnh giữa chừng.
+
+```
+{
+  "duration": 4.0,
+  "cameras": [
+    { "target": "Cam", "at": 0.0, "duration": 2.0, "keys": [
+      { "at": 0.0, "location": [0.0, 0.0, 800.0] },
+      { "at": 2.0, "location": [0.0, 0.0, 800.0] } ]},
+    { "target": "Cam", "at": 2.0, "duration": 2.0, "keys": [
+      { "at": 2.0, "location": [0.0, 0.0, 1800.0] },
+      { "at": 4.0, "location": [0.0, 0.0, 1800.0] } ]}
+  ],
+  "actors": [
+    { "target": "PoolFloor", "keys": [
+      { "at": 0.0, "location": [200.0, 0.0, -90.0] },
+      { "at": 4.0, "location": [200.0, 0.0, -390.0] } ]}
+  ],
+  "events": [
+    { "at": 1.0, "target": "Player", "clip": "models/robot.ron#Cheer",
+      "sound": "sounds/fire.txt" }
+  ],
+  "sounds": [
+    { "at": 2.5, "sound": "sounds/fire.txt", "location": [0.0, 0.0, 100.0] }
+  ]
+}
+```
+
+Tên sound là đường dẫn trong content, ví dụ `sounds/fire.txt`, không phải tên trần. Mẫu chạy được là `games/rivet/content/cinematics/demo.json`:
+
+```bash
+cargo run -p rivet -- --headless --frames 240 \
+  --level levels/courtyard.ron \
+  --cinematic games/rivet/content/cinematics/demo.json \
+  --movie out.mp4
+```
+
+Thêm `--screenshot out.png` để lấy một khung, `--cinematic-start 1.5` để mở từ 1,5 giây, `--frames` để đổi số khung.
+
 ## Chưa có, so với Unreal
 
 - **Đồ họa:** chưa nạp hình học từng phần từ ổ đĩa, chưa có Virtual Shadow Maps, decal, tóc, da, nước động. Đèn không
@@ -251,7 +292,7 @@ chậm và hay mất gói ([playthrough.rs](games/rivet/src/playthrough.rs)). Ph
 - **Vật lý:** chưa có ragdoll, vải, phá hủy, xe, vật nổi trên nước.
 - **Mạng:** chưa mã hóa, chưa bù trễ khi ngắm bắn. Mới thử trên một máy, kể cả với mạng xấu giả lập, chưa thử giữa hai máy
   thật.
-- **Công cụ:** chưa có trình dựng phim cắt cảnh, trình vẽ địa hình bằng chuột, trình nối nút như Blueprint.
+- **Công cụ:** chưa có trình dựng phim cắt cảnh, trình vẽ địa hình bằng chuột, trình nối nút như Blueprint. Engine đã có track camera, nhân vật, event và sound cho một cảnh, và chạy được bằng `--cinematic`, nhưng chưa có cửa sổ chỉnh sửa.
 - **Nền tảng:** mới chạy thử trên Linux, với card NVIDIA và AMD. Mã dùng được trên Windows và macOS về nguyên tắc, nhưng
   chưa thử. Chưa hỗ trợ điện thoại và máy console.
 - **Game đã lưu:** vị trí, thuộc tính, vận tốc, hẹn giờ và biến của script đều còn. Hiệu ứng và âm thanh ngắn đang dở thì

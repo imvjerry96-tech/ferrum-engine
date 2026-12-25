@@ -1,0 +1,30 @@
+{
+  "duration": 4.0,
+  "camera": { "target": "Cam", "keys": [
+    { "at": 0.0, "location": [0.0, 0.0, 800.0] },
+    { "at": 4.0, "location": [0.0, 0.0, 800.0] }
+  ] },
+  "cameras": [
+    { "target": "Cam", "at": 0.0, "duration": 2.0, "keys": [
+      { "at": 0.0, "location": [0.0, 0.0, 800.0] },
+      { "at": 2.0, "location": [0.0, 0.0, 800.0] }
+    ]},
+    { "target": "Cam", "at": 2.0, "duration": 2.0, "keys": [
+      { "at": 2.0, "location": [0.0, 0.0, 1800.0] },
+      { "at": 4.0, "location": [0.0, 0.0, 1800.0] }
+    ]}
+  ],
+  "actors": [
+    { "target": "PoolFloor", "keys": [
+      { "at": 0.0, "location": [200.0, 0.0, -90.0] },
+      { "at": 4.0, "location": [200.0, 0.0, -390.0] }
+    ]}
+  ],
+  "events": [
+    { "at": 1.0, "target": "Player", "clip": "models/robot.ron#Cheer", "sound": "sounds/fire.txt" },
+    { "at": 3.0, "target": "Player", "clip": "models/robot.ron#Walk" }
+  ],
+  "sounds": [
+    { "at": 2.5, "sound": "sounds/fire.txt", "location": [0.0, 0.0, 100.0] }
+  ]
+}
