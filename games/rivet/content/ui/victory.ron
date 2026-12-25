@@ -1,0 +1,24 @@
+// When the player has reached the treasure behind the gate.
+(
+    kind: Menu, themes: ["ui/theme.ron"], back: [Hide],
+    values: {"game.time": 0, "game.record": false, "saved.best": 0, "net.joined": false},
+    styles: {
+        "answer": (style: "button", justify: Center, hover: (background: "#ffb84d34", offset: (0, 0)), pressed: (offset: (0, 2))),
+    },
+    root: (style: "dim", background: "#05090c2c", enter: (time: 0.8), children: [(
+        at: (0.5, 0.52), width: 660, align: Center, padding: (60, 46, 60, 40), radius: 26, blur: 1, background: "#0b1418b8",
+        border: (1.5, "#ffb84d50"), shadow: (blur: 70, color: "#000000a0", offset: (0, 24)),
+        enter: (time: 0.7, delay: 0.25, scale: 0.94, offset: (0, 40), curve: Back), leave: (time: 0.2, scale: 0.97),
+        children: [
+            (icon: "flame", size: 74, color: "#ffb03c", glow: (blur: 30, color: "#ff7a18d0"), scale: "1 + 0.05 * sin(time * 1.7)"),
+            (style: "heading", text: "#victory.title", text_align: Center, padding: (0, 8, 0, 4)),
+            (style: "motto", text: "#victory.motto", size: 27, text_align: Center),
+            (style: "body", text: "#victory.time", size: 28, padding: (0, 26, 0, 4)),
+            (style: "body", text: "#victory.record", size: 22, padding: (0, 0, 0, 22), visible: "game.record"),
+            (style: "body", text: "#victory.best", size: 22, padding: (0, 0, 0, 22), visible: "not game.record"),
+            (style: "answer", name: "again", text: "#victory.again", press: [Restart], focus: true, visible: "not net.joined"),
+            (style: "answer", name: "stay", text: "#victory.stay", press: [Hide]),
+            (style: "answer", name: "leave", text: "#pause.quit", press: [Quit]),
+        ],
+    )]),
+)

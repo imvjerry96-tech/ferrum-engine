@@ -1,0 +1,47 @@
+// Opens this game for others, or finds that of somebody else.
+(
+    kind: Menu, order: 1, pauses: true, themes: ["ui/theme.ron"], back: [Hide],
+    values: {
+        "net.hosting": false, "net.joined": false, "net.address": "", "net.players": 1,
+        "settings.name": "", "settings.address": "",
+    },
+    styles: {
+        "field": (
+            width: 372, height: 46, padding: (16, 0), radius: 10, align: Center, size: 23, background: "#efe6d21e",
+            hover: (background: "#efe6d22e"), focused: (border: (2, "#ffd391")), sounds: (hover: "sounds/ui_move.ron"),
+        ),
+    },
+    root: (children: [(style: "curtain", width: 860, padding: (96, 0, 84, 0), background: (from: "#0b1418f4", to: "#0b1418c8", angle: 0), children: [
+        (style: "heading", text: "#together.title"),
+        (style: "motto", text: "#together.motto", size: 26, padding: (2, 4, 0, 34)),
+
+        // ---- Nobody else is there ----
+        (layout: Column, width: "fill", visible: "not net.hosting and not net.joined", children: [
+            (style: "setting", children: [
+                (text: "#together.name"),
+                (style: "field", name: "name", input: "settings.name", hint: "#together.nameless"),
+            ]),
+            (height: 14),
+            (style: "button", name: "host", text: "#together.host", press: [Host], focus: true),
+            (height: 30),
+            (style: "setting", children: [
+                (text: "#together.address"),
+                (style: "field", name: "address", input: "settings.address", hint: "#together.nearby"),
+            ]),
+            (height: 14),
+            (style: "button", name: "join", text: "#together.join", press: [Join("settings.address")]),
+        ]),
+
+        // ---- Others can come, or have come ----
+        (layout: Column, width: "fill", gap: 6, visible: "net.hosting or net.joined", children: [
+            (style: "body", text: "#together.open", visible: "net.hosting"),
+            (style: "body", text: "#together.inside", visible: "net.joined"),
+            (style: "body", text: "#together.players"),
+            (height: 20),
+            (style: "button", name: "close", text: "#together.close", press: [Leave], visible: "net.hosting"),
+            (style: "button", name: "leave", text: "#together.leave", press: [Leave], visible: "net.joined"),
+        ]),
+        (height: 26),
+        (style: "button", name: "back", text: "#settings.back", press: [Hide]),
+    ])]),
+)

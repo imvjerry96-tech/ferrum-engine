@@ -1,0 +1,8 @@
+// Comes and goes, a little differently for each ear.
+length = 24
+loop = 1
+blend = 4
+gust = 0.45 + 0.35 * sine(1 / 12) + 0.2 * sine(1 / 4 + 0.05 * sine(1 / 6))
+high = 260 + 620 * gust
+left = lowpass(white(1), high, 0.9) * (0.4 + gust) + bandpass(white(3), 900 + 500 * gust, 2.5) * gust * 0.12
+right = lowpass(white(2), high * 1.06, 0.9) * (0.4 + gust) + bandpass(white(4), 980 + 480 * gust, 2.5) * gust * 0.12

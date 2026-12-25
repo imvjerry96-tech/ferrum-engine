@@ -1,0 +1,5 @@
+// A bit of broken stone.
+(
+    materials: {"stone": "materials/blocks.ron"},
+    parts: [(shape: Rock(size: (7, 6, 5), roughness: 0.4, seed: 3, detail: 1), material: "stone")],
+)

@@ -1,0 +1,13 @@
+// The robot comes down from a jump.
+(emitters: [
+    (
+        name: "ring", bursts: [(0, 26)], life: (0.5, 1.2), from: Ring(16), outwards: (120, 260), speed: (5, 40), drag: 4,
+        look: Smoke, size: [(0, 14), (1, 80)], vary: (0.6, 1.2), turn: (0, 360), spin: (-50, 50),
+        color: "#b8a88c", opacity: [(0, 0.35), (1, 0)], soft: 15,
+    ),
+    (
+        name: "grit", bursts: [(0, 14)], life: (0.5, 1.0), from: Ring(18), outwards: (60, 220), speed: (80, 220),
+        gravity: 1, collide: Some((bounce: 0.35, friction: 0.5)),
+        look: Soft, size: 2.6, vary: (0.6, 1.4), color: "#8a7a62", soft: 0,
+    ),
+])

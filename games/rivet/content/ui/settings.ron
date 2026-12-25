@@ -1,0 +1,47 @@
+// What the player can choose. All of it has an effect at once and is kept.
+(
+    kind: Menu, order: 1, pauses: true, themes: ["ui/theme.ron"], back: [Hide],
+    root: (children: [(style: "curtain", width: 860, padding: (96, 0, 84, 0), background: (from: "#0b1418f4", to: "#0b1418c8", angle: 0), children: [
+        (style: "heading", text: "#settings.title", padding: (0, 0, 0, 26)),
+        (style: "setting", children: [
+            (text: "#settings.volume"),
+            (style: "slider", name: "volume", slider: (value: "settings.volume", step: 0.05), focus: true),
+        ]),
+        (style: "setting", children: [
+            (text: "#settings.music"),
+            (style: "slider", name: "music", slider: (value: "settings.volume.music", step: 0.05)),
+        ]),
+        (style: "setting", children: [
+            (text: "#settings.effects"),
+            (style: "slider", name: "effects", slider: (value: "settings.volume.effects", step: 0.05)),
+        ]),
+        (style: "setting", children: [
+            (text: "#settings.ambience"),
+            (style: "slider", name: "ambience", slider: (value: "settings.volume.ambience", step: 0.05)),
+        ]),
+        (style: "setting", children: [
+            (text: "#settings.mouse"),
+            (style: "slider", name: "mouse", slider: (value: "settings.mouse", from: 0.2, to: 3, step: 0.1)),
+        ]),
+        (style: "setting", children: [
+            (text: "#settings.language"),
+            (style: "choice", name: "language", choice: (value: "settings.language", options: [("vi", "Tiếng Việt"), ("en", "English")])),
+        ]),
+        (style: "setting", children: [
+            (text: "#settings.fullscreen"),
+            (style: "switch", name: "fullscreen", toggle: "settings.fullscreen"),
+        ]),
+        (style: "setting", children: [
+            (text: "#settings.rays"),
+            (style: "switch", name: "rays", toggle: "settings.rays"),
+        ]),
+        (style: "setting", children: [
+            (text: "#settings.resolution"),
+            (style: "choice", name: "resolution", choice: (value: "settings.resolution", options: [
+                ("auto", "#settings.automatic"), ("1", "100 %"), ("0.75", "75 %"), ("0.5", "50 %"),
+            ])),
+        ]),
+        (height: 22),
+        (style: "button", name: "back", text: "#settings.back", press: [Hide]),
+    ])]),
+)

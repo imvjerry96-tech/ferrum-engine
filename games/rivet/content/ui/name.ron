@@ -1,0 +1,11 @@
+// Above the head of another player.
+(
+    themes: ["ui/theme.ron"],
+    values: {"text": "", "player.number": 1},
+    root: (
+        width: "fit", height: "fit", at: (0.5, 1), max_width: 420, padding: (16, 5), radius: 16, blur: 0.8,
+        background: "#0b141878", border: (1, "#ffb84d40"),
+        text: "{text}", size: 22, weight: 600, color: "#f8efdc", text_align: Center,
+        enter: (time: 0.3, offset: (0, 10)), leave: (time: 0.2),
+    ),
+)

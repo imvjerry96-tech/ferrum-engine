@@ -1,0 +1,8 @@
+(
+    far: 30000, near: 2500, volume: -6, reverb: 1.4, blocked: false,
+    layers: [
+        (waves: ["sounds/firework.txt"], variants: 4, vary_pitch: 2),
+        (waves: ["sounds/firework.txt"], variants: 4, vary_pitch: 3, delay: 0.55, volume: -3),
+        (waves: ["sounds/firework.txt"], variants: 4, vary_pitch: 3, delay: 1.3, volume: -5),
+    ],
+)

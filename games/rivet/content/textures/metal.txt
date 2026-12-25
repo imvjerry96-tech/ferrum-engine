@@ -1,0 +1,9 @@
+// Polished by many hands: fine scratches and a few darker spots.
+size = 512
+relief = 0.0015
+scratch = ridged_at(u * 9 + v * 2, v * 160, 3, 1) * 0.5 + ridged_at(u * 150, v * 7 - u * 2, 3, 2) * 0.5
+spots = smoothstep(0.5, 0.75, fbm(7, 5, 3))
+height = 0.5 + 0.2 * scratch
+color = #ffffff * (1 - 0.3 * spots) * (0.92 + 0.1 * scratch)
+roughness = 0.2 + 0.16 * spots + 0.12 * scratch
+metallic = 1

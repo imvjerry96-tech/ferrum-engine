@@ -1,0 +1,178 @@
+// The courtyard. Lengths in centimetres, angles as (pitch, yaw, roll) in
+// degrees. A cube of scale 1 measures one metre, so scales read as metres.
+// The running game picks up changes to this file as soon as it is saved.
+(
+    name: "Courtyard",
+    game_mode: (
+        default_pawn: "Robot", kill_z: -2500.0, music: "music/lamplighter.song",
+        hud: ["ui/hud.ron"], menu: "ui/pause.ron",
+    ),
+    actors: [
+        (class: "PlayerStart", location: (-1700, -260, 100), rotation: (-9, 8, 0)),
+
+        // ---- Light and air ----
+        (class: "DirectionalLight", name: "Sun", rotation: (-38, 35, 0), properties: {
+            "Light.intensity": 10.0, "Light.color": (1.0, 0.94, 0.86), "Light.shadow_distance": 60000.0,
+        }),
+        (class: "SkyAtmosphere", name: "Sky", properties: {
+            "Sky.luminance": 1.4, "Sky.fog_density": 0.019, "Sky.ground_albedo": (0.25, 0.28, 0.16),
+        }),
+        (class: "PostProcessVolume", name: "Look", properties: {"Settings.exposure_compensation": -0.15, "Settings.bloom_intensity": 0.07}),
+
+        // Once the beacon burns, the day is over, and its two beams go round.
+        (class: "scripts/evening.rhai", name: "Evening"),
+        (class: "scripts/lens.rhai", name: "Lens", location: (200, 0, 440)),
+
+        // ---- The valley around it, with a lake at the end of the road ----
+        (class: "TerrainActor", name: "Valley", location: (200, 0, 0), properties: {"Terrain.terrain": "terrain/valley.ron"}),
+        (class: "StaticMeshActor", name: "Lake", location: (4200, 11800, -760), scale: (190, 170, 1), properties: {
+            "Mesh.mesh": "Plane", "Mesh.material": "materials/lake.ron", "Mesh.collision": false, "Mesh.cast_shadow": false,
+        }),
+
+        // ---- Ground: 52 by 42 metres around a pool, with a low wall at the edge ----
+        (class: "StaticMeshActor", name: "GroundNorth", location: (200, -1225, -50), scale: (52, 17.5, 1), properties: {"Mesh.material": "materials/paving.ron"}),
+        (class: "StaticMeshActor", name: "GroundSouth", location: (200, 1225, -50), scale: (52, 17.5, 1), properties: {"Mesh.material": "materials/paving.ron"}),
+        (class: "StaticMeshActor", name: "GroundWest", location: (-1325, 0, -50), scale: (21.5, 7, 1), properties: {"Mesh.material": "materials/paving.ron"}),
+        (class: "StaticMeshActor", name: "GroundEast", location: (1725, 0, -50), scale: (21.5, 7, 1), properties: {"Mesh.material": "materials/paving.ron"}),
+        (class: "StaticMeshActor", name: "WallNorth", location: (200, -2080, 40), scale: (52, 0.4, 0.8), properties: {"Mesh.material": "materials/blocks.ron"}),
+        (class: "StaticMeshActor", name: "WallSouth", location: (200, 2080, 40), scale: (52, 0.4, 0.8), properties: {"Mesh.material": "materials/blocks.ron"}),
+        // Open towards the road.
+        (class: "StaticMeshActor", name: "WallWestA", location: (-2380, -1260, 40), scale: (0.4, 16, 0.8), properties: {"Mesh.material": "materials/blocks.ron"}),
+        (class: "StaticMeshActor", name: "WallWestB", location: (-2380, 1000, 40), scale: (0.4, 21.2, 0.8), properties: {"Mesh.material": "materials/blocks.ron"}),
+        (class: "StaticMeshActor", name: "RoadPostA", location: (-2380, -470, 80), scale: (0.7, 0.7, 1.6), properties: {"Mesh.material": "materials/blocks.ron", "Mesh.tint": (0.75, 0.8, 0.85)}),
+        (class: "StaticMeshActor", name: "RoadPostB", location: (-2380, -50, 80), scale: (0.7, 0.7, 1.6), properties: {"Mesh.material": "materials/blocks.ron", "Mesh.tint": (0.75, 0.8, 0.85)}),
+        (class: "StaticMeshActor", name: "RoadStep", location: (-2432, -260, -72), scale: (0.64, 3.5, 1), properties: {"Mesh.material": "materials/blocks.ron", "Mesh.tint": (1.5, 1.4, 1.25)}),
+        (class: "StaticMeshActor", name: "WallEast", location: (2780, 0, 40), scale: (0.4, 41.2, 0.8), properties: {"Mesh.material": "materials/blocks.ron"}),
+
+        // ---- Shallow pool with the beacon in the middle ----
+        (class: "StaticMeshActor", name: "PoolFloor", location: (200, 0, -90), scale: (9, 7, 1), properties: {"Mesh.material": "materials/mosaic.ron"}),
+        (class: "StaticMeshActor", name: "PoolRimNorth", location: (200, -335, -22), scale: (9, 0.3, 0.5), properties: {"Mesh.material": "materials/blocks.ron", "Mesh.tint": (1.5, 1.4, 1.25)}),
+        (class: "StaticMeshActor", name: "PoolRimSouth", location: (200, 335, -22), scale: (9, 0.3, 0.5), properties: {"Mesh.material": "materials/blocks.ron", "Mesh.tint": (1.5, 1.4, 1.25)}),
+        (class: "StaticMeshActor", name: "PoolRimWest", location: (-235, 0, -22), scale: (0.3, 6.4, 0.5), properties: {"Mesh.material": "materials/blocks.ron", "Mesh.tint": (1.5, 1.4, 1.25)}),
+        (class: "StaticMeshActor", name: "PoolRimEast", location: (635, 0, -22), scale: (0.3, 6.4, 0.5), properties: {"Mesh.material": "materials/blocks.ron", "Mesh.tint": (1.5, 1.4, 1.25)}),
+        (class: "StaticMeshActor", name: "Water", location: (200, 0, -8), scale: (8.4, 6.4, 1), properties: {
+            "Mesh.mesh": "Plane", "Mesh.material": "materials/water.ron", "Mesh.collision": false, "Mesh.cast_shadow": false,
+        }),
+        (class: "StaticMeshActor", name: "BeaconIsland", location: (200, 0, -18), scale: (2.3, 2.3, 0.44), properties: {"Mesh.mesh": "Cylinder", "Mesh.material": "materials/blocks.ron"}),
+        (class: "StaticMeshActor", name: "BeaconPost", location: (200, 0, 4), properties: {"Mesh.mesh": "models/post.ron"}),
+        (class: "Beacon", name: "Beacon", location: (200, 0, 440), scale: (1.1, 1.1, 1.1)),
+
+        // ---- Terrace, reached by stairs or by a ramp ----
+        (class: "StaticMeshActor", name: "Terrace", location: (1500, -1100, 100), scale: (14, 12, 2), properties: {"Mesh.material": "materials/blocks.ron", "Mesh.tint": (1.15, 1.05, 0.9)}),
+        (class: "StaticMeshActor", name: "Step1", location: (540, -1100, 12.5), scale: (0.4, 5, 0.25), properties: {"Mesh.material": "materials/paving.ron"}),
+        (class: "StaticMeshActor", name: "Step2", location: (580, -1100, 25.0), scale: (0.4, 5, 0.50), properties: {"Mesh.material": "materials/paving.ron"}),
+        (class: "StaticMeshActor", name: "Step3", location: (620, -1100, 37.5), scale: (0.4, 5, 0.75), properties: {"Mesh.material": "materials/paving.ron"}),
+        (class: "StaticMeshActor", name: "Step4", location: (660, -1100, 50.0), scale: (0.4, 5, 1.00), properties: {"Mesh.material": "materials/paving.ron"}),
+        (class: "StaticMeshActor", name: "Step5", location: (700, -1100, 62.5), scale: (0.4, 5, 1.25), properties: {"Mesh.material": "materials/paving.ron"}),
+        (class: "StaticMeshActor", name: "Step6", location: (740, -1100, 75.0), scale: (0.4, 5, 1.50), properties: {"Mesh.material": "materials/paving.ron"}),
+        (class: "StaticMeshActor", name: "Step7", location: (780, -1100, 87.5), scale: (0.4, 5, 1.75), properties: {"Mesh.material": "materials/paving.ron"}),
+        (class: "StaticMeshActor", name: "Ramp", location: (1800, -308.94, 82.11), rotation: (26.565, -90, 0), scale: (4.472, 4, 0.4), properties: {"Mesh.material": "materials/wood.ron"}),
+        (class: "Ember", name: "EmberTerrace", location: (1500, -900, 290)),
+
+        // From mirror to matte, first in metal and then in enamel.
+        (class: "StaticMeshActor", name: "Metal1", location: (1050, -1450, 245), scale: (0.9, 0.9, 0.9), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.9, 0.88, 0.85), "Mesh.metallic": 1.0, "Mesh.roughness": 0.03}),
+        (class: "StaticMeshActor", name: "Metal2", location: (1200, -1450, 245), scale: (0.9, 0.9, 0.9), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.9, 0.6, 0.25), "Mesh.metallic": 1.0, "Mesh.roughness": 0.2}),
+        (class: "StaticMeshActor", name: "Metal3", location: (1350, -1450, 245), scale: (0.9, 0.9, 0.9), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.85, 0.42, 0.3), "Mesh.metallic": 1.0, "Mesh.roughness": 0.45}),
+        (class: "StaticMeshActor", name: "Enamel1", location: (1650, -1450, 245), scale: (0.9, 0.9, 0.9), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.5, 0.05, 0.03), "Mesh.roughness": 0.08}),
+        (class: "StaticMeshActor", name: "Enamel2", location: (1800, -1450, 245), scale: (0.9, 0.9, 0.9), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.03, 0.2, 0.15), "Mesh.roughness": 0.3}),
+        (class: "StaticMeshActor", name: "Enamel3", location: (1950, -1450, 245), scale: (0.9, 0.9, 0.9), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.75, 0.68, 0.52), "Mesh.roughness": 0.8}),
+
+        // ---- Gallery: a dark hall with coloured walls and one slit for the sun ----
+        (class: "StaticMeshActor", name: "GalleryLeftA", location: (875, 700, 175), scale: (5.5, 0.3, 3.5), properties: {"Mesh.material": "materials/plaster.ron", "Mesh.tint": (0.04, 0.3, 0.29)}),
+        (class: "StaticMeshActor", name: "GalleryLeftB", location: (1550, 700, 175), scale: (5.0, 0.3, 3.5), properties: {"Mesh.material": "materials/plaster.ron", "Mesh.tint": (0.04, 0.3, 0.29)}),
+        (class: "StaticMeshActor", name: "GalleryRight", location: (1200, 1200, 175), scale: (12, 0.3, 3.5), properties: {"Mesh.material": "materials/plaster.ron", "Mesh.tint": (0.5, 0.13, 0.07)}),
+        (class: "StaticMeshActor", name: "GalleryBack", location: (1815, 950, 175), scale: (0.3, 5.3, 3.5), properties: {"Mesh.material": "materials/plaster.ron", "Mesh.tint": (0.6, 0.56, 0.48)}),
+        (class: "StaticMeshActor", name: "GalleryRoof", location: (1210, 950, 365), scale: (12.4, 5.5, 0.3), properties: {"Mesh.material": "materials/roof.ron"}),
+        (class: "StaticMeshActor", name: "GalleryLamp", location: (1500, 950, 343), scale: (1.4, 0.24, 0.14), properties: {
+            "Mesh.color": (1.0, 0.85, 0.65), "Mesh.emissive": 14.0, "Mesh.cast_shadow": false, "Mesh.collision": false,
+        }),
+        (class: "PointLight", name: "GalleryLight", location: (1500, 950, 325), properties: {
+            "Light.intensity": 7.0, "Light.color": (1.0, 0.85, 0.65), "Light.attenuation_radius": 900.0, "Light.source_radius": 30.0,
+        }),
+        (class: "ParticleActor", name: "GalleryMotes", location: (1200, 950, 170), properties: {"Particles.effect": "effects/motes.ron"}),
+        (class: "Ember", name: "EmberGallery", location: (1680, 950, 90)),
+        (class: "Ember", name: "EmberRoof", location: (1500, 950, 470)),
+
+        // A door that shuts itself, in the slit.
+        (class: "StaticMeshActor", name: "GalleryDoor", location: (1225, 700, 127), properties: {"Mesh.mesh": "models/door.ron", "Mesh.simulate_physics": true, "Mesh.mass_kg": 24.0}),
+        (class: "PhysicsConstraint", name: "GalleryHinge", location: (1155, 700, 127), properties: {
+            "Constraint.kind": "hinge", "Constraint.actor1": "GalleryDoor", "Constraint.limited": true,
+            "Constraint.lower_limit": -105.0, "Constraint.upper_limit": 105.0, "Constraint.stiffness": 4.0, "Constraint.damping": 3.5,
+        }),
+
+        // ---- Tower with a lift, and stones leading over to the gallery ----
+        (class: "StaticMeshActor", name: "Tower", location: (-300, 1400, 250), scale: (4, 4, 5), properties: {"Mesh.material": "materials/blocks.ron", "Mesh.tint": (0.75, 0.8, 0.85)}),
+        (class: "Lift", name: "Lift", location: (-645, 1400, 8), scale: (2.6, 2.6, 0.2), properties: {
+            "Mesh.material": "materials/wood.ron", "Mesh.tint": (0.9, 0.75, 0.6), "travel": (0, 0, 484), "duration": 3.5, "rest": 1.5,
+        }),
+        (class: "Ember", name: "EmberTower", location: (-300, 1400, 590)),
+        (class: "StaticMeshActor", name: "Stone1", location: (90, 1330, 470), scale: (1.7, 1.7, 0.3), properties: {"Mesh.material": "materials/paving.ron", "Mesh.tint": (0.35, 0.75, 0.7)}),
+        (class: "StaticMeshActor", name: "Stone2", location: (410, 1180, 440), scale: (1.7, 1.7, 0.3), properties: {"Mesh.material": "materials/paving.ron", "Mesh.tint": (0.35, 0.75, 0.7)}),
+
+        // ---- Colonnade ----
+        (class: "StaticMeshActor", name: "Column1", location: (-650, -650, 0), properties: {"Mesh.mesh": "models/column.ron"}),
+        (class: "StaticMeshActor", name: "Column2", location: (-300, -650, 0), properties: {"Mesh.mesh": "models/column.ron"}),
+        (class: "StaticMeshActor", name: "Column3", location: (50, -650, 0), properties: {"Mesh.mesh": "models/column.ron"}),
+        (class: "StaticMeshActor", name: "Column4", location: (400, -650, 0), properties: {"Mesh.mesh": "models/column.ron"}),
+        (class: "StaticMeshActor", name: "Architrave", location: (-125, -650, 420), scale: (12.2, 1.1, 0.4), properties: {"Mesh.material": "materials/blocks.ron"}),
+
+        (class: "scripts/hanging_lantern.rhai", name: "Hanging1", location: (-475, -650, 300), properties: {"patience": 4.0}),
+        (class: "scripts/hanging_lantern.rhai", name: "Hanging2", location: (-125, -650, 300), properties: {"patience": 5.0}),
+        (class: "scripts/hanging_lantern.rhai", name: "Hanging3", location: (225, -650, 300), properties: {"patience": 6.0}),
+
+        // ---- Who else lives here: one who has taken an ember, and one who sweeps ----
+        (class: "scripts/wick.rhai", name: "Wick", location: (-1130, -900, 52), rotation: (0, 120, 0)),
+        (class: "Ember", name: "EmberWick", location: (-1130, -900, 136)),
+        (class: "scripts/sweeper.rhai", name: "Dusty", location: (-350, 620, 42)),
+
+        // ---- Crates to push around ----
+        (class: "StaticMeshActor", name: "Crate1", location: (-900, -1010, 50), properties: {"Mesh.mesh": "models/crate.ron", "Mesh.tint": (1.0, 0.85, 0.6), "Mesh.simulate_physics": true, "Mesh.mass_kg": 30.0}),
+        (class: "StaticMeshActor", name: "Crate2", location: (-900, -900, 50), properties: {"Mesh.mesh": "models/crate.ron", "Mesh.tint": (1.0, 0.55, 0.45), "Mesh.simulate_physics": true, "Mesh.mass_kg": 30.0}),
+        (class: "StaticMeshActor", name: "Crate3", location: (-900, -790, 50), properties: {"Mesh.mesh": "models/crate.ron", "Mesh.tint": (1.0, 0.85, 0.6), "Mesh.simulate_physics": true, "Mesh.mass_kg": 30.0}),
+        (class: "StaticMeshActor", name: "Crate4", location: (-900, -955, 150), properties: {"Mesh.mesh": "models/crate.ron", "Mesh.tint": (0.55, 0.85, 0.8), "Mesh.simulate_physics": true, "Mesh.mass_kg": 30.0}),
+        (class: "StaticMeshActor", name: "Crate5", location: (-900, -845, 150), properties: {"Mesh.mesh": "models/crate.ron", "Mesh.tint": (1.0, 0.85, 0.6), "Mesh.simulate_physics": true, "Mesh.mass_kg": 30.0}),
+        (class: "StaticMeshActor", name: "Crate6", location: (-900, -900, 250), properties: {"Mesh.mesh": "models/crate.ron", "Mesh.tint": (1.0, 0.55, 0.45), "Mesh.simulate_physics": true, "Mesh.mass_kg": 30.0}),
+        (class: "StaticMeshActor", name: "Crate7", location: (-1000, 330, 50), rotation: (0, 20, 0), properties: {"Mesh.mesh": "models/crate.ron", "Mesh.tint": (1.0, 0.85, 0.6), "Mesh.simulate_physics": true, "Mesh.mass_kg": 30.0}),
+        (class: "StaticMeshActor", name: "Barrel1", location: (-820, 470, 45), properties: {"Mesh.mesh": "models/barrel.ron", "Mesh.simulate_physics": true, "Mesh.mass_kg": 20.0}),
+        (class: "StaticMeshActor", name: "Ball", location: (-1150, 560, 40), scale: (0.8, 0.8, 0.8), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.75, 0.68, 0.52), "Mesh.roughness": 0.35, "Mesh.simulate_physics": true, "Mesh.mass_kg": 8.0}),
+        (class: "Ember", name: "EmberStart", location: (-900, -148, 90)),
+
+        // ---- Vault behind the gate ----
+        (class: "StaticMeshActor", name: "VaultFrontA", location: (2200, -200, 175), scale: (0.3, 2, 3.5), properties: {"Mesh.material": "materials/blocks.ron", "Mesh.tint": (0.75, 0.8, 0.85)}),
+        (class: "StaticMeshActor", name: "VaultFrontB", location: (2200, 200, 175), scale: (0.3, 2, 3.5), properties: {"Mesh.material": "materials/blocks.ron", "Mesh.tint": (0.75, 0.8, 0.85)}),
+        (class: "StaticMeshActor", name: "VaultLintel", location: (2200, 0, 300), scale: (0.3, 2, 1), properties: {"Mesh.material": "materials/blocks.ron", "Mesh.tint": (0.75, 0.8, 0.85)}),
+        (class: "StaticMeshActor", name: "VaultSideA", location: (2435, -315, 175), scale: (5, 0.3, 3.5), properties: {"Mesh.material": "materials/blocks.ron", "Mesh.tint": (0.75, 0.8, 0.85)}),
+        (class: "StaticMeshActor", name: "VaultSideB", location: (2435, 315, 175), scale: (5, 0.3, 3.5), properties: {"Mesh.material": "materials/blocks.ron", "Mesh.tint": (0.75, 0.8, 0.85)}),
+        (class: "StaticMeshActor", name: "VaultBack", location: (2700, 0, 175), scale: (0.3, 6.6, 3.5), properties: {"Mesh.material": "materials/blocks.ron", "Mesh.tint": (0.75, 0.8, 0.85)}),
+        (class: "StaticMeshActor", name: "VaultRoof", location: (2450, 0, 365), scale: (5.6, 6.8, 0.3), properties: {"Mesh.material": "materials/roof.ron"}),
+        (class: "Gate", name: "Gate", location: (2200, 0, 125)),
+        (class: "Treasure", name: "Treasure", location: (2500, 0, 100), scale: (1.2, 1.2, 1.2), properties: {"Mesh.color": (1.0, 0.72, 0.3)}),
+        (class: "PointLight", name: "VaultLight", location: (2400, 0, 310), properties: {"Light.intensity": 6.0, "Light.color": (1.0, 0.8, 0.55), "Light.attenuation_radius": 800.0}),
+
+        // ---- Hints, shown to whoever comes close ----
+        (class: "LabelActor", name: "LiftHint", location: (-645, 1400, 330), properties: {"Label.text": "#hint.lift", "Label.reach": 700.0}),
+
+        // ---- Lamps along the road, for whoever walks down to the lake ----
+        (class: "scripts/lantern.rhai", name: "Lamp1", location: (-2764, -577, -4), rotation: (0, 97, 0), on_ground: true),
+        (class: "scripts/lantern.rhai", name: "Lamp2", location: (-4071, 154, -4), rotation: (0, -110, 0), on_ground: true),
+        (class: "scripts/lantern.rhai", name: "Lamp3", location: (-5476, 577, -4), rotation: (0, 35, 0), on_ground: true),
+        (class: "scripts/lantern.rhai", name: "Lamp4", location: (-5652, 2038, -4), rotation: (0, -164, 0), on_ground: true),
+        (class: "scripts/lantern.rhai", name: "Lamp5", location: (-6178, 3405, -4), rotation: (0, -12, 0), on_ground: true),
+        (class: "scripts/lantern.rhai", name: "Lamp6", location: (-5242, 4548, -4), rotation: (0, 151, 0), on_ground: true),
+        (class: "scripts/lantern.rhai", name: "Lamp7", location: (-4790, 5954, -4), rotation: (0, -45, 0), on_ground: true),
+        (class: "scripts/lantern.rhai", name: "Lamp8", location: (-3386, 6433, -4), rotation: (0, 122, 0), on_ground: true),
+        (class: "scripts/lantern.rhai", name: "Lamp9", location: (-2421, 7543, -4), rotation: (0, -60, 0), on_ground: true),
+        (class: "scripts/lantern.rhai", name: "Lamp10", location: (-959, 7741, -4), rotation: (0, 113, 0), on_ground: true),
+        (class: "scripts/lantern.rhai", name: "Lamp11", location: (133, 8725, -4), rotation: (0, -64, 0), on_ground: true),
+        (class: "scripts/lantern.rhai", name: "Lamp12", location: (1593, 8933, -4), rotation: (0, 117, 0), on_ground: true),
+        (class: "prefabs/rest.ron", name: "RestMeadow", location: (-5200, 1250, 0), rotation: (0, 190, 0)),
+        (class: "prefabs/rest.ron", name: "RestLake", location: (250, 8050, 0), rotation: (0, 70, 0), properties: {"Crate.Mesh.tint": (0.55, 0.85, 0.8)}),
+
+        // ---- What is heard ----
+        (class: "AmbientSound", name: "MeadowSound", properties: {"Sound.sound": "sounds/meadow.ron"}),
+        (class: "AmbientSound", name: "PoolSound", location: (200, 0, 10), properties: {"Sound.sound": "sounds/pool.ron"}),
+        (class: "AmbientSound", name: "BirdsWest", location: (-3600, -1700, 700), properties: {"Sound.sound": "sounds/birds.ron"}),
+        (class: "AmbientSound", name: "BirdsNorth", location: (600, -4200, 700), properties: {"Sound.sound": "sounds/birds.ron"}),
+        (class: "AmbientSound", name: "BirdsSouth", location: (-600, 4300, 700), properties: {"Sound.sound": "sounds/birds.ron"}),
+    ],
+)

@@ -1,0 +1,13 @@
+// Floats around an ember that waits to be found.
+(emitters: [
+    (
+        name: "sparks", rate: 26, life: (0.7, 1.6), from: Ball(20), spread: 180, speed: (5, 30),
+        gravity: -0.05, drag: 0.6, turbulence: Some((strength: 260, size: 35)), swirl: 70,
+        look: Spark, size: [(0, 0), (0.15, 9), (1, 0)], vary: (0.5, 1.2),
+        color: [(0, "#ffd27a"), (0.4, "#ff8a2a"), (1, "#d03008")], glow: 14,
+    ),
+    (
+        name: "halo", rate: 4, life: 1, attached: true, look: Soft, size: 130, soft: 40,
+        color: "#ff7a22", glow: 0.35, opacity: [(0, 0), (0.5, 0.35), (1, 0)],
+    ),
+])

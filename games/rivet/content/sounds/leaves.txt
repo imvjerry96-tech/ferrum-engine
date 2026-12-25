@@ -1,0 +1,7 @@
+// Thousands of leaves, never all at once.
+length = 11
+loop = 1
+blend = 3
+gust = 0.5 + 0.5 * sine(1 / 11) * sine(3 / 11)
+left = bandpass(white(5), 3600, 0.6) * (0.25 + 0.75 * gust) * (0.7 + 0.3 * random(floor(t * 90), 1))
+right = bandpass(white(6), 3900, 0.6) * (0.25 + 0.75 * gust) * (0.7 + 0.3 * random(floor(t * 83), 2))

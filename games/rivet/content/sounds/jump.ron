@@ -1,0 +1,1 @@
+(waves: ["sounds/jump.txt"], variants: 2, volume: -13, vary_pitch: 1, near: 250, far: 3000)

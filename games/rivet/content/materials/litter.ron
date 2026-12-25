@@ -1,0 +1,1 @@
+(texture: "textures/litter.txt", mapping: World(size: 300), variation: 0.5, surface: "earth")

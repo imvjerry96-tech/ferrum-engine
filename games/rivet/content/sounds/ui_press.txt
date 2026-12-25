@@ -1,0 +1,5 @@
+// A match on glass: a small knock that rings.
+length = 0.6
+knock = bandpass(white(1), 1700, 1.4) * decay(0.02) * 0.8
+ring = sine(1174.7) * decay(0.2) + sine(1760) * decay(0.28, 0.03) * 0.7 + sine(3524) * decay(0.08) * 0.2
+sound = knock + ring * 0.5

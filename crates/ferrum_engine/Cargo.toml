@@ -1,0 +1,17 @@
+[package]
+name = "ferrum_engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+ferrum_asset.workspace = true
+ferrum_core.workspace = true
+ferrum_navigation.workspace = true
+ferrum_net.workspace = true
+ferrum_object.workspace = true
+ferrum_physics.workspace = true
+ferrum_ui.workspace = true
+ron.workspace = true
+serde.workspace = true

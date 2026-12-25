@@ -1,0 +1,9 @@
+// Dust that hangs in the air of a hall and only shows where light falls on it.
+(emitters: [
+    (
+        rate: 45, life: (6, 10), from: Box(1000, 420, 260), spread: 180, speed: (1, 6),
+        turbulence: Some((strength: 12, size: 150, speed: 0.3)), drag: 0.3,
+        look: Soft, size: 1.7, vary: (0.6, 1.5), color: "#ffffff", opacity: [(0, 0), (0.2, 0.9), (0.8, 0.9), (1, 0)],
+        soft: 5,
+    ),
+])

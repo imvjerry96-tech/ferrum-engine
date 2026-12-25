@@ -1,0 +1,3 @@
+// The head of a street lamp by itself. Hangs down from the origin, and the
+// flame burns 42 cm below it.
+(parts: [(shape: Model("models/lantern_head.ron"), at: (0, 0, -266))])

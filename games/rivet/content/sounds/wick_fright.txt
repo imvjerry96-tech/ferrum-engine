@@ -1,0 +1,5 @@
+// Somebody small has been seen.
+length = 0.55
+note = 820 + 900 * smoothstep(0, 0.09, t) + 70 * sine(31)
+voice = square(note, 0.4) * 0.45 + sine(note * 2) * 0.3
+sound = lowpass(voice, 3600, 1.2) * envelope(0.01, 0.12, 0.3)

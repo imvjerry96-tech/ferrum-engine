@@ -1,0 +1,1 @@
+(waves: ["sounds/ui_move.txt"], volume: -30, vary_pitch: 0.5, bus: Interface)

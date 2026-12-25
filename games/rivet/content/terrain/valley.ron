@@ -1,0 +1,28 @@
+// 600 by 600 metres of meadows, woods and rock around the yard, with a lake.
+(
+    size: (600, 600),
+    spacing: 1,
+    formulas: "terrain/valley.txt",
+    paths: {
+        // Leaves the yard behind the player and runs down to the lake.
+        "road": [(-25, -2.6, -0.35), (-36, -3, -0.4), (-54, 6, -0.6), (-62, 30, -1.6), (-50, 56, -3.2), (-24, 74, -4.8), (-2, 84, -6.2), (14, 92, -7.4)],
+    },
+    erosion: (rain: 0.6, strength: 0.3),
+    layers: [
+        (material: "materials/meadow.ron"),
+        (material: "materials/litter.ron", where: "wood"),
+        (material: "materials/gravel.ron", where: "washed"),
+        (material: "materials/cliff.ron", where: "rock"),
+        (material: "materials/gravel.ron", where: "shore"),
+        (material: "materials/earth.ron", where: "way"),
+    ],
+    plants: [
+        (model: "models/grass.ron", spacing: 0.62, where: "grass", scale: (0.7, 1.25), upright: 0.4, reach: 62, shadow: false),
+        (model: "models/flowers.ron", spacing: 1.5, where: "flowers", scale: (0.7, 1.2), upright: 0.6, reach: 55, shadow: false),
+        (model: "models/reeds.ron", spacing: 0.9, where: "reeds", scale: (0.7, 1.3), reach: 120),
+        (model: "models/fir.ron", spacing: 5.2, where: "firs", scale: (0.55, 1.2), sink: 10, trunk: (17, 500)),
+        (model: "models/oak.ron", spacing: 17, where: "oaks", scale: (0.7, 1.15), sink: 8, trunk: (27, 280)),
+        (model: "models/bush.ron", spacing: 4.4, where: "bushes", scale: (0.6, 1.4), sink: 6, reach: 260),
+        (model: "models/boulder.ron", spacing: 11, where: "boulders", scale: (0.35, 1.7), upright: 0.3, sink: 30),
+    ],
+)

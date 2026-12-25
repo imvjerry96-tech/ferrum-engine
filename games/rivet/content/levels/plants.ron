@@ -1,0 +1,18 @@
+// Everything that grows, next to each other.
+(
+    name: "Plants",
+    actors: [
+        (class: "PlayerStart", location: (-900, 0, 170), rotation: (0, 0, 0)),
+        (class: "DirectionalLight", rotation: (-42, 40, 0), properties: {"Light.intensity": 10.0, "Light.color": (1.0, 0.94, 0.86)}),
+        (class: "SkyAtmosphere", properties: {"Sky.luminance": 1.4}),
+        (class: "StaticMeshActor", name: "Floor", location: (0, 0, -50), scale: (120, 120, 1), properties: {"Mesh.material": "materials/meadow.ron"}),
+        (class: "StaticMeshActor", name: "Oak", location: (400, -500, 0), properties: {"Mesh.mesh": "models/oak.ron"}),
+        (class: "StaticMeshActor", name: "Fir", location: (400, 400, 0), properties: {"Mesh.mesh": "models/fir.ron"}),
+        (class: "StaticMeshActor", name: "Boulder", location: (-150, 330, 30), properties: {"Mesh.mesh": "models/boulder.ron"}),
+        (class: "StaticMeshActor", name: "Earth", location: (-300, -300, 1), scale: (3, 3, 0.02), properties: {"Mesh.material": "materials/earth.ron"}),
+        (class: "StaticMeshActor", name: "Grass1", location: (-600, -50, 0), properties: {"Mesh.mesh": "models/grass.ron", "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "Grass2", location: (-600, 50, 0), rotation: (0, 90, 0), properties: {"Mesh.mesh": "models/grass.ron", "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "Grass3", location: (-500, -50, 0), rotation: (0, 180, 0), properties: {"Mesh.mesh": "models/grass.ron", "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "Grass4", location: (-500, 50, 0), rotation: (0, 270, 0), properties: {"Mesh.mesh": "models/grass.ron", "Mesh.collision": false}),
+    ],
+)

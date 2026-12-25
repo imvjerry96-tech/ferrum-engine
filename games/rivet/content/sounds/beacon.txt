@@ -1,0 +1,7 @@
+// The great lamp catches fire.
+length = 4.5
+swell = smoothstep(0, 0.9, t)
+whoosh = lowpass(white(1), 180 + 2600 * swell * decay(3, 0.7), 1.1) * swell * decay(3.4, 0.8)
+boom = sine(41 + 46 * decay(0.4, 0.75)) * decay(2.2, 0.75) * 1.4
+choir = (sine(293.7) + sine(440) + sine(587.3) + sine(740) * 0.7) * smoothstep(0.6, 1.6, t) * decay(4.5, 0.6) * 0.16
+sound = whoosh * 1.2 + boom + choir

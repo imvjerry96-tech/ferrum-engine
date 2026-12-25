@@ -1,0 +1,7 @@
+// The little motor in the hips. Its pitch follows the speed.
+length = 2
+loop = 1
+wobble = sine(3) * 2 + sine(7) * 1.2
+hum = saw(96 + wobble) * 0.5 + square(192 + wobble * 2, 0.3) * 0.2
+gears = bandpass(white(1), 2600, 3) * (0.55 + 0.45 * sine(24)) * 0.35
+sound = lowpass(hum, 900, 1.1) + gears

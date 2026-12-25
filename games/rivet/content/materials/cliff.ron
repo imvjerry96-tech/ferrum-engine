@@ -1,0 +1,1 @@
+(texture: "textures/cliff.txt", mapping: World(size: 700), variation: 0.7, surface: "stone")

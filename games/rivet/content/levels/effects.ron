@@ -1,0 +1,20 @@
+// All effects of the game beside each other. Look at them with
+//   rivet --level levels/effects.ron
+(
+    name: "Effects",
+    game_mode: (default_pawn: "", kill_z: -1500.0),
+    actors: [
+        (class: "DirectionalLight", name: "Sun", rotation: (-35, 60, 0), properties: {"Light.intensity": 6.0, "Light.color": (1.0, 0.94, 0.86)}),
+        (class: "SkyAtmosphere", name: "Sky", properties: {"Sky.luminance": 0.7}),
+        (class: "StaticMeshActor", name: "Ground", location: (400, 0, -50), scale: (30, 40, 1), properties: {"Mesh.material": "materials/paving.ron"}),
+        (class: "StaticMeshActor", name: "Wall", location: (900, 0, 200), scale: (0.4, 40, 4), properties: {"Mesh.material": "materials/plaster.ron", "Mesh.tint": (0.2, 0.22, 0.25)}),
+        (class: "ParticleActor", location: (500, -700, 100), properties: {"Particles.effect": "effects/ember.ron"}),
+        (class: "ParticleActor", location: (500, -480, 100), properties: {"Particles.effect": "effects/ember_taken.ron"}),
+        (class: "ParticleActor", location: (500, -250, 60), properties: {"Particles.effect": "effects/flame.ron"}),
+        (class: "ParticleActor", location: (400, -80, 2), properties: {"Particles.effect": "effects/step.ron"}),
+        (class: "ParticleActor", location: (400, 60, 2), properties: {"Particles.effect": "effects/land.ron"}),
+        (class: "ParticleActor", location: (500, 300, 5), properties: {"Particles.effect": "effects/gate_dust.ron"}),
+        (class: "ParticleActor", location: (350, 230, 2), properties: {"Particles.effect": "effects/splash.ron"}),
+        (class: "ParticleActor", location: (700, 650, 100), properties: {"Particles.effect": "effects/fireworks.ron"}),
+    ],
+)

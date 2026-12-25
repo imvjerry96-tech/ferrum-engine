@@ -1,0 +1,14 @@
+// Four sawn planks beside each other, the grain runs along v.
+size = 512
+relief = 0.01
+plank = floor(u * 4)
+id = random(plank, 3)
+x = fract(u * 4)
+gap = smoothstep(0.0, 0.035, min(x, 1 - x))
+bend = (fbm_at(u * 7 + id * 30, v * 3 + id * 17, 4, 2) - 0.5) * 0.7
+rings = fract((u * 4 + id * 5 + bend) * 5)
+grain = smoothstep(0.0, 0.7, rings) * (1 - smoothstep(0.88, 1.0, rings))
+fibre = fbm_at(u * 190, v * 7, 3, 6)
+height = gap * (0.75 + 0.14 * grain + 0.14 * fibre)
+color = mix(#6e4a28, #b98a52, 0.25 + 0.5 * grain + 0.35 * (fibre - 0.4)) * (0.78 + 0.4 * id) * (0.35 + 0.65 * gap)
+roughness = 0.62 + 0.22 * fibre

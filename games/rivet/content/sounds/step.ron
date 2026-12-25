@@ -1,0 +1,13 @@
+// Chooses by what is under the foot.
+(
+    waves: ["sounds/step_stone.txt"], variants: 5, volume: -11, vary_volume: 1.5, vary_pitch: 0.8, near: 250, far: 3500,
+    surfaces: {
+        "grass": "sounds/step_grass.ron",
+        "leaves": "sounds/step_grass.ron",
+        "wood": "sounds/step_wood.ron",
+        "metal": "sounds/step_metal.ron",
+        "gravel": "sounds/step_gravel.ron",
+        "earth": "sounds/step_gravel.ron",
+        "water": "sounds/step_water.ron",
+    },
+)

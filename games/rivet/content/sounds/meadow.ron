@@ -1,0 +1,8 @@
+// What is always there under the open sky.
+(
+    bus: Ambience, everywhere: true, volume: -15,
+    layers: [
+        (waves: ["sounds/wind.txt"]),
+        (waves: ["sounds/leaves.txt"], volume: -9),
+    ],
+)

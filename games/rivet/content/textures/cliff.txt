@@ -1,0 +1,13 @@
+// Grey rock in crooked layers, broken by cracks.
+size = 1024
+relief = 0.08
+bend = fbm(4, 5, 2) * 0.35
+layers = fbm_at(u * 3 + 2 * bend, (v + bend * 0.5) * 18, 4, 1)
+blocks = cell_edge(9, 4)
+crack = smoothstep(0.0, 0.07, blocks + 0.05 * (fbm(24, 3, 8) - 0.5))
+rough = fbm(30, 5, 3)
+height = saturate((0.25 + 0.5 * layers + 0.35 * rough) * mix(0.55, 1.0, crack) + 0.12 * cell_id(9, 4))
+stone = mix(#4d4a45, #a59c8d, saturate(layers * 0.7 + rough * 0.6 - 0.1)) * mix(0.5, 1.0, crack)
+lichen = smoothstep(0.6, 0.72, fbm(11, 5, 12))
+color = mix(stone, #8b8a5a * (0.7 + 0.5 * rough), lichen * 0.55)
+roughness = 0.82 + 0.13 * rough

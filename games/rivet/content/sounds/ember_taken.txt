@@ -1,0 +1,8 @@
+// Four bells on the way up, and a sigh of fire.
+length = 2.2
+bell_1 = sine(587.33 + sine(1762) * 700 * decay(0.25)) * decay(1.0)
+bell_2 = sine(740 + sine(2220) * 800 * decay(0.25, 0.08)) * decay(1.0, 0.08)
+bell_3 = sine(880 + sine(2640) * 900 * decay(0.25, 0.16)) * decay(1.2, 0.16)
+bell_4 = sine(1174.7 + sine(3524) * 1000 * decay(0.3, 0.24)) * decay(1.8, 0.24)
+sigh = bandpass(white(4), 700 + 2600 * t, 1.2) * envelope(0.08, 0.05, 0.7) * 0.35
+sound = bell_1 * 0.6 + bell_2 * 0.6 + bell_3 * 0.7 + bell_4 * 0.8 + sigh

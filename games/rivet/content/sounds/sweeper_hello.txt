@@ -1,0 +1,6 @@
+// Good day, please mind the brushes.
+length = 0.9
+note = select(t < 0.22, 392, select(t < 0.4, 523, 466 - 60 * smoothstep(0.45, 0.8, t)))
+gate = envelope(0.02, 0.12, 0.07) + envelope(0.02, 0.1, 0.06, 0.22) + envelope(0.02, 0.12, 0.3, 0.41)
+voice = square(note, 0.3) * 0.5 + saw(note * 0.5) * 0.25
+sound = bandpass(voice, 900 + 700 * sine(5), 0.9) * gate * 1.6

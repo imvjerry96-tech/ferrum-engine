@@ -1,0 +1,33 @@
+// How fast the game runs. The F3 key shows it.
+(
+    order: 1000,
+    values: {
+        "engine.fps": 0, "engine.frame": 0, "engine.longest": 0, "engine.game": 0, "engine.interface": 0, "engine.draw": 0,
+        "engine.graphics": 0, "engine.triangles": 0, "engine.actors": 0,
+        "engine.net": 0, "engine.net.ping": 0, "engine.net.loss": 0, "engine.net.sent": 0, "engine.net.received": 0,
+    },
+    styles: {
+        "line": (layout: Row, justify: Between, width: 250, size: 18, color: "#c9d6e2"),
+        "number": (color: "#ffffff", weight: 600),
+    },
+    root: (children: [(
+        at: (1, 0), offset: (-20, 20), layout: Column, gap: 4, padding: 16, radius: 10, background: "#0c1218b0", blur: 0.8,
+        children: [
+            (style: "line", children: [(text: "Images per second"), (style: "number", text: "{engine.fps:0}")]),
+            (style: "line", children: [(text: "Frame"), (style: "number", text: "{engine.frame:0.0} ms")]),
+            (style: "line", children: [(text: "Longest"), (style: "number", text: "{engine.longest:0.0} ms")]),
+            (style: "line", children: [(text: "Game logic"), (style: "number", text: "{engine.game:0.00} ms")]),
+            (style: "line", children: [(text: "Interface"), (style: "number", text: "{engine.interface:0.00} ms")]),
+            (style: "line", children: [(text: "Draw calls"), (style: "number", text: "{engine.draw:0.00} ms")]),
+            (style: "line", children: [(text: "Graphics card"), (style: "number", text: "{engine.graphics:0.00} ms")]),
+            (style: "line", children: [(text: "Triangles"), (style: "number", text: "{engine.triangles:0.0} M")]),
+            (style: "line", children: [(text: "Actors"), (style: "number", text: "{engine.actors:0}")]),
+            (layout: Column, gap: 4, visible: "engine.net", children: [
+                (style: "line", children: [(text: "Answer after"), (style: "number", text: "{engine.net.ping:0} ms")]),
+                (style: "line", children: [(text: "Lost"), (style: "number", text: "{engine.net.loss:0.0} %")]),
+                (style: "line", children: [(text: "Sent"), (style: "number", text: "{engine.net.sent:0.0} kB/s")]),
+                (style: "line", children: [(text: "Received"), (style: "number", text: "{engine.net.received:0.0} kB/s")]),
+            ]),
+        ],
+    )]),
+)

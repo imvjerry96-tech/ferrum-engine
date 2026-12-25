@@ -1,0 +1,8 @@
+// Clear water that turns green with depth. Waves come from the shader.
+(
+    blend: Translucent, base_color: "#3f9a8e", opacity: 0, roughness: 0.03, refraction: 1.33, absorption: 90,
+    shader: Some("materials/water.wgsl"),
+    // Height of the waves, and their speed.
+    parameters: [1.0, 1.0],
+    surface: "water",
+)

@@ -1,0 +1,2 @@
+// A lantern catches fire.
+(waves: ["sounds/lantern.txt"], volume: -11, vary_pitch: 1.0, near: 300, far: 5000, reverb: 1.3)

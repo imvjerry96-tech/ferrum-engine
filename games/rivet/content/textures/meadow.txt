@@ -1,0 +1,15 @@
+// Short grass seen from above: thousands of blades that lie over each other.
+size = 1024
+relief = 0.015
+sx = 3 * fbm(6, 3, 21)
+sy = 3 * fbm(6, 3, 22)
+a = fbm_at(u * 220 + sx * 6, v * 40 + sy, 2, 1)
+b = fbm_at(u * 40 + sx, v * 220 + sy * 6, 2, 2)
+c = fbm_at((u + v) * 150, (u - v) * 30, 2, 3)
+blades = max(max(a, b), c)
+clumps = fbm(11, 5, 4)
+earth = smoothstep(0.60, 0.74, fbm(8, 5, 6) - 0.25 * clumps)
+height = saturate(0.2 + 0.7 * blades * (0.6 + 0.6 * clumps) - 0.35 * earth)
+green = mix(#3b4a20, #75854a, saturate(blades * 1.4 - 0.3)) * (0.75 + 0.5 * clumps)
+color = mix(green, #5b4a33 * (0.7 + 0.6 * a), earth * 0.7)
+roughness = 0.95

@@ -1,0 +1,6 @@
+// Everything in the body rattles once.
+length = 0.6
+thud = sine(52 + 70 * decay(0.08)) * decay(0.22)
+clank = (sine(388) * decay(0.2) + sine(911) * decay(0.15) * 0.6 + sine(1713) * decay(0.1) * 0.4) * 0.3
+rattle = bandpass(white(variant), 3000, 2) * (sine(31) > 0) * envelope(0.01, 0.04, 0.16) * 0.4
+sound = thud + clank + rattle

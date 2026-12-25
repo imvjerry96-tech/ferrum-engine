@@ -1,0 +1,1 @@
+(texture: "textures/enamel.txt", base_color: (0.025, 0.1, 0.32), mapping: World(size: 70))

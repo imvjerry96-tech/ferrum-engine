@@ -1,0 +1,1 @@
+(waves: ["sounds/sweeper_hello.txt"], volume: -10, vary_pitch: 0.8, bus: Voice, near: 350, far: 4000)

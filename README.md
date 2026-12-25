@@ -1,0 +1,258 @@
+# Ferrum
+
+Ferrum là game engine viết bằng Rust, theo kiến trúc và cách gọi tên của Unreal Engine: World, Actor, Component,
+Character Movement, trục Z hướng lên, đơn vị centimét. Mã được viết mới hoàn toàn từ tài liệu và bài báo công khai,
+không dùng mã nguồn của Epic Games và không liên quan đến Epic Games.
+
+Mọi thứ trong game đều là chữ: màn chơi, model, vật liệu, chuyển động, âm thanh, giao diện, script. Mọi thứ cũng chạy
+được không cần cửa sổ và luôn cho cùng một kết quả. Nhờ vậy người và AI làm game trên cùng những file đó, và AI tự kiểm
+tra được việc mình làm.
+
+![Ngọn hải đăng quét sáng sân chơi dưới ánh trăng](docs/dem-trang.jpg)
+
+Đi kèm là **Rivet**, một trò chơi góc nhìn thứ ba: robot thắp đèn đi nhặt sáu tàn lửa để thắp ngọn hải đăng và mở cổng.
+Nhân vật, màn chơi, âm thanh và nhạc đều làm riêng cho dự án. [Xem một ván chơi](docs/rivet.mp4) do engine tự quay.
+
+| | |
+|---|---|
+| ![Đuổi theo Wick, kẻ trộm tàn lửa](docs/san-choi.jpg) | ![Nhặt một tàn lửa trong góc tối](docs/hanh-lang.jpg) |
+| ![Hải đăng vừa sáng, cổng đang mở](docs/hai-dang.jpg) | ![Sân chơi và con đường qua thung lũng](docs/thung-lung.jpg) |
+
+## Chơi thử
+
+Cần Rust 1.95 trở lên và card đồ họa hỗ trợ Vulkan. Trên Linux cần thêm gói phát triển của ALSA và libudev.
+
+```bash
+cargo run --release -p rivet
+```
+
+| Phím | Tác dụng |
+|---|---|
+| W A S D, chuột | Đi, nhìn quanh. Tay cầm cũng dùng được |
+| Space, Shift trái | Nhảy, chạy nhanh |
+| Esc | Menu: chơi cùng nhau, lưu game, cài đặt, tiếng Việt hoặc tiếng Anh |
+| F6, F7 | Lưu game, về chỗ đã lưu |
+| F11, F12 | Toàn màn hình, chụp ảnh |
+| F1, F3, F5 | Xem từng buffer của renderer, đo tốc độ, nạp lại màn chơi |
+
+Để người khác vào chơi cùng, chọn "Chơi cùng nhau" trong menu, hoặc chạy với `--host` ở một máy và `--join ĐỊA_CHỈ` ở
+các máy kia.
+
+## Làm game
+
+### Trình biên tập
+
+```bash
+cargo run --release -p rivet -- --edit
+```
+
+![Trình biên tập đang mở màn chơi của Rivet](docs/trinh-bien-tap.jpg)
+
+Kéo thả vật vào màn chơi, dời, xoay, phóng to, sửa mọi thuộc tính, hoàn tác, chơi thử ngay bên trong bằng F5. Trình biên
+tập chỉ sửa đúng những dòng cần sửa trong file, nên ghi chú và cách trình bày của bạn vẫn còn nguyên.
+
+### Sửa bằng chữ
+
+Cứ để game chạy, sửa file rồi lưu, thay đổi hiện ra ngay. Mọi nội dung của Rivet nằm trong
+[games/rivet/content](games/rivet/content):
+
+| Thư mục | Là gì |
+|---|---|
+| [levels](games/rivet/content/levels), [prefabs](games/rivet/content/prefabs) | Màn chơi và những cụm vật dùng lại được |
+| [models](games/rivet/content/models) | Model tả bằng chữ, có xương và chuyển động. File glTF cũng dùng được |
+| [materials](games/rivet/content/materials), [textures](games/rivet/content/textures) | Vật liệu, và texture tính từ công thức hoặc từ ảnh |
+| [motions](games/rivet/content/motions) | Khi nào nhân vật đứng, đi, chạy, nhảy |
+| [effects](games/rivet/content/effects) | Lửa, khói, bụi, pháo hoa |
+| [sounds](games/rivet/content/sounds), [music](games/rivet/content/music) | Âm thanh từ công thức, nhạc từ nốt. File WAV, OGG, MP3, FLAC cũng dùng được |
+| [terrain](games/rivet/content/terrain) | Địa hình từ công thức hoặc ảnh, kèm cỏ và cây |
+| [ui](games/rivet/content/ui), [texts](games/rivet/content/texts) | Giao diện và chữ của từng ngôn ngữ |
+| [scripts](games/rivet/content/scripts) | Luật chơi viết bằng script |
+
+Khi file có lỗi, game giữ bản cũ và nói rõ sai ở đâu, có thể dùng gì:
+
+```text
+levels/courtyard.ron: line 87: `Lift`: no class `Elevator`; known: Beacon, DirectionalLight, Ember, Gate, Lift, ...
+```
+
+### Script
+
+Mỗi file `.rhai` là một loại actor. Ví dụ, một người canh cổng tự tìm đường đi theo người chơi:
+
+```rust,ignore
+fn construct() {
+    this.add("Capsule", "Capsule");
+    this.add("CharacterMovement", "Movement", #{ orient_rotation_to_movement: true });
+    this.add("SkeletalMesh", "Body", #{ mesh: "models/robot_red.ron", motion: "motions/robot.ron" });
+}
+
+fn begin_play() {
+    this.follow(player(), 300);
+}
+```
+
+[Hướng dẫn viết script](docs/scripts.md) kể hết các hàm, sự kiện, cách lưu game, chơi mạng, tìm đường và khớp nối. Hai
+robot trong sân là ví dụ dài hơn: [wick.rhai](games/rivet/content/scripts/wick.rhai) trộm một tàn lửa rồi bỏ chạy,
+[sweeper.rhai](games/rivet/content/scripts/sweeper.rhai) quét sân cả ngày.
+
+### Actor bằng Rust
+
+Dùng Rust khi cần nhanh hơn hoặc cần thư viện khác. `#[derive(Object)]` đóng vai trò của `UCLASS`, `#[property]` đóng
+vai trò của `UPROPERTY`: những trường này sửa được từ màn chơi và trong trình biên tập.
+
+```rust
+use ferrum_engine::{Actor, ActorId, Ctx, Object, Vec3};
+use ferrum_engine::components::{BoxTrigger, CharacterMovement};
+
+/// Ném nhân vật lên cao khi bước vào.
+#[derive(Object)]
+struct JumpPad {
+    #[property(category = "JumpPad", min = 0.0)]
+    power: f32,
+    /// Các máy khác cũng biết, và game đã lưu còn nhớ.
+    #[state]
+    times_used: u32,
+}
+
+impl Default for JumpPad {
+    fn default() -> Self {
+        Self { power: 1200.0, times_used: 0 }
+    }
+}
+
+impl Actor for JumpPad {
+    fn construct(&mut self, ctx: &mut Ctx) {
+        ctx.add("Trigger", BoxTrigger { half_extent: Vec3::splat(60.0) });
+    }
+
+    fn begin_overlap(&mut self, ctx: &mut Ctx, other: ActorId) {
+        let movement = ctx.world.find_component::<CharacterMovement>(other);
+        if let Some(movement) = movement.and_then(|id| ctx.world.component_mut(id)) {
+            movement.launch(Vec3::Z * self.power);
+            self.times_used += 1;
+        }
+    }
+}
+```
+
+Đăng ký class trong hàm `register` của [main.rs](games/rivet/src/main.rs) bằng `classes.register::<JumpPad>();`, rồi đặt
+vào màn chơi:
+
+```text
+(class: "JumpPad", location: (-1400, 200, 50), properties: {"power": 1500.0}),
+```
+
+## Dùng từ dòng lệnh hoặc từ AI
+
+Không cần cửa sổ, bước thời gian cố định, cùng đầu vào thì cùng kết quả. Chụp ảnh sau khi đi thẳng một giây rưỡi:
+
+```bash
+cargo run --release -p rivet -- --headless --frames 120 --input "0.5 +W" --screenshot shot.png
+```
+
+Xem màn chơi bằng chữ, nhìn từ trên xuống: đi được chỗ nào, cao thấp ra sao, ai đang ở đâu:
+
+```bash
+cargo run --release -p rivet -- --map "-2500,-2200,2900,2200"
+```
+
+Tìm lỗi trong mọi file của game, trong khoảng ba giây:
+
+```bash
+cargo run --release -p rivet -- --check
+```
+
+| Tùy chọn | Để làm gì |
+|---|---|
+| `--input` | Bấm phím, bấm nút, gõ chữ, chụp ảnh giữa chừng |
+| `--dump-state` | In vị trí mọi actor, tiếng đang nghe được và chữ đang hiện |
+| `--movie`, `--sound`, `--hear` | Quay video, thu tiếng, tả một âm thanh bằng số |
+| `--describe` | Kể các class, thuộc tính và hàm của script |
+| `--save`, `--load` | Lưu game khi kết thúc, chơi tiếp từ đó |
+| `--players`, `--lag`, `--jitter`, `--loss` | Nhiều người chơi trên một máy, với mạng xấu tùy ý |
+| `--bench` | Đo thời gian của từng phần trong khung hình |
+| `--camera`, `--view`, `--size`, `--language`, `--no-interface` | Nhìn từ đâu, xem gì, bằng tiếng gì |
+| `--resolution`, `--no-rays` | Dựng bao nhiêu phần điểm ảnh, có dò tia hay không |
+
+Danh sách đầy đủ ở `--help`.
+
+## Phát hành
+
+```bash
+cargo build --profile shipping -p rivet --no-default-features
+```
+
+```bash
+./target/shipping/rivet --pack rivet-game
+```
+
+Kết quả là một file duy nhất, chứa cả chương trình lẫn nội dung, chép sang máy Linux khác là chơi được. Rivet nặng
+138 MB, hoặc 26 MB với `--small`.
+
+## Bên trong
+
+| Unreal | Ferrum | Có gì |
+|---|---|---|
+| Core, CoreUObject | [ferrum_core](crates/ferrum_core/src), [ferrum_object](crates/ferrum_object/src), [ferrum_macros](crates/ferrum_macros/src) | Toán, tên, reflection; handle an toàn thay cho garbage collector |
+| Engine | [ferrum_engine](crates/ferrum_engine/src) | World, Actor, Component, Character Movement, animation, hạt, nạp màn chơi theo vùng, lưu game, chơi mạng có đoán trước và sửa sai |
+| Asset pipeline | [ferrum_asset](crates/ferrum_asset/src) | glTF, model và texture bằng chữ, nén texture (BC4, BC5, BC7), địa hình, đóng gói, nạp lại khi file đổi |
+| Renderer, Nanite, Lumen | [ferrum_render](crates/ferrum_render/src) | Hình học chia cụm vẽ thẳng từ card đồ họa, ánh sáng dội và phản chiếu bằng ray tracing, bầu trời vật lý, sương mù có tia nắng, sao, bóng mềm, bloom, khử răng cưa và phóng to ảnh theo thời gian |
+| Chaos | [ferrum_physics](crates/ferrum_physics/src) | Vật rắn, trace, sweep, bản lề, dây, lò xo, chạy trên nhiều luồng |
+| Navigation | [ferrum_navigation](crates/ferrum_navigation/src) | Tìm đường, tránh nhau trong đám đông, tự cập nhật khi vật bị dời |
+| Audio | [ferrum_audio](crates/ferrum_audio/src) | Âm thanh 3D theo vị trí tai, vang, bị che, nhạc nhiều lớp |
+| UMG, Slate | [ferrum_ui](crates/ferrum_ui/src) | Giao diện bằng chữ, hiệu ứng, nhiều ngôn ngữ, dùng bằng chuột, phím hoặc tay cầm |
+| Blueprint | [ferrum_script](crates/ferrum_script/src) | Script, sửa là chạy ngay |
+| Networking | [ferrum_net](crates/ferrum_net/src) | UDP, gửi lại phần bị mất, giả lập mạng xấu |
+| Editor | [ferrum_editor](crates/ferrum_editor/src) | Màn chơi, thuộc tính, kho nội dung, chơi thử, có tiếng Việt |
+| Launch, UnrealPak | [ferrum_launch](crates/ferrum_launch/src) | Cửa sổ, tay cầm, chạy không cửa sổ, quay video, đo tốc độ, đóng gói |
+
+Khoảng 68.000 dòng Rust và 4.300 dòng shader. Một số việc nền tảng do thư viện khác lo: wgpu (gọi Vulkan), rapier (giải
+va chạm), rhai (chạy script), egui (nút và ô chữ của trình biên tập), cosmic-text và zeno (vẽ chữ), cpal (đưa tiếng ra
+loa), symphonia (đọc file nhạc, giấy phép MPL-2.0), gilrs (tay cầm), winit, meshopt, miniz_oxide. Phông chữ Noto Serif
+Display, Adwaita Sans và Adwaita Mono theo giấy phép SIL Open Font License.
+
+![Bốn người cùng chơi](docs/choi-cung.jpg)
+
+## Nhanh tới đâu
+
+Thời gian card đồ họa cần cho một khung hình của Rivet, đo trên RTX 5070 Ti:
+
+| Kích thước ảnh | Có dò tia | Không dò tia |
+|---|---|---|
+| 1920x1080 | 7,8 ms, 128 hình/giây | 3,5 ms, 288 hình/giây |
+| 2560x1440 | 12,7 ms, 79 hình/giây | 5,1 ms, 195 hình/giây |
+| 3840x2160 | 13,7 ms, 73 hình/giây | 6,1 ms, 165 hình/giây |
+| 3840x2160, dựng đủ mọi điểm ảnh | 26,0 ms, 38 hình/giây | 9,4 ms, 106 hình/giây |
+
+Ở 4K, cửa sổ game chỉ dựng 2560x1440 điểm ảnh và lấy phần còn thiếu từ những khung hình trước, giống như TSR của
+Unreal. Đổi trong menu cài đặt hoặc bằng `--resolution`.
+
+Bộ xử lý (Ryzen 9 9900X) cần khoảng 2,2 ms cho mỗi khung hình ở 1920x1080. Những màn thử nặng hơn, cũng ở 1920x1080:
+
+| Màn thử | Mỗi khung hình |
+|---|---|
+| 1,7 tỉ tam giác trong tầm mắt | 5,8 ms card đồ họa, 173 hình/giây |
+| 100.000 vật đứng yên | 1,8 ms bộ xử lý, 6,1 ms card đồ họa |
+| 2.000 thùng gỗ đang rơi | 3,5 ms bộ xử lý, 4,4 ms card đồ họa |
+| 1.000 robot tự đi giữa 250 khối nhà | khoảng 10 ms bộ xử lý, 4,7 ms card đồ họa |
+
+## Kiểm tra
+
+```bash
+cargo test --workspace
+```
+
+Hơn 460 bài kiểm tra, trong đó một robot chơi Rivet từ đầu đến cuối chỉ bằng phím và chuột, rồi chơi lại qua một mạng
+chậm và hay mất gói ([playthrough.rs](games/rivet/src/playthrough.rs)). Phần vẽ được kiểm tra trên card đồ họa thật.
+
+## Chưa có, so với Unreal
+
+- **Đồ họa:** chưa nạp hình học từng phần từ ổ đĩa, chưa có Virtual Shadow Maps, decal, tóc, da, nước động. Đèn không
+  đổ bóng nếu card không có ray tracing.
+- **Vật lý:** chưa có ragdoll, vải, phá hủy, xe, vật nổi trên nước.
+- **Mạng:** chưa mã hóa, chưa bù trễ khi ngắm bắn. Mới thử trên một máy, kể cả với mạng xấu giả lập, chưa thử giữa hai máy
+  thật.
+- **Công cụ:** chưa có trình dựng phim cắt cảnh, trình vẽ địa hình bằng chuột, trình nối nút như Blueprint.
+- **Nền tảng:** mới chạy thử trên Linux, với card NVIDIA và AMD. Mã dùng được trên Windows và macOS về nguyên tắc, nhưng
+  chưa thử. Chưa hỗ trợ điện thoại và máy console.
+- **Game đã lưu:** vị trí, thuộc tính, vận tốc, hẹn giờ và biến của script đều còn. Hiệu ứng và âm thanh ngắn đang dở thì
+  không.

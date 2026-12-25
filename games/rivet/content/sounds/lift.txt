@@ -1,0 +1,8 @@
+// Chains over wheels.
+length = 2
+loop = 1
+hum = lowpass(saw(55) + saw(55.5) * 0.7, 260, 1.2)
+link = fract(t * 7)
+chain = bandpass(white(3), 1900, 4) * exp(0 - link * 14) * 0.9
+wheel = sine(231) * exp(0 - link * 9) * 0.15
+sound = hum * 0.7 + chain + wheel

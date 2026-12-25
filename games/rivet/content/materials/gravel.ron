@@ -1,0 +1,1 @@
+(texture: "textures/gravel.txt", mapping: World(size: 260), variation: 0.4, surface: "gravel")

@@ -1,0 +1,4 @@
+length = 0.7
+clunk = sine(64 + 60 * decay(0.06)) * decay(0.25)
+iron = (sine(302) * decay(0.35) + sine(743) * decay(0.25) * 0.5 + sine(1621) * decay(0.15) * 0.3) * 0.4
+sound = clunk + iron + bandpass(white(variant), 2100, 1) * decay(0.04) * 0.6

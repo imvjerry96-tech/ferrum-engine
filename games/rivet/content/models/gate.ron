@@ -1,0 +1,16 @@
+// A door of brass panels, 2 m wide and 2.5 m high. The origin is in its middle.
+(
+    materials: {"brass": "materials/brass.ron", "iron": "materials/iron.ron"},
+    parts: [
+        (shape: Box(size: (10, 200, 250)), material: "iron"),
+        (shape: Box(size: (20, 14, 250), bevel: 2), material: "brass", at: (0, 93, 0), mirror: true),
+        (shape: Box(size: (19, 12, 226), bevel: 2), material: "brass"),
+        (shape: Box(size: (20, 172, 14), bevel: 2), material: "brass", at: (0, 0, -118), copies: Row(count: 4, step: (0, 0, 78.6))),
+        // A sun on every panel.
+        (shape: Cylinder(radius: 13, height: 17, bevel: 3), material: "brass", at: (0, 46, -78.5), turn: (90, 0, 0), mirror: true, copies: Row(count: 3, step: (0, 0, 78.6))),
+        (shape: Box(size: (15, 50, 3)), material: "brass", at: (0, 46, -78.5), mirror: true, copies: Row(count: 3, step: (0, 0, 78.6))),
+        (shape: Box(size: (15, 50, 3)), material: "brass", at: (0, 46, -78.5), turn: (0, 0, 45), mirror: true, copies: Row(count: 3, step: (0, 0, 78.6))),
+        (shape: Box(size: (15, 50, 3)), material: "brass", at: (0, 46, -78.5), turn: (0, 0, 90), mirror: true, copies: Row(count: 3, step: (0, 0, 78.6))),
+        (shape: Box(size: (15, 50, 3)), material: "brass", at: (0, 46, -78.5), turn: (0, 0, 135), mirror: true, copies: Row(count: 3, step: (0, 0, 78.6))),
+    ],
+)

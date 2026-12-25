@@ -1,0 +1,7 @@
+// Many small stones, each with a click of its own.
+length = 0.36
+k = random(variant, 5)
+grains = random(floor(t * (420 + 140 * k)), variant + 3) ^ 6
+crunch = bandpass(white(variant), 2100 + 700 * k, 0.7) * grains * envelope(0.012, 0.05, 0.2)
+low = lowpass(white(variant + 7), 500, 0.8) * envelope(0.006, 0.02, 0.09)
+sound = crunch * 1.6 + low * 0.7

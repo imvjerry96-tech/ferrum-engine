@@ -1,0 +1,8 @@
+// First the bang, then the sparks.
+length = 2.2
+k = random(variant, 3)
+bang = lowpass(white(variant), 2400 * decay(0.25) + 120, 0.8) * decay(0.5) * 1.6
+deep = sine(46 + 20 * k + 50 * decay(0.12)) * decay(0.5)
+tick = floor(t * 130)
+sparks = highpass(white(variant + 4), 3800, 0.8) * (random(tick, variant) > 0.8) * exp(0 - fract(t * 130) * 4) * envelope(0.2, 0.5, 1.2, 0.15) * 0.5
+sound = bang + deep + sparks

@@ -1,0 +1,1 @@
+(waves: ["sounds/gate_shut.txt"], volume: -5, near: 600, far: 12000, reverb: 1.6)

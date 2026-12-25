@@ -1,0 +1,5 @@
+// A square metre of long grass.
+(
+    materials: {"grass": "materials/grass.ron"},
+    parts: [(shape: Grass(size: 100, blades: 220, height: 34, width: 1.0, bend: 0.6, tuft: 5, seed: 1), material: "grass")],
+)

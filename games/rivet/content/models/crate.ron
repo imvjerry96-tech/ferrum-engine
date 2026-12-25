@@ -1,0 +1,20 @@
+// One metre on each side: boards in a frame, held by iron corners.
+(
+    materials: {"wood": "materials/wood.ron", "iron": "materials/iron.ron"},
+    parts: [
+        (shape: Box(size: (92, 92, 92)), material: "wood", color: (0.55, 0.5, 0.45)),
+        // The frame, one ring for every direction.
+        (shape: Box(size: (12, 100, 12), bevel: 1.5), material: "wood", at: (44, 0, 44)),
+        (shape: Box(size: (12, 100, 12), bevel: 1.5), material: "wood", at: (-44, 0, 44)),
+        (shape: Box(size: (12, 100, 12), bevel: 1.5), material: "wood", at: (44, 0, -44)),
+        (shape: Box(size: (12, 100, 12), bevel: 1.5), material: "wood", at: (-44, 0, -44)),
+        (shape: Box(size: (76, 12, 12), bevel: 1.5), material: "wood", at: (0, 44, 44), mirror: true),
+        (shape: Box(size: (76, 12, 12), bevel: 1.5), material: "wood", at: (0, 44, -44), mirror: true),
+        (shape: Box(size: (12, 12, 76), bevel: 1.5), material: "wood", at: (44, 44, 0), mirror: true),
+        (shape: Box(size: (12, 12, 76), bevel: 1.5), material: "wood", at: (-44, 44, 0), mirror: true),
+        // Diagonal braces.
+        (shape: Box(size: (4, 10, 102)), material: "wood", at: (47, 0, 0), turn: (0, 0, 45), copies: Ring(count: 4)),
+        (shape: Box(size: (15, 15, 15), bevel: 2), material: "iron", at: (43.5, 43.5, 43.5), copies: Ring(count: 4)),
+        (shape: Box(size: (15, 15, 15), bevel: 2), material: "iron", at: (43.5, 43.5, -43.5), copies: Ring(count: 4)),
+    ],
+)

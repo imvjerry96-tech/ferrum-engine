@@ -1,0 +1,6 @@
+// A clay flute with some breath in it.
+release = 0.4
+vibrato = sine(5.1) * pitch * 0.007 * smoothstep(0.25, 0.9, t)
+tone = sine(pitch + vibrato) + sine((pitch + vibrato) * 2) * 0.2 + sine((pitch + vibrato) * 3) * 0.06
+breath = bandpass(white(variant), pitch * 2, 2.5) * (0.1 + 0.3 * decay(0.08))
+sound = (tone * (0.92 + 0.08 * sine(5.1)) + breath) * envelope(0.06, max(hold - 0.06, 0.02), release)

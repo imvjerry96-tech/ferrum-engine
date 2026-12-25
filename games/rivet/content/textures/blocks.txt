@@ -1,0 +1,11 @@
+// Rough blocks of dark stone, half a metre high.
+size = 1024
+relief = 0.022
+block = bricks(4, 8, 0.05, 0.5)
+soft = smoothstep(0.0, 0.9, block)
+id = brick_id(4, 8, 0.5)
+rock = fbm(18, 5, 1)
+carved = ridged(30, 3, 4)
+height = soft * (0.6 + 0.25 * id + 0.35 * rock + 0.08 * carved)
+color = mix(#4a4a48, mix(#7d8286, #9aa0a0, id) * (0.55 + 0.7 * rock), soft) * (0.85 + 0.25 * noise(130, 3))
+roughness = 0.78 + 0.18 * rock

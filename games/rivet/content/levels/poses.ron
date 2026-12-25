@@ -1,0 +1,17 @@
+// The robot in all its movements, next to each other.
+(
+    name: "Poses",
+    actors: [
+        (class: "PlayerStart", location: (-560, 0, 170), rotation: (-9, 0, 0)),
+        (class: "DirectionalLight", rotation: (-42, 40, 0), properties: {"Light.intensity": 10.0, "Light.color": (1.0, 0.94, 0.86)}),
+        (class: "SkyAtmosphere", properties: {"Sky.luminance": 1.4}),
+        (class: "StaticMeshActor", name: "Floor", location: (0, 0, -50), scale: (40, 40, 1), properties: {"Mesh.color": (0.3, 0.3, 0.32), "Mesh.grid": true}),
+        (class: "SkeletalMeshActor", name: "Idle", location: (0, -450, 0), rotation: (0, 150, 0), properties: {"Mesh.mesh": "models/robot.ron", "Mesh.motion": "models/robot.ron#Idle"}),
+        (class: "SkeletalMeshActor", name: "Walk", location: (0, -300, 0), rotation: (0, 110, 0), properties: {"Mesh.mesh": "models/robot.ron", "Mesh.motion": "models/robot.ron#Walk"}),
+        (class: "SkeletalMeshActor", name: "Run", location: (0, -150, 0), rotation: (0, 90, 0), properties: {"Mesh.mesh": "models/robot.ron", "Mesh.motion": "models/robot.ron#Run"}),
+        (class: "SkeletalMeshActor", name: "Sprint", location: (0, 0, 0), rotation: (0, 90, 0), properties: {"Mesh.mesh": "models/robot.ron", "Mesh.motion": "models/robot.ron#Sprint"}),
+        (class: "SkeletalMeshActor", name: "Fall", location: (0, 150, 40), rotation: (0, 110, 0), properties: {"Mesh.mesh": "models/robot.ron", "Mesh.motion": "models/robot.ron#Fall"}),
+        (class: "SkeletalMeshActor", name: "Land", location: (0, 300, 0), rotation: (0, 110, 0), properties: {"Mesh.mesh": "models/robot.ron", "Mesh.motion": "models/robot.ron#Land"}),
+        (class: "SkeletalMeshActor", name: "Cheer", location: (0, 450, 0), rotation: (0, 200, 0), properties: {"Mesh.mesh": "models/robot.ron", "Mesh.motion": "models/robot.ron#Cheer"}),
+    ],
+)

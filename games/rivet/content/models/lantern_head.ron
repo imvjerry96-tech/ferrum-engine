@@ -1,0 +1,11 @@
+// The lantern of a street lamp, around its own axis. It hangs from z = 266, and the flame burns at 224.
+(
+    materials: {"brass": "materials/brass.ron", "glass": "materials/glass.ron"},
+    parts: [
+        (shape: Ring(radius: 3, thickness: 1, sides: 24), material: "brass", at: (0, 0, 266), turn: (90, 0, 0)),
+        (shape: Lathe(sides: 6, profile: [(0, 264), (2, 262), (3, 258), (7, 254), (16, 246), (17.5, 243), (15, 240), (0, 240)]), material: "brass"),
+        (shape: Cylinder(radius: 9.4, top_radius: 13, height: 28, sides: 6), material: "glass", at: (0, 0, 226)),
+        (shape: Tube(path: [(9.8, 0, 211), (13.6, 0, 241)], radius: 0.9, sides: 6), material: "brass", copies: Ring(count: 6)),
+        (shape: Lathe(sides: 6, profile: [(0, 213), (11, 213), (12.5, 210), (10, 207), (3, 204), (2, 200), (0, 199)]), material: "brass"),
+    ],
+)

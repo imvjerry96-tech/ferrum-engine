@@ -1,0 +1,4 @@
+(
+    materials: {"bark": "materials/bark.ron", "leaves": "materials/leaves.ron"},
+    parts: [(shape: Tree(height: 170, radius: 5, seed: 11, crown: Ball, bare: 0.02, spread: 0.62, twigs: 260, crooked: 0.7, leaves: 5200, leaf: (10, 6), foliage: "leaves"), material: "bark")],
+)

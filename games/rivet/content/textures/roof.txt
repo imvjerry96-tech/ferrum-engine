@@ -1,0 +1,12 @@
+// Overlapping slates.
+size = 1024
+relief = 0.03
+row = floor(v * 10)
+x = fract(u * 8 + mod(row, 2) * 0.5)
+y = fract(v * 10)
+id = random(row * 31 + floor(u * 8 + mod(row, 2) * 0.5), 2)
+side = smoothstep(0.0, 0.04, min(x, 1 - x))
+rock = fbm(24, 4, 3)
+height = side * (0.25 + 0.6 * y + 0.12 * id + 0.08 * rock) * (1 - smoothstep(0.96, 1.0, y))
+color = mix(#46525a, #6c7f86, id) * (0.65 + 0.6 * rock) * (0.55 + 0.45 * side)
+roughness = 0.45 + 0.35 * rock

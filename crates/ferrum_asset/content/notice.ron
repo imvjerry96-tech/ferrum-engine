@@ -1,0 +1,10 @@
+// Says something for a moment, such as that the game was saved.
+(
+    order: 950,
+    values: {"engine.notice": ""},
+    root: (children: [(
+        at: (0.5, 0), offset: (0, 36), padding: (22, 12), radius: 10, background: "#0c1218c8", blur: 0.8,
+        enter: (time: 0.2, offset: (0, -20)), leave: (time: 0.5),
+        children: [(text: "{engine.notice}", size: 22, color: "#ffffff")],
+    )]),
+)

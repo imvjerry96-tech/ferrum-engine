@@ -1,0 +1,10 @@
+// One leaf: a middle vein with ribs, browner at the edge. It grows along v.
+size = 128
+relief = 0.05
+side = abs(u - 0.5) * 2
+rib = abs(fract(v * 7 + side * 1.6) - 0.5) * 2
+vein = max(smoothstep(0.10, 0.02, side), smoothstep(0.16, 0.0, rib) * 0.5 * (1 - side))
+spots = fbm(12, 3, 2)
+height = 0.5 + 0.3 * vein - 0.2 * side * side
+color = mix(#5f7f2f, #a9bb63, vein * 0.8) * (0.8 + 0.35 * spots)
+roughness = 0.5 + 0.2 * spots

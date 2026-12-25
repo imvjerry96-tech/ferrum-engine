@@ -1,0 +1,37 @@
+{
+    "title.motto": "Người thắp đèn cuối cùng",
+    "keys.move": "đi", "keys.space": "Phím cách", "keys.jump": "nhảy", "keys.run": "chạy", "keys.menu": "menu",
+    "hud.lamps": "Đèn đường đã sáng: <fire>{lamps.lit}</> trên {lamps.total}",
+    "hud.road": "Cả con đường đã sáng đèn",
+    "hud.lit": "Hải đăng đã sáng. Cánh cổng phía đông đang mở.",
+    "hint.lift": "Thang lên tháp",
+    "hint.gate": "Cổng chỉ mở khi hải đăng sáng: còn {embers.left} tàn lửa",
+    "hint.start": "Tìm đủ {embers.total} tàn lửa để thắp hải đăng",
+
+    "hud.players": "{net.players} người chơi", "player.nameless": "Người chơi {player.number}",
+
+    "pause.found": "Đã tìm được <fire>{embers.found}</> trên {embers.total} tàn lửa",
+    "pause.resume": "Chơi tiếp", "pause.save": "Lưu game", "pause.load": "Về chỗ đã lưu", "pause.together": "Chơi cùng nhau", "pause.restart": "Chơi lại từ đầu", "pause.settings": "Cài đặt", "pause.quit": "Thoát",
+
+    "settings.title": "Cài đặt",
+    "settings.volume": "Âm lượng chung", "settings.music": "Nhạc", "settings.effects": "Hiệu ứng", "settings.ambience": "Thiên nhiên",
+    "settings.mouse": "Tốc độ chuột", "settings.language": "Ngôn ngữ", "settings.fullscreen": "Toàn màn hình",
+    "settings.rays": "Ánh sáng dò tia", "settings.resolution": "Độ phân giải dựng", "settings.automatic": "Tự động", "settings.back": "Quay lại",
+
+    "together.title": "Chơi cùng nhau",
+    "together.motto": "Một người mở phòng, những người khác vào.",
+    "together.name": "Tên của bạn", "together.nameless": "không bắt buộc",
+    "together.host": "Mở phòng",
+    "together.address": "Địa chỉ phòng", "together.nearby": "để trống: tìm trong mạng này",
+    "together.join": "Vào phòng",
+    "together.open": "Phòng đang mở ở địa chỉ <fire>{net.address}</>",
+    "together.inside": "Bạn đang ở phòng <fire>{net.address}</>",
+    "together.players": "Đang có <fire>{net.players}</> người chơi",
+    "together.close": "Đóng phòng", "together.leave": "Rời phòng",
+
+    "victory.title": "Hải đăng đã sáng",
+    "victory.motto": "Đêm nay sẽ không ai lạc đường.",
+    "victory.time": "Thời gian: <fire>{game.time:m:ss}</>",
+    "victory.record": "Chưa bao giờ nhanh hơn", "victory.best": "Nhanh nhất từ trước tới nay: {saved.best:m:ss}",
+    "victory.again": "Chơi lại", "victory.stay": "Đi dạo thêm",
+}

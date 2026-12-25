@@ -1,0 +1,1 @@
+(texture: "textures/earth.txt", mapping: World(size: 320), variation: 0.4, surface: "earth")

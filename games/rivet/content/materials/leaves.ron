@@ -1,0 +1,1 @@
+(texture: "textures/leaf.txt", two_sided: true, thin: 0.5, sway: 0.12, variation: 0.35, surface: "leaves")

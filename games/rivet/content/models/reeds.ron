@@ -1,0 +1,4 @@
+(
+    materials: {"reeds": "materials/reeds.ron"},
+    parts: [(shape: Grass(size: 110, blades: 70, height: 170, width: 2.2, bend: 0.25, tuft: 4, seed: 4), material: "reeds")],
+)

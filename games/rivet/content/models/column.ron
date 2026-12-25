@@ -1,0 +1,13 @@
+// Four metres from the ground to the beam. Origin at the bottom.
+(
+    materials: {"stone": "materials/plaster.ron"},
+    parts: [
+        (shape: Box(size: (104, 104, 18), bevel: 3), material: "stone", color: (0.8, 0.73, 0.6), at: (0, 0, 9)),
+        (shape: Lathe(profile: [(0, 34), (37, 34), (39, 31), (44, 27), (46, 23), (44, 19), (44, 17), (0, 17)]), material: "stone", color: (0.8, 0.73, 0.6)),
+        (shape: Lathe(profile: [(0, 366), (32, 366), (32.4, 330), (34, 230), (35.6, 130), (36.6, 33), (0, 33)]), material: "stone", color: (0.8, 0.73, 0.6)),
+        // Ribs all around the shaft.
+        (shape: Cylinder(radius: 4.4, top_radius: 3.6, height: 318, sides: 16), material: "stone", color: (0.8, 0.73, 0.6), at: (33.6, 0, 196), turn: (-0.6, 0, 0), copies: Ring(count: 20)),
+        (shape: Lathe(profile: [(0, 384), (48, 384), (47, 378), (40, 371), (34, 365), (37, 361), (37, 357), (33, 354), (0, 354)]), material: "stone", color: (0.8, 0.73, 0.6)),
+        (shape: Box(size: (102, 102, 16), bevel: 2), material: "stone", color: (0.8, 0.73, 0.6), at: (0, 0, 392)),
+    ],
+)

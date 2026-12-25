@@ -1,0 +1,1 @@
+(texture: "textures/metal.txt", base_color: (0.85, 0.55, 0.22), mapping: World(size: 80), surface: "metal")

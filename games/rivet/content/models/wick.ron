@@ -1,0 +1,13 @@
+// Wick, who is like Rivet and yet not: a funnel for a hat, and no fire in the
+// belly. The script shows it at 62 % of this size.
+(
+    like: "models/robot.ron", without: ["hat", "fire"],
+    materials: {"green": "materials/enamel_sky.ron"},
+    parts: [
+        (joint: "head", material: "brass", shape: Lathe(profile: [(0, 31), (2.7, 31), (3.2, 19), (4.8, 16.5), (17, 3), (18.4, 1), (18, 0), (15.4, 0.6), (3, 12), (0, 13)]), at: (-1.5, 0, 27), turn: (4, 0, 5)),
+        (joint: "head", material: "brass", shape: Ring(radius: 17.6, thickness: 2.2), at: (-1.4, -0.1, 27.8), turn: (4, 0, 5)),
+        (joint: "head", material: "iron", shape: Ring(radius: 4, thickness: 1.4), at: (-1.5, 19.5, 27), turn: (0, 0, 80)),
+        // All that is left of its own light.
+        (joint: "hips", material: "iron", shape: Cylinder(radius: 1, height: 6, sides: 10), at: (0, 0, 18.5)),
+    ],
+)

@@ -1,0 +1,74 @@
+// During the game: which embers are found, what the keys do, and the name of
+// the game at its beginning.
+(
+    themes: ["ui/theme.ron"],
+    values: {"lamps.show": false, "lamps.lit": 0, "lamps.total": 0, "embers.found": 0, "embers.total": 6, "embers.lit": false, "net.hosting": false, "net.joined": false, "net.players": 1},
+    root: (
+        children: [
+            // ---- One flame for every ember ----
+            (
+                name: "embers", at: (0.5, 0), offset: (0, 34), layout: Row, gap: 10, children: [(
+                    repeat: "embers.total", layout: Stack, width: 42, height: 46, children: [
+                        (at: (0.5, 0.5), icon: "flame", stroke: 1.5, size: 38, color: "#f8efdcb4", style: "shade"),
+                        (
+                            at: (0.5, 0.5), icon: "flame", size: 40, color: "#ffb03c", visible: "i < embers.found",
+                            glow: (blur: 16, color: "#ff7a18d0"), scale: "1 + 0.045 * sin(time * 1.7 + i * 0.37)",
+                            enter: (time: 0.6, scale: 2.6, curve: Back), leave: (time: 0.3),
+                        ),
+                    ],
+                )],
+            ),
+            (
+                at: (0.5, 0), offset: (0, 96), style: ["shade", "motto"], size: 28, text: "#hud.lit", visible: "embers.lit and not menu",
+                enter: (time: 0.9, delay: 0.8, offset: (0, -12)), leave: (time: 0.4),
+            ),
+
+            // ---- Lamps along the road ----
+            (
+                name: "lamps", at: (0.5, 0), offset: (0, 150), style: ["shade", "motto"], size: 28,
+                text: "#hud.lamps", visible: "lamps.show and lamps.lit < lamps.total and not menu",
+                enter: (time: 0.5, offset: (0, -12)), leave: (time: 0.6),
+            ),
+            (
+                name: "road", at: (0.5, 0), offset: (0, 150), style: ["shade", "motto"], size: 32,
+                text: "#hud.road", visible: "lamps.show and lamps.total > 0 and lamps.lit == lamps.total and not menu",
+                enter: (time: 0.9, offset: (0, -12)), leave: (time: 0.8),
+            ),
+
+            // ---- Who else is there ----
+            (
+                name: "company", at: (1, 0), offset: (-44, 44), style: ["shade", "motto"], size: 26, text: "#hud.players",
+                visible: "(net.hosting or net.joined) and not menu", enter: (time: 0.5), leave: (time: 0.3),
+            ),
+
+            // ---- The name of the game ----
+            (
+                name: "title", at: (0.5, 0.3), layout: Column, align: Center, visible: "time > 0.8 and time < 5.2 and not menu",
+                enter: (time: 0.01), leave: (time: 1.1, scale: 1.04), shadow: (blur: 150, color: "#060a0c78", spread: 10), children: [
+                    (style: "title", text: "Rivet", spacing: 0.06, size: 148, enter: (time: 1.2, scale: 0.94)),
+                    (style: ["motto", "shade"], text: "#title.motto", enter: (time: 1.2, delay: 0.7, offset: (0, 12))),
+                ],
+            ),
+
+            // ---- What the keys do ----
+            (
+                name: "keys", at: (0.5, 1), offset: (0, -44), layout: Row, gap: 34, visible: "time > 2.5 and time < 14 and not menu",
+                enter: (time: 0.6, offset: (0, 20)), leave: (time: 0.8), children: [
+                    (layout: Row, gap: 6, align: Center, children: [
+                        (style: "key", text: "W"), (style: "key", text: "A"), (style: "key", text: "S"), (style: "key", text: "D"),
+                        (style: ["body", "shade"], text: "#keys.move", padding: (8, 0, 0, 0)),
+                    ]),
+                    (layout: Row, gap: 6, align: Center, children: [
+                        (style: "key", text: "#keys.space"), (style: ["body", "shade"], text: "#keys.jump", padding: (8, 0, 0, 0)),
+                    ]),
+                    (layout: Row, gap: 6, align: Center, children: [
+                        (style: "key", text: "Shift"), (style: ["body", "shade"], text: "#keys.run", padding: (8, 0, 0, 0)),
+                    ]),
+                    (layout: Row, gap: 6, align: Center, children: [
+                        (style: "key", text: "Esc"), (style: ["body", "shade"], text: "#keys.menu", padding: (8, 0, 0, 0)),
+                    ]),
+                ],
+            ),
+        ],
+    ),
+)

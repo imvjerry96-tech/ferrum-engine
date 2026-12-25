@@ -1,0 +1,2 @@
+// Thin window glass, a little warm.
+(blend: Translucent, base_color: "#fff4e4", opacity: 0.03, roughness: 0.03, surface: "glass")

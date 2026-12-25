@@ -1,0 +1,17 @@
+// Worn stone slabs of 1 by 1 metre, laid with a shift, with moss in the joints.
+size = 1024
+relief = 0.012
+warp = (fbm(9, 3, 4) - 0.5) * 0.05
+slab = bricks(4, 4, 0.035, 0.5)
+soft = smoothstep(0.0, 1.0, slab)
+id = brick_id(4, 4, 0.5)
+grain = fbm(64, 3, 1)
+stain = fbm(5, 5, 2)
+pits = smoothstep(0.62, 0.8, noise(90, 7)) * smoothstep(0.45, 0.7, noise(12, 8))
+chips = smoothstep(0.6, 0.75, fbm(26, 3, 5) + (1 - soft) * 0.2)
+moss = smoothstep(0.45, 0.65, fbm(7, 4, 6) + (1 - soft) * 0.42 - 0.1) * (1 - soft * 0.86)
+height = soft * (0.75 + 0.2 * id + 0.12 * grain - 0.25 * pits - 0.25 * chips) + moss * 0.3
+stone = mix(#a89a80, #c4b69a, id) * (0.72 + 0.3 * grain) * (0.75 + 0.45 * stain)
+joint = #6a6050 * (0.6 + 0.6 * grain)
+color = mix(mix(joint, stone * (1 - 0.35 * pits), soft), #55602c * (0.5 + 0.9 * grain), moss)
+roughness = mix(0.95, 0.68 + 0.22 * grain - 0.12 * stain, soft * (1 - moss))

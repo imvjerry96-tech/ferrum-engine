@@ -1,0 +1,13 @@
+// Trodden earth with small stones pressed into it.
+size = 1024
+relief = 0.03
+lumps = fbm(14, 5, 1)
+stone = cell_edge(34, 5)
+id = cell_id(34, 5)
+there = smoothstep(0.55, 0.62, id)
+pebble = smoothstep(0.04, 0.2, stone) * there
+dust = fbm(80, 3, 3)
+height = saturate(0.3 * lumps + 0.55 * pebble * (0.6 + 0.4 * id) + 0.12 * dust)
+ground = mix(#5e4a34, #94795a, lumps) * (0.8 + 0.4 * dust)
+color = mix(ground, mix(#7f7a70, #b3a58d, fract(id * 17)) * (0.8 + 0.3 * dust), pebble)
+roughness = 0.94 - 0.15 * pebble

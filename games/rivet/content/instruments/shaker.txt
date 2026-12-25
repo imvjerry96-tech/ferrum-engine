@@ -1,0 +1,2 @@
+release = 0.14
+sound = highpass(white(variant), 5200, 0.8) * envelope(0.018, 0.01, 0.07)

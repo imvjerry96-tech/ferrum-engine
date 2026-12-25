@@ -1,0 +1,7 @@
+// Two brushes on stone, and a motor that hums along.
+length = 2
+loop = 1
+stroke = 0.55 + 0.45 * sine(3)
+brushes = bandpass(white(1), 2400 + 900 * sine(3), 0.8) * stroke * 0.8 + bandpass(white(2), 5200, 1.2) * (1 - stroke) * 0.4
+hum = lowpass(saw(72 + sine(2) * 1.5), 420, 1.2) * 0.5
+sound = brushes + hum

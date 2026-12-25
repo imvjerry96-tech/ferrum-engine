@@ -1,0 +1,16 @@
+// A door of five boards, 142 cm wide and 250 cm high, for a wall 30 cm thick.
+// The origin is in its middle, and the hinges are on the side of -x.
+(
+    materials: {"wood": "materials/wood.ron", "iron": "materials/iron.ron", "brass": "materials/brass.ron"},
+    parts: [
+        (shape: Box(size: (27.6, 5, 250), bevel: 1), material: "wood", color: (0.85, 0.62, 0.42), at: (-57.2, 0, 0), copies: Row(count: 5, step: (28.6, 0, 0))),
+        (shape: Box(size: (138, 9, 16), bevel: 1.5), material: "wood", color: (0.62, 0.45, 0.32), at: (0, 0, -92)),
+        (shape: Box(size: (138, 9, 16), bevel: 1.5), material: "wood", color: (0.62, 0.45, 0.32), at: (0, 0, 92)),
+        (shape: Box(size: (118, 7.6, 7), bevel: 1), material: "iron", at: (-12, 0, -92)),
+        (shape: Box(size: (118, 7.6, 7), bevel: 1), material: "iron", at: (-12, 0, 92)),
+        (shape: Cylinder(radius: 4, height: 24, bevel: 1), material: "iron", at: (-70, 0, -92), copies: Row(count: 2, step: (0, 0, 184))),
+        (shape: Ring(radius: 6.5, thickness: 1.8), material: "brass", at: (56, 5.6, -4), turn: (0, 0, 78)),
+        (shape: Ring(radius: 6.5, thickness: 1.8), material: "brass", at: (56, -5.6, -4), turn: (0, 0, -78)),
+        (shape: Cylinder(radius: 4.6, height: 10, bevel: 1), material: "brass", at: (56, 0, 3), turn: (0, 0, 90)),
+    ],
+)

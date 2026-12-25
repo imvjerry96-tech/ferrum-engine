@@ -1,0 +1,8 @@
+// A foot comes down on dusty stone.
+(emitters: [
+    (
+        bursts: [(0, 5)], life: (0.4, 0.9), from: Disc(8), outwards: (15, 60), speed: (5, 25), drag: 3, gravity: -0.01,
+        look: Smoke, size: [(0, 8), (1, 42)], vary: (0.6, 1.2), turn: (0, 360), spin: (-50, 50),
+        color: "#b8a88c", opacity: [(0, 0.28), (1, 0)], soft: 12,
+    ),
+])

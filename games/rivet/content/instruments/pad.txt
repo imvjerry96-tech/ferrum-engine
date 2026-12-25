@@ -1,0 +1,6 @@
+// Soft strings: detuned voices that swell slowly.
+release = 1.8
+drift = sine(0.21) * pitch * 0.0016
+voices = saw(pitch * 0.9965 + drift) + saw(pitch * 1.0035 - drift) + triangle(pitch) * 1.3 + triangle(pitch * 0.5) * 0.8
+swell = envelope(0.9, max(hold - 0.9, 0), release)
+sound = lowpass(voices, 380 + pitch * 1.3 + 420 * swell, 0.6) * swell

@@ -1,0 +1,1 @@
+(waves: ["sounds/wick_fright.txt"], volume: -13, vary_pitch: 1.5, bus: Voice, near: 350, far: 4000)

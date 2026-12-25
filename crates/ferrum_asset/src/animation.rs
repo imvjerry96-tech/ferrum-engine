@@ -1,0 +1,333 @@
+//! Recorded movements of a skeleton.
+
+use std::{collections::BTreeMap, ops::Mul};
+
+use ferrum_core::{Quat, Rotator, Vec3};
+use serde::Deserialize;
+
+use crate::{AssetId, Pose, Skeleton, model::other_side};
+
+/// Values at points in time.
+#[derive(Clone, Debug, Default)]
+pub struct Track<T> {
+    pub times: Vec<f32>,
+    pub values: Vec<T>,
+    /// Jumps from value to value instead of moving smoothly.
+    pub stepped: bool,
+}
+
+/// The movement of one joint. Empty tracks leave it as it is at rest.
+#[derive(Clone, Debug, Default)]
+pub struct JointTrack {
+    pub joint: String,
+    pub translation: Track<Vec3>,
+    pub rotation: Track<Quat>,
+    pub scale: Track<Vec3>,
+}
+
+pub struct Clip {
+    pub id: AssetId,
+    pub name: String,
+    /// Seconds.
+    pub duration: f32,
+    pub tracks: Vec<JointTrack>,
+    /// Names of moments, such as a foot touching the ground.
+    pub events: Vec<(f32, String)>,
+}
+
+pub trait Blend: Copy {
+    fn between(self, other: Self, t: f32) -> Self;
+}
+
+impl Blend for Vec3 {
+    fn between(self, other: Self, t: f32) -> Self {
+        self.lerp(other, t)
+    }
+}
+
+impl Blend for Quat {
+    fn between(self, other: Self, t: f32) -> Self {
+        self.slerp(other, t)
+    }
+}
+
+impl<T: Blend> Track<T> {
+    pub fn sample(&self, time: f32) -> Option<T> {
+        let next = self.times.partition_point(|t| *t <= time);
+        if next == 0 || next == self.times.len() {
+            return if next == 0 { self.values.first() } else { self.values.last() }.copied();
+        }
+        let (a, b) = (self.times[next - 1], self.times[next]);
+        let t = if self.stepped { 0.0 } else { (time - a) / (b - a).max(1e-6) };
+        Some(self.values[next - 1].between(self.values[next], t))
+    }
+}
+
+impl Clip {
+    /// Poses the skeleton as it is `time` seconds into the clip.
+    pub fn sample(&self, skeleton: &Skeleton, time: f32, looping: bool) -> Pose {
+        let time = if looping && self.duration > 0.0 { time.rem_euclid(self.duration) } else { time };
+        let mut pose = skeleton.rest_pose();
+        self.apply(&mut pose, &self.bind(skeleton), time);
+        pose
+    }
+
+    /// Finds the joint that every track moves. Looking up names takes a while,
+    /// so this is worth remembering.
+    pub fn bind(&self, skeleton: &Skeleton) -> Vec<Option<usize>> {
+        self.tracks.iter().map(|track| skeleton.find(&track.joint)).collect()
+    }
+
+    /// Moves the joints of a pose that this clip has something to say about.
+    pub fn apply(&self, pose: &mut Pose, bound: &[Option<usize>], time: f32) {
+        for (track, joint) in self.tracks.iter().zip(bound) {
+            let Some(joint) = joint else { continue };
+            let own = &mut pose.0[*joint];
+            own.translation = track.translation.sample(time).unwrap_or(own.translation);
+            own.rotation = track.rotation.sample(time).unwrap_or(own.rotation);
+            own.scale = track.scale.sample(time).unwrap_or(own.scale);
+        }
+    }
+
+    /// Joints it moves that the skeleton does not have.
+    pub fn missing_joints(&self, skeleton: &Skeleton) -> Vec<&str> {
+        let missing = |track: &&JointTrack| skeleton.find(&track.joint).is_none();
+        self.tracks.iter().filter(missing).map(|track| track.joint.as_str()).collect()
+    }
+
+    /// Names of the moments that lie between two points in time.
+    pub fn events_between(&self, from: f32, to: f32, looping: bool) -> Vec<&str> {
+        if !looping || self.duration <= 0.0 {
+            return self.events.iter().filter(|(t, _)| *t > from && *t <= to).map(|(_, name)| name.as_str()).collect();
+        }
+        let first_round = (from / self.duration).floor() as i32;
+        let last_round = (to / self.duration).floor() as i32;
+        let rounds = first_round..=last_round;
+        rounds
+            .flat_map(|round| {
+                let start = round as f32 * self.duration;
+                self.events.iter().filter(move |(t, _)| start + t > from && start + t <= to)
+            })
+            .map(|(_, name)| name.as_str())
+            .collect()
+    }
+}
+
+/// A time in seconds and what is reached by then.
+pub type Key = (f32, (f32, f32, f32));
+
+/// An animation written by hand: for every joint, turns in degrees at points
+/// in time, compared to the pose at rest.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipText {
+    pub duration: f32,
+    /// Joins the end smoothly to the start.
+    #[serde(default)]
+    pub looping: bool,
+    /// Pitch, yaw, roll.
+    #[serde(default)]
+    pub turn: BTreeMap<String, Vec<Key>>,
+    /// Centimetres.
+    #[serde(default)]
+    pub shift: BTreeMap<String, Vec<Key>>,
+    #[serde(default)]
+    pub scale: BTreeMap<String, Vec<Key>>,
+    #[serde(default)]
+    pub events: Vec<(f32, String)>,
+    /// Moves the joints on the other side of the body the same way, this share
+    /// of the duration later: 0.5 makes a gait, 0 a jump with both legs.
+    #[serde(default)]
+    pub other_side: Option<f32>,
+}
+
+/// Pictures per second that curves are turned into.
+const RATE: f32 = 30.0;
+
+impl ClipText {
+    pub fn build(&self, name: &str, skeleton: &Skeleton) -> Result<Clip, String> {
+        if self.duration <= 0.0 {
+            return Err(format!("{name}: a duration of {} seconds is too short", self.duration));
+        }
+        let mut tracks: BTreeMap<String, JointTrack> = BTreeMap::new();
+        for (written, kind) in [(&self.turn, 0), (&self.shift, 1), (&self.scale, 2)] {
+            for (joint, keys) in &self.both_sides(written, kind) {
+                let index = skeleton.find(joint).ok_or_else(|| {
+                    let known: Vec<&str> = skeleton.joints.iter().map(|j| j.name.as_str()).collect();
+                    format!("{name}: there is no joint {joint}; there are {}", known.join(", "))
+                })?;
+                if keys.is_empty() || !keys.is_sorted_by(|a, b| a.0 < b.0) {
+                    return Err(format!("{name}, {joint}: times must go up"));
+                }
+                let rest = skeleton.joints[index].rest;
+                let new = || JointTrack { joint: joint.clone(), ..Default::default() };
+                let track = tracks.entry(joint.clone()).or_insert_with(new);
+                let steps = (self.duration * RATE).ceil() as usize;
+                let times: Vec<f32> = (0..=steps).map(|i| i as f32 * self.duration / steps as f32).collect();
+                let curve: Vec<Vec3> = times.iter().map(|t| self.curve(keys, *t)).collect();
+                match kind {
+                    0 => {
+                        let turn = |v: &Vec3| rest.rotation.mul(Rotator::new(v.x, v.y, v.z).to_quat()).normalize();
+                        track.rotation = Track { times, values: curve.iter().map(turn).collect(), stepped: false };
+                    }
+                    1 => {
+                        let values = curve.iter().map(|v| rest.translation + *v).collect();
+                        track.translation = Track { times, values, stepped: false };
+                    }
+                    _ => track.scale = Track { times, values: curve, stepped: false },
+                }
+            }
+        }
+        Ok(Clip {
+            id: AssetId::new(),
+            name: name.to_owned(),
+            duration: self.duration,
+            tracks: tracks.into_values().collect(),
+            events: self.events.clone(),
+        })
+    }
+
+    /// Adds the keys of joints that are only written for one side.
+    fn both_sides(&self, written: &BTreeMap<String, Vec<Key>>, kind: u32) -> BTreeMap<String, Vec<Key>> {
+        let mut all = written.clone();
+        let Some(later) = self.other_side else { return all };
+        for (joint, keys) in written {
+            let other = other_side(joint);
+            if other == *joint || written.contains_key(&other) {
+                continue;
+            }
+            let mut moved: Vec<Key> = keys
+                .iter()
+                // A key at the very end of a loop repeats the first one.
+                .filter(|(t, _)| !self.looping || *t < self.duration - 1e-4 || keys.len() == 1)
+                .map(|(t, (x, y, z))| {
+                    let t = t + later * self.duration;
+                    let t = if self.looping { t.rem_euclid(self.duration) } else { t };
+                    (
+                        t,
+                        if kind == 0 {
+                            (*x, -y, -z)
+                        } else if kind == 1 {
+                            (*x, -y, *z)
+                        } else {
+                            (*x, *y, *z)
+                        },
+                    )
+                })
+                .collect();
+            moved.sort_by(|a, b| a.0.total_cmp(&b.0));
+            all.insert(other, moved);
+        }
+        all
+    }
+
+    /// A smooth curve through the keys that never swings past them.
+    fn curve(&self, keys: &[Key], time: f32) -> Vec3 {
+        let count = keys.len() as i32;
+        let key = |i: i32| -> (f32, Vec3) {
+            if self.looping && count > 1 {
+                let round = i.div_euclid(count);
+                let (t, v) = keys[i.rem_euclid(count) as usize];
+                (t + round as f32 * self.duration, v.into())
+            } else {
+                let (t, v) = keys[i.clamp(0, count - 1) as usize];
+                (t, v.into())
+            }
+        };
+        let mut i = keys.partition_point(|(t, _)| *t <= time) as i32 - 1;
+        // A last key right at the end of a loop stands for the first one again.
+        if self.looping && count > 1 && (keys[count as usize - 1].0 - self.duration).abs() < 1e-4 {
+            i = i.min(count - 2);
+        }
+        let (before, a, b, after) = (key(i - 1), key(i), key(i + 1), key(i + 2));
+        if b.0 - a.0 < 1e-5 || (!self.looping && i < 0) {
+            return if i < 0 { b.1 } else { a.1 };
+        }
+        // Monotone cubic interpolation after Fritsch and Carlson, per axis.
+        let t = ((time - a.0) / (b.0 - a.0)).clamp(0.0, 1.0);
+        let span = b.0 - a.0;
+        let slope = |p: (f32, Vec3), q: (f32, Vec3)| (q.1 - p.1) / (q.0 - p.0).max(1e-5);
+        let (left, middle, right) = (slope(before, a), slope(a, b), slope(b, after));
+        let tangent = |p: Vec3, q: Vec3| {
+            Vec3::from_array(std::array::from_fn(|k| {
+                if p[k] * q[k] <= 0.0 { 0.0 } else { 2.0 * p[k] * q[k] / (p[k] + q[k]) }
+            }))
+        };
+        let (start, end) = (tangent(left, middle), tangent(middle, right));
+        let (t2, t3) = (t * t, t * t * t);
+        a.1 * (2.0 * t3 - 3.0 * t2 + 1.0)
+            + start * span * (t3 - 2.0 * t2 + t)
+            + b.1 * (3.0 * t2 - 2.0 * t3)
+            + end * span * (t3 - t2)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use ferrum_core::{Transform, vec3};
+
+    use super::*;
+
+    fn arm() -> Skeleton {
+        Skeleton::new(vec![
+            ("shoulder".to_owned(), None, Transform::IDENTITY),
+            ("elbow".to_owned(), Some(0), Transform::at(vec3(30.0, 0.0, 0.0))),
+        ])
+    }
+
+    fn clip(text: &str) -> Result<Clip, String> {
+        ron::from_str::<ClipText>(text).map_err(|e| e.to_string())?.build("wave", &arm())
+    }
+
+    #[test]
+    fn keys_are_hit_exactly_and_joined_smoothly() {
+        let clip = clip(
+            r#"(duration: 2, looping: true, turn: {"elbow": [(0, (0, 0, 0)), (1, (0, 60, 0))]},
+                events: [(0.5, "up"), (1.5, "down")])"#,
+        )
+        .unwrap();
+        let arm = arm();
+        let yaw = |t: f32| clip.sample(&arm, t, true).0[1].rotator().yaw;
+        assert!(yaw(0.0).abs() < 0.01 && (yaw(1.0) - 60.0).abs() < 0.01);
+        assert!((yaw(0.5) - 30.0).abs() < 0.5 && (yaw(1.5) - 30.0).abs() < 0.5, "{} {}", yaw(0.5), yaw(1.5));
+        assert!((yaw(1.999) - yaw(2.001)).abs() < 0.1, "the loop closes");
+        let highest = (0..200).map(|i| yaw(i as f32 * 0.01)).fold(0.0, f32::max);
+        assert!(highest < 60.1, "never past a key: {highest}");
+        assert_eq!(clip.events_between(0.4, 1.6, true), ["up", "down"]);
+        assert_eq!(clip.events_between(1.9, 2.6, true), ["up"]);
+        assert_eq!(clip.events_between(3.9, 4.1, true), Vec::<&str>::new());
+    }
+
+    #[test]
+    fn one_side_is_enough_for_a_gait() {
+        let legs = Skeleton::new(vec![
+            ("left_leg".to_owned(), None, Transform::IDENTITY),
+            ("right_leg".to_owned(), None, Transform::IDENTITY),
+        ]);
+        let text = r#"(duration: 1, looping: true, other_side: 0.5,
+            turn: {"left_leg": [(0, (30, 5, 0)), (0.4, (-30, 0, 0)), (1, (30, 5, 0))]})"#;
+        let text: ClipText = crate::library::from_ron(text).unwrap();
+        let clip = text.build("walk", &legs).unwrap();
+        for t in [0.0, 0.1, 0.3, 0.75] {
+            let left = clip.sample(&legs, t, true).0[0].rotator();
+            let right = clip.sample(&legs, t + 0.5, true).0[1].rotator();
+            assert!((left.pitch - right.pitch).abs() < 0.6 && (left.yaw + right.yaw).abs() < 0.2, "{left:?} {right:?}");
+        }
+    }
+
+    #[test]
+    fn joints_without_keys_stay_at_rest() {
+        let clip = clip(r#"(duration: 1, shift: {"shoulder": [(0, (0, 0, 5))]})"#).unwrap();
+        let pose = clip.sample(&arm(), 0.7, false);
+        assert_eq!(pose.0[0].translation, vec3(0.0, 0.0, 5.0));
+        assert_eq!(pose.0[1], arm().joints[1].rest);
+    }
+
+    #[test]
+    fn mistakes_name_the_joint() {
+        let error = clip(r#"(duration: 1, turn: {"knee": [(0, (0, 0, 0))]})"#).err().unwrap();
+        assert_eq!(error, "wave: there is no joint knee; there are shoulder, elbow");
+        let error = clip(r#"(duration: 1, turn: {"elbow": [(1, (0, 0, 0)), (0, (0, 0, 0))]})"#).err().unwrap();
+        assert_eq!(error, "wave, elbow: times must go up");
+    }
+}

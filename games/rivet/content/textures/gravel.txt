@@ -1,0 +1,15 @@
+// Small round stones of many sizes in grey sand.
+size = 1024
+relief = 0.03
+big = cell_edge(20, 5)
+small = cell_edge(52, 9)
+bigs = smoothstep(0.03, 0.25, big) * (cell_id(20, 5) > 0.45)
+smalls = smoothstep(0.03, 0.22, small) * (cell_id(52, 9) > 0.3)
+sand = fbm(90, 3, 3)
+height = saturate(max(0.75 * bigs, 0.42 * smalls) + 0.12 * sand)
+id = fract(cell_id(20, 5) * 13)
+id2 = fract(cell_id(52, 9) * 17)
+ground = #82786a * (0.75 + 0.45 * sand)
+pebbles = mix(ground, mix(#6f6d69, #a89c8a, id2), smalls)
+color = mix(pebbles, mix(#66676a, #b0a695, id) * (0.8 + 0.3 * sand), bigs)
+roughness = 0.9 - 0.2 * max(bigs, smalls)

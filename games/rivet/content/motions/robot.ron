@@ -1,0 +1,22 @@
+// How the robot moves from one movement to the next.
+(
+    model: "models/robot.ron",
+    numbers: {"speed": 0, "falling": 0, "rising": 0},
+    start: "Ground",
+    states: {
+        "Ground": Blend(by: ["speed"], moves: [
+            (clip: "Idle", at: [0]), (clip: "Walk", at: [140]), (clip: "Run", at: [480]), (clip: "Sprint", at: [760]),
+        ]),
+        "Rise": Once("Jump"),
+        "Fall": Loop("Fall"),
+        "Land": Once("Land"),
+    },
+    changes: [
+        (from: ["Ground", "Land"], to: "Rise", when: "falling and rising", over: 0.12),
+        (from: ["Ground", "Land", "Rise"], to: "Fall", when: "falling and not rising", over: 0.3),
+        (from: ["Rise", "Fall"], to: "Land", when: "not falling and speed < 150", over: 0.06),
+        (from: ["Rise", "Fall"], to: "Ground", when: "not falling", over: 0.14),
+        (from: ["Land"], to: "Ground", when: "done > 0.95 or speed > 150", over: 0.18),
+    ],
+    legs: [("left_thigh", "left_shin", "left_foot"), ("right_thigh", "right_shin", "right_foot")],
+)

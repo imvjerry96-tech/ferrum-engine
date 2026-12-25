@@ -1,0 +1,1 @@
+(waves: ["sounds/land.txt"], variants: 3, volume: -9, vary_pitch: 1, near: 250, far: 4000)

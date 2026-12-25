@@ -1,0 +1,8 @@
+// A warm shimmer that tells where embers are.
+length = 4
+loop = 1
+a = sine(523.25 + sine(0.5) * 2) * (0.6 + 0.4 * sine(0.75))
+b = sine(784 + sine(0.75) * 3) * (0.5 + 0.5 * sine(1.25)) * 0.5
+c = sine(1318.5) * (0.5 + 0.5 * sine(2)) * 0.25
+air = bandpass(white(2), 3200, 5) * (0.5 + 0.5 * sine(1)) * 0.3
+sound = a + b + c + air

@@ -1,0 +1,15 @@
+// The floor of a wood: fallen needles, moss and bits of bark.
+size = 1024
+relief = 0.02
+sx = 5 * fbm(8, 3, 21)
+sy = 5 * fbm(8, 3, 22)
+a = fbm_at(u * 200 + sx * 5, v * 26 + sy, 2, 1)
+b = fbm_at(u * 26 + sx, v * 200 + sy * 5, 2, 2)
+c = fbm_at((u - v) * 140, (u + v) * 22, 2, 3)
+needles = max(max(a, b), c)
+moss = smoothstep(0.50, 0.66, fbm(7, 5, 6))
+lumps = fbm(16, 4, 8)
+height = saturate(0.25 + 0.5 * needles * lumps + 0.35 * moss * lumps)
+brown = mix(#33261a, #7a5b3c, saturate(needles * 1.4 - 0.3)) * (0.75 + 0.5 * lumps)
+color = mix(brown, mix(#2f3d1a, #61743a, needles), moss * 0.85)
+roughness = 0.95

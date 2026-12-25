@@ -1,0 +1,4 @@
+// Round and warm, like a finger on a thick string.
+release = 0.3
+tone = triangle(pitch) + sine(pitch) * 0.8 + saw(pitch) * 0.35 * decay(0.5)
+sound = lowpass(tone, 150 + pitch * 2.5 + 700 * decay(0.12), 0.7) * envelope(0.012, hold, release) * (0.55 + 0.45 * decay(1.6))

@@ -1,0 +1,7 @@
+// A rock with real cracks: the relief of its picture becomes geometry.
+(
+    materials: {"stone": "materials/rock.ron"},
+    parts: [
+        (shape: Rock(size: (170, 140, 105), roughness: 0.45, seed: 8, detail: 40), material: "stone", relief: 1.5),
+    ],
+)

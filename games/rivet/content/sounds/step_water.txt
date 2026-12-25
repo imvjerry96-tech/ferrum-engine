@@ -1,0 +1,7 @@
+// A splash with bubbles that rise.
+length = 0.7
+k = random(variant, 6)
+splash = bandpass(white(variant), 1300 + 1800 * decay(0.2), 0.6) * envelope(0.012, 0.03, 0.3)
+bubble = sine(420 + 380 * t * 5 + 90 * k) * envelope(0.02, 0.03, 0.12, 0.05) * 0.4
+second = sine(660 + 500 * t * 4) * envelope(0.02, 0.02, 0.09, 0.16 + 0.06 * k) * 0.3
+sound = splash + bubble + second

@@ -1,0 +1,22 @@
+// The fire of the beacon, about half a metre across.
+(emitters: [
+    (
+        name: "fire", rate: 70, life: (0.5, 1.0), from: Ball(22), speed: (60, 130), spread: 12, gravity: -0.35,
+        drag: 0.8, turbulence: Some((strength: 420, size: 45, speed: 2)), pull: 260,
+        look: Smoke, size: [(0, 26), (0.3, 62), (1, 14)], vary: (0.7, 1.2), turn: (0, 360), spin: (-90, 90),
+        color: [(0, "#ffd890"), (0.25, "#ff9a30"), (0.6, "#e84a0c"), (1, "#5a1004")],
+        opacity: [(0, 0), (0.1, 0.8), (0.6, 0.5), (1, 0)], glow: 7, soft: 10,
+    ),
+    (
+        name: "sparks", rate: 22, life: (1.2, 3.2), from: Ball(18), speed: (90, 260), spread: 25, gravity: -0.12,
+        drag: 0.5, turbulence: Some((strength: 500, size: 70)),
+        look: Spark, size: [(0, 6), (0.8, 4), (1, 0)], vary: (0.5, 1.2), stretch: 0.015,
+        color: [(0, "#ffe0a0"), (0.5, "#ff8a28"), (1, "#a01c04")], glow: 16,
+    ),
+    (
+        name: "smoke", rate: 7, life: (3, 5), from: Ball(12), speed: (60, 90), spread: 10, gravity: -0.05, drag: 0.4,
+        turbulence: Some((strength: 90, size: 120)), delay: 0.3,
+        look: Smoke, size: [(0, 40), (1, 190)], turn: (0, 360), spin: (-25, 25),
+        color: "#4a4440", opacity: [(0, 0), (0.2, 0.16), (1, 0)],
+    ),
+])

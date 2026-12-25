@@ -1,0 +1,6 @@
+// How things are until the player chooses something else. The language is that
+// of the computer, if there are texts for it.
+{
+    "settings.volume": 0.8, "settings.volume.music": 0.8, "settings.volume.effects": 1.0, "settings.volume.ambience": 1.0,
+    "settings.mouse": 1.0, "settings.fullscreen": false, "settings.rays": true, "settings.resolution": "auto",
+}

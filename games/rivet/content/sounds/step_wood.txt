@@ -1,0 +1,6 @@
+// Planks sound hollow.
+length = 0.34
+k = random(variant, 3)
+tap = bandpass(white(variant), 1500 + 500 * k, 1.4) * decay(0.03)
+box = sine(168 + 22 * k) * decay(0.16) + sine(311 + 30 * k) * decay(0.1) * 0.6 + sine(547) * decay(0.06) * 0.3
+sound = tap * 0.5 + box * 0.7

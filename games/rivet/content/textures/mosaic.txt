@@ -1,0 +1,15 @@
+// Small glazed tiles in shades of sea green, with a few golden ones.
+size = 1024
+relief = 0.006
+n = 16
+tile = bricks(n, n, 0.09, 0)
+soft = smoothstep(0.0, 1.0, tile)
+id = brick_id(n, n, 0)
+other = fract(id * 57.31)
+glaze = fbm(40, 3, 2)
+gold = other > 0.955
+shade = mix(mix(#1d5a5e, #4fa39a, id), #d8e6da, (id > 0.86) * 0.7)
+height = soft * (0.7 + 0.2 * other) + 0.05 * glaze
+color = mix(#b9b09c * (0.7 + 0.4 * glaze), mix(shade * (0.85 + 0.25 * glaze), #c8963c, gold), soft)
+roughness = mix(0.9, 0.16 + 0.1 * glaze, soft)
+metallic = gold * soft

@@ -1,0 +1,36 @@
+//! Components that come with the engine.
+
+mod camera;
+mod character_movement;
+mod collision;
+mod constraint;
+mod label;
+mod light;
+mod mesh;
+mod particles;
+mod skeletal_mesh;
+mod speaker;
+mod terrain;
+
+pub use camera::{Camera, SpringArm};
+pub use character_movement::{CharacterMovement, MovementMode};
+pub use collision::{BoxTrigger, Capsule};
+pub use constraint::PhysicsConstraintComponent;
+pub(crate) use constraint::{Grip, Tie};
+pub use label::Label;
+pub use light::{
+    DirectionalLightComponent, PointLightComponent, PostProcess, SkyAtmosphereComponent, SpotLightComponent,
+};
+pub use mesh::StaticMesh;
+pub use particles::Particles;
+pub use skeletal_mesh::{SkeletalMesh, Socket};
+pub use speaker::Speaker;
+pub use terrain::Terrain;
+
+use ferrum_object::Object;
+
+/// A bare transform to attach things to.
+#[derive(Default, Object)]
+pub struct SceneComponent;
+
+impl crate::Component for SceneComponent {}

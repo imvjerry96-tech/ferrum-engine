@@ -1,0 +1,9 @@
+// Yellow flowers on thin stems, a handful to a square metre.
+(
+    materials: {"stem": "materials/grass.ron", "petals": "materials/petals.ron"},
+    parts: [
+        (shape: Tube(path: [(0, 0, 0), (1, 0.5, 18), (0, 0, 36)], radius: 0.3, sides: 3), material: "stem", copies: Scatter(count: 9, size: (110, 110), scale: (0.6, 1.1), seed: 5), passable: true),
+        (shape: Lathe(profile: [(0, 37.4), (1.2, 37.6), (3.4, 38.6), (3.4, 38.4), (1.2, 37.0), (0, 36.2)], sides: 7), material: "petals", copies: Scatter(count: 9, size: (110, 110), scale: (0.6, 1.1), seed: 5), passable: true),
+        (shape: Ball(size: (1.8, 1.8, 1.4)), material: "petals", color: (0.75, 0.4, 0.12), at: (0, 0, 38), copies: Scatter(count: 9, size: (110, 110), scale: (0.6, 1.1), seed: 5), passable: true),
+    ],
+)

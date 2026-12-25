@@ -1,0 +1,8 @@
+// A phrase of whistles, each on a pitch of its own.
+length = 1.8
+beat = t * 4.2
+note = floor(beat)
+part = fract(beat)
+pitch_of = 1900 + 1500 * random(note, variant) + 260 * sine(9 + 6 * random(note, variant + 1)) * part
+whistle = sine(pitch_of) + sine(pitch_of * 2) * 0.12
+sound = whistle * smoothstep(0, 0.15, part) * (1 - smoothstep(0.55, 0.92, part)) * (random(note, variant + 2) > 0.18)

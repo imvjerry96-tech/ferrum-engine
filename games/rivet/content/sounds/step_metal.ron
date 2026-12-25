@@ -1,0 +1,1 @@
+(waves: ["sounds/step_metal.txt"], variants: 5, volume: -13, vary_volume: 1.5, vary_pitch: 1, near: 250, far: 3500)

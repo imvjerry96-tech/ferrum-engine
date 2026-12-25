@@ -1,0 +1,2 @@
+release = 4
+sound = sine(pitch * 1.0 + sine(pitch * 1.41) * pitch * 2.2 * decay(0.9)) * decay(3.6) + sine(pitch * 2.76) * decay(1.4) * 0.25

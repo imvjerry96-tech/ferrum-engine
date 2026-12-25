@@ -1,0 +1,9 @@
+[package]
+name = "ferrum_net"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+ferrum_core.workspace = true

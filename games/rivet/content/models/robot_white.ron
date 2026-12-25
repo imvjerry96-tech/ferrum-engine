@@ -1,0 +1,2 @@
+// For another player.
+(like: "models/robot.ron", materials: {"green": "materials/enamel_white.ron"})

@@ -1,0 +1,20 @@
+// Every material on a ball, a box and a wall, to judge them side by side.
+(
+    name: "Materials",
+    actors: [
+        (class: "PlayerStart", location: (-900, 0, 220), rotation: (-6, 0, 0)),
+        (class: "DirectionalLight", rotation: (-42, 40, 0), properties: {"Light.intensity": 10.0, "Light.color": (1.0, 0.94, 0.86)}),
+        (class: "SkyAtmosphere", properties: {"Sky.luminance": 1.4}),
+        (class: "StaticMeshActor", name: "Floor", location: (0, 0, -50), scale: (40, 40, 1), properties: {"Mesh.material": "materials/paving.ron"}),
+        (class: "StaticMeshActor", name: "Wall1", location: (300, -700, 150), scale: (0.3, 3.4, 3), properties: {"Mesh.material": "materials/plaster.ron"}),
+        (class: "StaticMeshActor", name: "Wall2", location: (300, -350, 150), scale: (0.3, 3.4, 3), properties: {"Mesh.material": "materials/plaster.ron", "Mesh.tint": (0.04, 0.3, 0.29)}),
+        (class: "StaticMeshActor", name: "Wall3", location: (300, 0, 150), scale: (0.3, 3.4, 3), properties: {"Mesh.material": "materials/blocks.ron"}),
+        (class: "StaticMeshActor", name: "Wall4", location: (300, 350, 150), scale: (0.3, 3.4, 3), properties: {"Mesh.material": "materials/wood.ron"}),
+        (class: "StaticMeshActor", name: "Roof", location: (300, 700, 150), rotation: (0, 0, 0), scale: (0.3, 3.4, 3), properties: {"Mesh.material": "materials/roof.ron"}),
+        (class: "StaticMeshActor", name: "Ball1", location: (0, -600, 60), scale: (1.2, 1.2, 1.2), properties: {"Mesh.mesh": "Sphere", "Mesh.material": "materials/brass.ron"}),
+        (class: "StaticMeshActor", name: "Ball2", location: (0, -300, 60), scale: (1.2, 1.2, 1.2), properties: {"Mesh.mesh": "Sphere", "Mesh.material": "materials/iron.ron"}),
+        (class: "StaticMeshActor", name: "Ball3", location: (0, 0, 60), scale: (1.2, 1.2, 1.2), properties: {"Mesh.mesh": "Sphere", "Mesh.material": "materials/enamel_green.ron"}),
+        (class: "StaticMeshActor", name: "Ball4", location: (0, 300, 60), scale: (1.2, 1.2, 1.2), properties: {"Mesh.mesh": "Sphere", "Mesh.material": "materials/enamel_cream.ron"}),
+        (class: "StaticMeshActor", name: "Crate", location: (0, 600, 50), rotation: (0, 25, 0), properties: {"Mesh.material": "materials/wood.ron", "Mesh.movable": true}),
+    ],
+)

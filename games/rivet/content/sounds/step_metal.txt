@@ -1,0 +1,6 @@
+// Iron on iron.
+length = 0.6
+k = random(variant, 4)
+hit = bandpass(white(variant), 3300, 0.9) * decay(0.025)
+ring = sine(431 + 25 * k) * decay(0.4) + sine(1187 + 60 * k) * decay(0.3) * 0.5 + sine(2093 + 70 * k) * decay(0.2) * 0.3 + sine(3411) * decay(0.12) * 0.2
+sound = hit * 0.7 + ring * 0.35

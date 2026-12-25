@@ -1,0 +1,18 @@
+// An ember bursts as the robot takes it in.
+(emitters: [
+    (
+        name: "flash", bursts: [(0, 1)], life: 0.35, look: Soft, soft: 60,
+        size: [(0, 60), (0.3, 320), (1, 420)], color: "#ff9a40", glow: 3, opacity: [(0, 1), (1, 0)],
+    ),
+    (
+        name: "sparks", bursts: [(0, 90)], life: (0.5, 1.5), from: Ball(12), outwards: (120, 520),
+        gravity: 0.7, drag: 1.4, collide: Some((bounce: 0.45, friction: 0.4)),
+        look: Spark, size: [(0, 9), (0.7, 6), (1, 0)], vary: (0.5, 1.3), stretch: 0.02,
+        color: [(0, "#fff0c0"), (0.3, "#ff9a30"), (1, "#c02806")], glow: 18,
+    ),
+    (
+        name: "wisps", bursts: [(0, 14)], life: (0.8, 1.6), from: Ball(20), outwards: (30, 90), speed: (20, 60),
+        gravity: -0.06, drag: 1.5, look: Smoke, size: [(0, 25), (1, 90)], turn: (0, 360), spin: (-40, 40),
+        color: "#6a5a50", opacity: [(0, 0), (0.15, 0.3), (1, 0)],
+    ),
+])

@@ -1,0 +1,14 @@
+// Stone grinds on stone while the gate goes down. Two metres wide.
+(emitters: [
+    (
+        name: "dust", rate: 90, life: (0.9, 2.2), from: Box(40, 200, 6), outwards: (10, 60), speed: (10, 60), spread: 50,
+        drag: 2, turbulence: Some((strength: 120, size: 60)),
+        look: Smoke, size: [(0, 20), (1, 120)], vary: (0.6, 1.2), turn: (0, 360), spin: (-40, 40),
+        color: "#b0a48c", opacity: [(0, 0), (0.1, 0.3), (1, 0)], soft: 25,
+    ),
+    (
+        name: "crumbs", rate: 45, life: (0.8, 1.6), from: Box(20, 200, 4), direction: (-0.4, 0, 1), spread: 50,
+        speed: (60, 260), gravity: 1, collide: Some((bounce: 0.3, friction: 0.5)),
+        look: Model("models/crumb.ron"), size: 1, vary: (0.4, 1.4), spin: (-500, 500), color: "#ffffff",
+    ),
+])

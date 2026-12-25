@@ -1,0 +1,83 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "games/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+
+[workspace.dependencies]
+ferrum_asset = { path = "crates/ferrum_asset" }
+ferrum_audio = { path = "crates/ferrum_audio" }
+ferrum_core = { path = "crates/ferrum_core" }
+ferrum_editor = { path = "crates/ferrum_editor" }
+ferrum_macros = { path = "crates/ferrum_macros" }
+ferrum_navigation = { path = "crates/ferrum_navigation" }
+ferrum_net = { path = "crates/ferrum_net" }
+ferrum_object = { path = "crates/ferrum_object" }
+ferrum_physics = { path = "crates/ferrum_physics" }
+ferrum_engine = { path = "crates/ferrum_engine" }
+ferrum_render = { path = "crates/ferrum_render" }
+ferrum_launch = { path = "crates/ferrum_launch" }
+ferrum_script = { path = "crates/ferrum_script" }
+ferrum_ui = { path = "crates/ferrum_ui" }
+
+bytemuck = { version = "1.25", features = ["derive"] }
+cosmic-text = { version = "0.19", default-features = false, features = ["std", "swash"] }
+cpal = "0.18"
+egui = { version = "0.38", features = ["bytemuck"] }
+egui-winit = { version = "0.38", default-features = false, features = ["clipboard", "links", "wayland", "x11"] }
+gilrs = "0.11"
+glam = { version = "0.33.7", features = ["bytemuck"] }  # same version rapier uses, so vectors need no conversion
+gltf = { version = "1.4", default-features = false, features = [
+    "KHR_materials_emissive_strength",
+    "KHR_materials_transmission",
+    "KHR_texture_transform",
+    "names",
+    "utils",
+] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+meshopt = "0.7"
+miniz_oxide = { version = "0.8", features = ["simd"] }
+pollster = "1.0"
+proc-macro2 = "1.0"
+quote = "1.0"
+rapier3d = { version = "0.36", features = ["parallel"] }  # the result does not depend on the number of threads
+rayon = "1.12"
+rhai = { version = "1.27", features = ["internals", "metadata"] }
+ron = "0.12"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+symphonia = { version = "0.6", default-features = false, features = [
+    "flac",
+    "mp3",
+    "ogg",
+    "opt-simd",
+    "pcm",
+    "vorbis",
+    "wav",
+] }
+syn = "3.0"
+wgpu = "31.0"
+winit = "0.30"
+zeno = "0.3"
+
+# Our own code stays debuggable; dependencies are always optimised.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+
+[profile.release]
+lto = "thin"
+
+# For players: takes longest to build, and leaves out the names of functions.
+[profile.shipping]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+strip = true

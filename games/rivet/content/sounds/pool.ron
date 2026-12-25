@@ -1,0 +1,1 @@
+(waves: ["sounds/pool.txt"], bus: Ambience, volume: -15, near: 420, far: 3500)

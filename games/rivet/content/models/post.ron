@@ -1,0 +1,13 @@
+// What the beacon stands on: a stepped foot, a pole, and four arms that hold the glass.
+(
+    materials: {"iron": "materials/iron.ron", "brass": "materials/brass.ron", "stone": "materials/blocks.ron"},
+    parts: [
+        (shape: Cylinder(radius: 95, height: 16, bevel: 3, sides: 8), material: "stone", at: (0, 0, 8)),
+        (shape: Cylinder(radius: 72, height: 18, bevel: 3, sides: 8), material: "stone", at: (0, 0, 25)),
+        (shape: Lathe(profile: [(0, 392), (30, 392), (32, 388), (30, 384), (22, 378), (15, 360), (13, 330), (13, 215), (17, 208), (19, 200), (17, 192), (14, 185), (16, 110), (20, 70), (30, 52), (46, 40), (48, 34), (0, 34)]), material: "brass"),
+        (shape: Ring(radius: 61, thickness: 4), material: "brass", at: (0, 0, 440)),
+        (shape: Tube(path: [(14, 0, 372), (46, 0, 380), (66, 0, 410), (62, 0, 440)], radius: 4, end_radius: 3), material: "iron", copies: Ring(count: 4)),
+        (shape: Tube(path: [(62, 0, 440), (58, 0, 474), (34, 0, 502), (0, 0, 510)], radius: 3), material: "iron", copies: Ring(count: 4)),
+        (shape: Lathe(profile: [(0, 536), (2, 530), (3, 520), (9, 515), (12, 509), (8, 503), (0, 503)]), material: "brass"),
+    ],
+)

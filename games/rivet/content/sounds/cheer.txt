@@ -1,0 +1,6 @@
+// How a robot says hooray.
+length = 1.15
+note = select(t < 0.14, 523, select(t < 0.28, 659, select(t < 0.42, 784, 1046 + 40 * sine(9))))
+gate = select(t < 0.42, smoothstep(0, 0.02, fract(t / 0.14)) * (1 - smoothstep(0.75, 1, fract(t / 0.14))), envelope(0.02, 0.35, 0.3, 0.42))
+voice = square(note, 0.35) * 0.5 + sine(note * 2) * 0.35
+sound = lowpass(voice, 2600, 1.4) * gate

@@ -1,0 +1,19 @@
+// The Escape key opens it.
+(
+    kind: Menu, pauses: true, themes: ["ui/theme.ron"], back: [Hide],
+    values: {"embers.found": 0, "embers.total": 6, "net.joined": false, "engine.saves.quick": 0, "engine.saves.quick.ago": 0},
+    root: (style: "dim", children: [(style: "curtain", children: [
+        (style: "title", text: "Rivet"),
+        (
+            style: "motto", padding: (2, 0, 0, 44), size: 28,
+            text: "#pause.found",
+        ),
+        (style: "button", name: "resume", text: "#pause.resume", press: [Hide], focus: true),
+        (style: "button", name: "save", text: "#pause.save", press: [Save("quick"), Hide], visible: "not net.joined"),
+        (style: "button", name: "load", text: "#pause.load", press: [Load("quick")], visible: "engine.saves.quick and not net.joined"),
+        (style: "button", name: "together", text: "#pause.together", press: [Show("ui/together.ron")]),
+        (style: "button", name: "restart", text: "#pause.restart", press: [Restart], visible: "not net.joined"),
+        (style: "button", name: "settings", text: "#pause.settings", press: [Show("ui/settings.ron")]),
+        (style: "button", name: "quit", text: "#pause.quit", press: [Quit]),
+    ])]),
+)

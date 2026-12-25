@@ -1,0 +1,13 @@
+// The valley alone, without the yard.
+(
+    name: "Valley",
+    actors: [
+        (class: "PlayerStart", location: (-4200, 0, 400), rotation: (-4, 20, 0)),
+        (class: "DirectionalLight", name: "Sun", rotation: (-38, 35, 0), properties: {"Light.intensity": 10.0, "Light.color": (1.0, 0.94, 0.86), "Light.shadow_distance": 60000.0}),
+        (class: "SkyAtmosphere", name: "Sky", properties: {"Sky.luminance": 1.4, "Sky.fog_density": 0.012, "Sky.ground_albedo": (0.25, 0.28, 0.16)}),
+        (class: "TerrainActor", name: "Valley", location: (200, 0, 0), properties: {"Terrain.terrain": "terrain/valley.ron"}),
+        (class: "StaticMeshActor", name: "Lake", location: (4200, 11800, -760), scale: (190, 170, 1), properties: {
+            "Mesh.mesh": "Plane", "Mesh.material": "materials/lake.ron", "Mesh.collision": false, "Mesh.cast_shadow": false,
+        }),
+    ],
+)

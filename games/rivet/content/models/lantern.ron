@@ -1,0 +1,12 @@
+// A street lamp: a stone foot, an iron pole, and a lantern on a curved arm along +X.
+(
+    materials: {"iron": "materials/iron.ron", "stone": "materials/blocks.ron"},
+    parts: [
+        (shape: Cylinder(radius: 27, height: 30, bevel: 3, sides: 8), material: "stone", at: (0, 0, -1)),
+        (shape: Cylinder(radius: 19, height: 12, bevel: 2, sides: 8), material: "stone", at: (0, 0, 20)),
+        (shape: Lathe(sides: 16, profile: [(0, 306), (1.5, 303), (2, 299), (5, 296), (6, 292), (5, 288), (3.4, 284), (3.4, 208), (5, 205), (5, 201), (3.6, 198), (4, 70), (6, 66), (6, 60), (4.6, 56), (7, 40), (10, 28), (10, 25), (0, 25)]), material: "iron"),
+        (shape: Tube(path: [(3, 0, 262), (16, 0, 280), (36, 0, 291), (54, 0, 286), (60, 0, 269)], radius: 1.8, sides: 10), material: "iron"),
+        (shape: Tube(path: [(3, 0, 232), (17, 0, 243), (27, 0, 263), (31, 0, 289)], radius: 1.2, sides: 8), material: "iron"),
+        (shape: Model("models/lantern_head.ron"), at: (60, 0, 0)),
+    ],
+)

@@ -1,0 +1,72 @@
+// How everything that is drawn over Rivet looks: cream letters, amber light.
+(
+    icons: {
+        "flame": "M12.6 1.8C13.4 5.6 18.2 8.4 18.2 14.4A6.2 7 0 0 1 5.8 14.4C5.8 11.6 7.2 9.8 8.6 8.2C8.9 9.8 9.6 10.7 10.6 11.2C11.6 8 11 4.8 12.6 1.8Z",
+        "left": "M15 5L8 12L15 19",
+        "right": "M9 5L16 12L9 19",
+        "check": "M5 12.5L10 17.5L19.5 7",
+    },
+    styles: {
+        // ---- Letters ----
+        "title": (
+            font: "fonts/NotoSerifDisplay-Medium.ttf", size: 104, color: "#f8efdc", line_height: 1.1,
+            glow: (blur: 34, color: "#ff9a3070"),
+        ),
+        "heading": (font: "fonts/NotoSerifDisplay-Medium.ttf", size: 60, color: "#f8efdc", line_height: 1.15),
+        "motto": (font: "fonts/NotoSerifDisplay-MediumItalic.ttf", size: 32, color: "#f3dfb8", line_height: 1.3),
+        "body": (size: 25, color: "#efe6d2"),
+        "fire": (color: "#ffb84d", weight: 650),
+        "shade": (glow: (blur: 7, color: "#000000b0", offset: (0, 1))),
+
+        // ---- Things to use ----
+        "item": (
+            width: "fill", height: 58, padding: (22, 0), radius: 10, ease: 0.1,
+            hover: (background: (from: "#ffb84d4c", to: "#ffb84d00", angle: 0)),
+            sounds: (hover: "sounds/ui_move.ron"),
+        ),
+        "button": (
+            style: "item", size: 29, weight: 500, color: "#efe6d2", justify: Start,
+            hover: (color: "#ffd391", offset: (8, 0)), pressed: (color: "#ffffff", offset: (13, 0)),
+            disabled: (opacity: 0.4), sounds: (press: "sounds/ui_press.ron"),
+        ),
+        "setting": (layout: Row, width: "fill", height: 58, align: Center, justify: Between, size: 25, color: "#efe6d2"),
+        "slider": (
+            width: 372, height: 46, padding: (16, 0), radius: 10, layout: Stack, focused: (background: "#ffb84d2c"),
+            sounds: (hover: "sounds/ui_move.ron"), children: [
+                (at: (0, 0.5), width: 250, height: 6, radius: 3, background: "#efe6d23c"),
+                (at: (0, 0.5), width: "share * 250", height: 6, radius: 3, ease: 0.05, background: (from: "#e8862a", to: "#ffc766", angle: 0)),
+                (at: (0, 0.5), offset: ("share * 250 - 11", 0), width: 22, height: 22, radius: 11, ease: 0.05, background: "#fff4de", shadow: (blur: 10, color: "#00000080", offset: (0, 2))),
+                (at: (1, 0.5), text: "{value:%}", size: 21, color: "#d9cdb4"),
+            ],
+        ),
+        "switch": (
+            width: 62, height: 34, layout: Stack, radius: 17, padding: 4, background: "#efe6d23c",
+            chosen: (background: "#ec9434"), focused: (border: (2, "#ffd391")),
+            sounds: (hover: "sounds/ui_move.ron", press: "sounds/ui_press.ron"),
+            children: [(at: ("on", 0.5), width: 26, height: 26, radius: 13, background: "#fff4de")],
+        ),
+        "choice": (
+            layout: Row, align: Center, justify: Between, width: 372, height: 46, padding: (12, 0), radius: 10, background: "#efe6d21e",
+            hover: (background: "#ffb84d3c"), focused: (border: (2, "#ffd391")),
+            sounds: (hover: "sounds/ui_move.ron", press: "sounds/ui_press.ron"),
+            children: [
+                (icon: "left", stroke: 2.4, size: 22, color: "#ffb84d"),
+                (text: "{choice}"),
+                (icon: "right", stroke: 2.4, size: 22, color: "#ffb84d"),
+            ],
+        ),
+        "key": (
+            min_width: 40, height: 40, padding: (11, 0), radius: 8, justify: Center, size: 20, weight: 600, color: "#fff4de",
+            background: "#101a20a0", border: (1.5, "#fff4de6e"),
+        ),
+
+        // ---- Places ----
+        // A dark curtain on the left, with the game out of focus behind it.
+        "curtain": (
+            width: 720, height: "fill", padding: (96, 0, 60, 0), justify: Center, blur: 1,
+            background: (from: "#0b1418e8", to: "#0b141890", angle: 0),
+            enter: (time: 0.3, offset: (-90, 0)), leave: (time: 0.2, offset: (-60, 0)),
+        ),
+        "dim": (width: "fill", height: "fill", layout: Stack, background: "#05090c5c", enter: (time: 0.25), leave: (time: 0.2)),
+    },
+)

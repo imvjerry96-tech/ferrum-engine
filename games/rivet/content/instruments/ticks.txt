@@ -1,0 +1,4 @@
+// The works of a clock.
+release = 0.12
+high = 1.0 + 0.35 * (variant > 0.5) * (variant < 1.5) + 0.2 * (variant > 2.5)
+sound = (sine(1900 * high) * decay(0.03) + bandpass(white(variant), 4200 * high, 3) * decay(0.025)) * strength

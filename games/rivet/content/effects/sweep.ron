@@ -1,0 +1,8 @@
+// Dust before the brushes.
+(emitters: [
+    (
+        rate: 16, life: (0.5, 1.1), from: Disc(16), outwards: (10, 45), speed: (6, 22), drag: 2.5, gravity: -0.01,
+        look: Smoke, size: [(0, 6), (1, 38)], vary: (0.6, 1.2), turn: (0, 360), spin: (-50, 50),
+        color: "#b8a88c", opacity: [(0, 0.2), (1, 0)], soft: 12,
+    ),
+])

@@ -1,0 +1,9 @@
+// Birds sing in a tree, one after the other.
+(
+    bus: Ambience, volume: -15, near: 900, far: 9000, reverb: 1.2,
+    layers: [
+        (waves: ["sounds/bird_finch.txt"], variants: 6, every: (2.5, 11), around: 500, vary_pitch: 1.5, vary_volume: 4),
+        (waves: ["sounds/bird_thrush.txt"], variants: 6, every: (5, 19), around: 700, vary_pitch: 1, vary_volume: 4),
+        (waves: ["sounds/bird_dove.txt"], every: (14, 45), around: 900, vary_pitch: 0.6, volume: -4),
+    ],
+)

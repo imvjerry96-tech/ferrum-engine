@@ -1,0 +1,14 @@
+// A place to rest by the road: a bench under a lamp, and somebody's luggage.
+(
+    name: "Rest",
+    actors: [
+        (class: "StaticMeshActor", name: "Bench", location: (0, 0, 0), on_ground: true, properties: {"Mesh.mesh": "models/bench.ron"}),
+        (class: "scripts/lantern.rhai", name: "Lamp", location: (-40, 150, 0), rotation: (0, -20, 0), on_ground: true),
+        (class: "StaticMeshActor", name: "Crate", location: (10, -160, 34), rotation: (0, 17, 0), scale: (0.7, 0.7, 0.7), on_ground: true, properties: {
+            "Mesh.mesh": "models/crate.ron", "Mesh.tint": (1.0, 0.85, 0.6), "Mesh.simulate_physics": true, "Mesh.mass_kg": 18.0,
+        }),
+        (class: "StaticMeshActor", name: "Barrel", location: (-60, -215, 47), on_ground: true, properties: {
+            "Mesh.mesh": "models/barrel.ron", "Mesh.simulate_physics": true, "Mesh.mass_kg": 20.0,
+        }),
+    ],
+)

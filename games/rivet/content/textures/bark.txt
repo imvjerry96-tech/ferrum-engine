@@ -1,0 +1,10 @@
+// Bark with long cracks that run up the trunk. u goes around, v along.
+size = 512
+relief = 0.03
+bend = (fbm_at(u * 4, v * 3, 3, 2) - 0.5) * 0.9
+ridge = ridged_at(u * 9 + bend, v * 1.6, 4, 1)
+plate = cells_at(u * 10 + bend, v * 4, 3)
+fine = fbm_at(u * 60, v * 22, 3, 5)
+height = saturate(0.75 * ridge + 0.35 * plate + 0.15 * fine)
+color = mix(#2c2118, #8a745c, saturate(height * 0.9 + 0.2 * fine - 0.1)) * (0.8 + 0.4 * fine)
+roughness = 0.95 - 0.12 * height

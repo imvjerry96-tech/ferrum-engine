@@ -1,0 +1,4 @@
+length = 2.4
+boom = sine(38 + 40 * decay(0.2)) * decay(1.4)
+crack = lowpass(white(1), 900 * decay(0.6) + 90, 0.8) * decay(0.7)
+sound = boom * 1.2 + crack

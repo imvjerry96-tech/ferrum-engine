@@ -1,0 +1,4 @@
+// Low and soft, from far away.
+length = 2.4
+rhythm = envelope(0.08, 0.16, 0.12) + envelope(0.1, 0.42, 0.2, 0.55) + envelope(0.08, 0.2, 0.15, 1.45)
+sound = sine(505 + 24 * sine(27) * 0.4 + 30 * envelope(0.2, 0.1, 0.3, 0.6)) * rhythm

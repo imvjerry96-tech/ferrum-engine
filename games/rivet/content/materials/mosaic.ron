@@ -1,0 +1,1 @@
+(texture: "textures/mosaic.txt", mapping: World(size: 120), surface: "stone")

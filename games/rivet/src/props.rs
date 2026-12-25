@@ -1,0 +1,355 @@
+//! The things that move, glow and open.
+
+use std::f32::consts::TAU;
+
+use ferrum_core::math::damp;
+use ferrum_engine::{
+    Actor, ActorId, Ctx, Handle, LinearColor, Name, Object, Rotator, TickGroup, Transform, Vec3, World,
+    components::{BoxTrigger, Label, Particles, PointLightComponent, SceneComponent, Speaker, StaticMesh},
+};
+
+const GATE_HEIGHT: f32 = 250.0;
+const FIRE: LinearColor = LinearColor::new(1.0, 0.42, 0.1);
+
+pub fn embers_left(world: &World) -> usize {
+    world.actors_of_type::<Ember>().filter(|(id, _)| world.is_alive(*id)).count()
+}
+
+/// A floating spark. Collected by walking into it.
+#[derive(Object)]
+pub struct Ember {
+    #[property(category = "Sound", asset = "sound")]
+    taken_sound: Name,
+    spin: Handle<SceneComponent>,
+}
+
+impl Default for Ember {
+    fn default() -> Self {
+        Self { taken_sound: "sounds/ember_taken.ron".into(), spin: Handle::default() }
+    }
+}
+
+impl Actor for Ember {
+    fn construct(&mut self, ctx: &mut Ctx) {
+        let root = ctx.add("Trigger", BoxTrigger { half_extent: Vec3::splat(45.0) }).cast();
+        self.spin = ctx.attach("Spin", SceneComponent, root, Transform::IDENTITY);
+        let glow =
+            |strength| StaticMesh { emissive: strength, cast_shadow: false, ..StaticMesh::visual("Sphere", FIRE) };
+        ctx.attach("Heart", glow(2.6), self.spin.cast(), Transform::IDENTITY.with_scale(Vec3::splat(0.26)));
+        for i in 0..3 {
+            let angle = i as f32 / 3.0 * TAU;
+            let at = Vec3::new(angle.cos(), angle.sin(), 0.0) * 28.0;
+            ctx.attach("Spark", glow(2.6), self.spin.cast(), Transform::at(at).with_scale(Vec3::splat(0.08)));
+        }
+        let light = PointLightComponent {
+            intensity: 5.0,
+            color: FIRE,
+            attenuation_radius: 500.0,
+            source_radius: 12.0,
+            ..Default::default()
+        };
+        ctx.attach("Light", light, root, Transform::IDENTITY);
+        ctx.attach("Sparks", Particles::new("effects/ember.ron"), root, Transform::IDENTITY);
+        ctx.attach("Hum", Speaker::new("sounds/ember.ron"), root, Transform::IDENTITY);
+    }
+
+    fn tick(&mut self, ctx: &mut Ctx, _: f32) {
+        let time = ctx.world.time() as f32;
+        let float = Transform::at(Vec3::Z * 8.0 * (time * 2.0).sin());
+        let turned = float.with_rotation(Rotator::new(18.0, time * 140.0, 0.0));
+        ctx.world.set_relative_transform(self.spin.cast(), turned);
+    }
+
+    fn runs_at_guests(&self) -> bool {
+        true
+    }
+
+    fn begin_overlap(&mut self, ctx: &mut Ctx, other: ActorId) {
+        if ctx.world.is_player(other) {
+            let here = Transform::at(ctx.location());
+            ctx.world.spawn_effect("effects/ember_taken.ron", here);
+            let sound = ctx.world.play_sound(self.taken_sound.as_str(), here.translation);
+            // The fewer are left, the higher it rings, and the more of the
+            // music is heard.
+            let left = embers_left(ctx.world).saturating_sub(1) as f32;
+            if let Some(sound) = ctx.world.sound_mut(sound) {
+                sound.pitch = (-left / 12.0).exp2();
+            }
+            ctx.world.music.intensity = 1.0 / (1.0 + left * 0.45);
+            ctx.destroy();
+        }
+    }
+}
+
+/// A platform that travels back and forth, resting at both ends.
+#[derive(Object)]
+pub struct Lift {
+    /// From where it is placed to the other end.
+    #[property(category = "Lift")]
+    travel: Vec3,
+    /// How long one way takes, in seconds.
+    #[property(category = "Lift", min = 0.1)]
+    duration: f32,
+    #[property(category = "Lift", min = 0.0)]
+    rest: f32,
+    #[property(category = "Sound", asset = "sound")]
+    stop_sound: Name,
+    start: Transform,
+    chain: Handle<Speaker>,
+    moves: bool,
+}
+
+impl Default for Lift {
+    fn default() -> Self {
+        Self {
+            travel: Vec3::Z * 300.0,
+            duration: 3.0,
+            rest: 1.5,
+            stop_sound: "sounds/lift_stop.ron".into(),
+            start: Transform::IDENTITY,
+            chain: Handle::default(),
+            moves: false,
+        }
+    }
+}
+
+impl Actor for Lift {
+    fn construct(&mut self, ctx: &mut Ctx) {
+        let root = ctx.add("Mesh", StaticMesh { movable: true, ..Default::default() }).cast();
+        self.chain = ctx.attach("Chain", Speaker::off("sounds/lift.ron"), root, Transform::IDENTITY);
+    }
+
+    fn begin_play(&mut self, ctx: &mut Ctx) {
+        self.start = ctx.transform();
+    }
+
+    fn tick(&mut self, ctx: &mut Ctx, _: f32) {
+        let one_way = self.duration + self.rest;
+        let time = ctx.world.time() as f32 % (2.0 * one_way);
+        let share = ((time % one_way - self.rest) / self.duration).clamp(0.0, 1.0);
+        let eased = share * share * (3.0 - 2.0 * share);
+        let along = if time < one_way { eased } else { 1.0 - eased };
+        let mut transform = self.start;
+        transform.translation += self.travel * along;
+        ctx.set_transform(transform);
+
+        let moves = share > 0.0 && share < 1.0;
+        if std::mem::replace(&mut self.moves, moves) && !moves {
+            ctx.world.play_sound(self.stop_sound.as_str(), transform.translation);
+        }
+        // The chain runs as fast as the platform.
+        if let Some(chain) = ctx.get_mut(self.chain) {
+            chain.active = moves;
+            chain.pitch = 0.6 + 2.4 * share * (1.0 - share);
+        }
+    }
+
+    fn runs_at_guests(&self) -> bool {
+        true
+    }
+}
+
+/// A door that sinks into the ground once every ember is found.
+#[derive(Object)]
+pub struct Gate {
+    #[property(category = "Sound", asset = "sound")]
+    end_sound: Name,
+    #[saved]
+    sunk: f32,
+    dust: Handle<Particles>,
+    rumble: Handle<Speaker>,
+    hint: Handle<Label>,
+}
+
+impl Default for Gate {
+    fn default() -> Self {
+        Self {
+            end_sound: "sounds/gate_shut.ron".into(),
+            sunk: 0.0,
+            dust: Handle::default(),
+            rumble: Handle::default(),
+            hint: Handle::default(),
+        }
+    }
+}
+
+impl Actor for Gate {
+    fn construct(&mut self, ctx: &mut Ctx) {
+        let mesh = StaticMesh { movable: true, collision: true, ..StaticMesh::model("models/gate.ron") };
+        let root = ctx.add("Mesh", mesh).cast();
+        self.dust = ctx.attach("Dust", Particles::off("effects/gate_dust.ron"), root, Transform::IDENTITY);
+        self.rumble = ctx.attach("Rumble", Speaker::off("sounds/gate.ron"), root, Transform::IDENTITY);
+        // Tells whoever comes too early what is missing.
+        let hint = Label { reach: 800.0, ..Label::new("engine/label.ron", "#hint.gate") };
+        self.hint = ctx.attach("Hint", hint, root, Transform::at(Vec3::new(-40.0, 0.0, 175.0)));
+    }
+
+    fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
+        let mut transform = ctx.transform();
+        let is_open = embers_left(ctx.world) == 0;
+        let moves = is_open && self.sunk < GATE_HEIGHT;
+        if let Some(hint) = ctx.get_mut(self.hint) {
+            hint.visible = !is_open;
+        }
+        if moves {
+            let step = (110.0 * dt).min(GATE_HEIGHT - self.sunk);
+            self.sunk += step;
+            transform.translation.z -= step;
+            ctx.set_transform(transform);
+            if self.sunk >= GATE_HEIGHT {
+                ctx.world.play_sound(self.end_sound.as_str(), transform.translation + Vec3::Z * GATE_HEIGHT);
+            }
+        }
+        // Dust comes from the slot in the ground, which stays where it is.
+        transform.translation.z += self.sunk - GATE_HEIGHT * 0.5;
+        ctx.world.place_component(self.dust.cast(), transform);
+        ctx.world.place_component(self.rumble.cast(), transform);
+        if let Some(rumble) = ctx.get_mut(self.rumble) {
+            rumble.active = moves;
+        }
+        if let Some(dust) = ctx.get_mut(self.dust) {
+            dust.active = moves;
+        }
+    }
+}
+
+/// The lamp in the middle of the pool: a fire in a ball of glass that grows
+/// with every ember.
+#[derive(Object)]
+pub struct Beacon {
+    #[property(category = "Sound", asset = "sound")]
+    lit_sound: Name,
+    #[property(category = "Sound", asset = "sound")]
+    fireworks_sound: Name,
+    fire: Handle<Particles>,
+    light: Handle<PointLightComponent>,
+    crackle: Handle<Speaker>,
+    total: usize,
+    #[saved]
+    glow: f32,
+    #[saved]
+    is_lit: bool,
+    #[saved]
+    celebrated: bool,
+}
+
+impl Default for Beacon {
+    fn default() -> Self {
+        Self {
+            lit_sound: "sounds/beacon.ron".into(),
+            fireworks_sound: "sounds/fireworks.ron".into(),
+            fire: Handle::default(),
+            light: Handle::default(),
+            crackle: Handle::default(),
+            total: 0,
+            glow: 0.0,
+            is_lit: false,
+            celebrated: false,
+        }
+    }
+}
+
+impl Actor for Beacon {
+    fn construct(&mut self, ctx: &mut Ctx) {
+        let glass =
+            StaticMesh { cast_shadow: false, material: "materials/glass.ron".into(), ..StaticMesh::model("Sphere") };
+        let root = ctx.add("Glass", glass).cast();
+        let light = PointLightComponent {
+            intensity: 0.0,
+            color: FIRE,
+            attenuation_radius: 2500.0,
+            source_radius: 30.0,
+            ..Default::default()
+        };
+        self.light = ctx.attach("Light", light, root, Transform::IDENTITY);
+        self.fire = ctx.attach("Fire", Particles::off("effects/flame.ron"), root, Transform::IDENTITY);
+        self.crackle = ctx.attach("Crackle", Speaker::off("sounds/fire.ron"), root, Transform::IDENTITY);
+    }
+
+    fn begin_play(&mut self, ctx: &mut Ctx) {
+        self.total = embers_left(ctx.world);
+        ctx.world.ui.set("embers.total", self.total as f32);
+    }
+
+    fn tick_group(&self) -> TickGroup {
+        TickGroup::PostPhysics
+    }
+
+    fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
+        let left = embers_left(ctx.world);
+        ctx.world.ui.set("embers.left", left as f32);
+        ctx.world.ui.set("embers.found", (self.total - left.min(self.total)) as f32);
+        ctx.world.ui.set("embers.lit", left == 0);
+        // Every ember adds a little, and the last one makes it blaze.
+        let share = (self.total - left.min(self.total)) as f32 / self.total.max(1) as f32;
+        let target = if left == 0 { 1.0 } else { share * 0.3 };
+        self.glow = damp(self.glow, target, 1.5, dt);
+        let glow = self.glow;
+        let time = ctx.world.time() as f32;
+        let flicker = 1.0 + 0.1 * (time * 11.0).sin() * (time * 7.3).sin() + 0.06 * (time * 23.0).sin();
+        if let Some(light) = ctx.get_mut(self.light) {
+            light.intensity = glow * 120.0 * flicker;
+        }
+        if let Some(fire) = ctx.get_mut(self.fire) {
+            fire.active = share > 0.0;
+        }
+        if let Some(crackle) = ctx.get_mut(self.crackle) {
+            crackle.active = share > 0.0;
+            crackle.volume = -14.0 + 16.0 * glow;
+        }
+        if left == 0 && !std::mem::replace(&mut self.is_lit, true) {
+            let place = ctx.location();
+            ctx.world.play_sound(self.lit_sound.as_str(), place);
+        }
+        let size = 0.22 + 0.3 * glow;
+        let place = Transform::at(Vec3::NEG_Z * 40.0 * size).with_scale(Vec3::splat(size));
+        ctx.world.set_relative_transform(self.fire.cast(), place);
+        if left == 0 && self.glow > 0.4 && !std::mem::replace(&mut self.celebrated, true) {
+            let above = Transform::at(ctx.location() + Vec3::Z * 80.0);
+            ctx.world.spawn_effect("effects/fireworks.ron", above);
+            ctx.world.play_sound(self.fireworks_sound.as_str(), above.translation + Vec3::Z * 600.0);
+        }
+    }
+}
+
+/// What the vault behind the gate was keeping. Reaching it wins the game.
+#[derive(Object)]
+pub struct Treasure {
+    #[property(category = "Sound", asset = "sound")]
+    found_sound: Name,
+    #[property(category = "Interface", asset = "widget")]
+    screen: Name,
+    #[saved]
+    is_found: bool,
+}
+
+impl Default for Treasure {
+    fn default() -> Self {
+        Self { found_sound: "sounds/beacon.ron".into(), screen: "ui/victory.ron".into(), is_found: false }
+    }
+}
+
+impl Actor for Treasure {
+    fn construct(&mut self, ctx: &mut Ctx) {
+        let mesh = StaticMesh { roughness: 0.12, metallic: 1.0, ..StaticMesh::model("Sphere") };
+        let root = ctx.add("Mesh", mesh).cast();
+        ctx.attach("Trigger", BoxTrigger { half_extent: Vec3::new(120.0, 200.0, 150.0) }, root, Transform::IDENTITY);
+    }
+
+    fn begin_overlap(&mut self, ctx: &mut Ctx, other: ActorId) {
+        if ctx.world.is_player(other) && embers_left(ctx.world) == 0 && !std::mem::replace(&mut self.is_found, true) {
+            let time = ctx.world.time() as f32;
+            ctx.world.ui.set("game.time", time);
+            // What begins with `saved.` is still known the next time.
+            let best = ctx.world.ui.number("saved.best");
+            let is_record = best == 0.0 || time < best;
+            ctx.world.ui.set("game.record", is_record);
+            if is_record {
+                ctx.world.ui.set("saved.best", time);
+            }
+            ctx.world.ui.show(self.screen.as_str());
+            let place = ctx.location();
+            ctx.world.play_sound(self.found_sound.as_str(), place);
+        }
+    }
+}

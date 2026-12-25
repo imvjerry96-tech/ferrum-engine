@@ -1,0 +1,7 @@
+// A soft whoosh as the flame takes hold, and two small bells above it.
+length = 1.6
+whoosh = bandpass(white(1), 300 + 1500 * smoothstep(0, 0.16, t) - 700 * smoothstep(0.16, 0.7, t), 0.9) * envelope(0.09, 0.05, 0.35) * 2.2
+tick = bandpass(white(2), 4200, 2) * decay(0.012) * 0.8
+low = sine(880 + sine(2640) * 500 * decay(0.12, 0.10)) * decay(0.7, 0.10)
+high = sine(1318.5 + sine(3955) * 600 * decay(0.12, 0.20)) * decay(1.0, 0.20)
+sound = whoosh + tick + low * 0.32 + high * 0.38

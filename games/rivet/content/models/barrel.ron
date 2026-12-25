@@ -1,0 +1,12 @@
+// 90 cm high and 62 cm wide at the belly.
+(
+    materials: {"wood": "materials/wood.ron", "iron": "materials/iron.ron"},
+    parts: [
+        (shape: Lathe(profile: [(0, 42), (24, 42), (24, 45), (25.5, 45), (28, 32), (30, 16), (31, 0), (30, -16), (28, -32), (25.5, -45), (0, -45)]), material: "wood", color: (0.8, 0.7, 0.6)),
+        (shape: Ring(radius: 29.8, thickness: 2.4), material: "iron", at: (0, 0, 17)),
+        (shape: Ring(radius: 29.8, thickness: 2.4), material: "iron", at: (0, 0, -17)),
+        (shape: Ring(radius: 27, thickness: 2.4), material: "iron", at: (0, 0, 36)),
+        (shape: Ring(radius: 27, thickness: 2.4), material: "iron", at: (0, 0, -36)),
+        (shape: Cylinder(radius: 3, height: 5, bevel: 1), material: "iron", at: (31, 0, 0), turn: (90, 0, 0)),
+    ],
+)

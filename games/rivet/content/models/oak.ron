@@ -1,0 +1,5 @@
+// A broad old tree, ten metres high.
+(
+    materials: {"bark": "materials/bark.ron", "leaves": "materials/leaves.ron"},
+    parts: [(shape: Tree(height: 1000, radius: 27, seed: 3, crown: Ball, bare: 0.2, spread: 0.45, twigs: 2200, crooked: 0.45, droop: -0.1, leaves: 36000, leaf: (17, 10), foliage: "leaves"), material: "bark")],
+)

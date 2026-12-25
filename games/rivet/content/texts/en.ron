@@ -1,0 +1,37 @@
+{
+    "title.motto": "The last lamplighter",
+    "keys.move": "walk", "keys.space": "Space", "keys.jump": "jump", "keys.run": "run", "keys.menu": "menu",
+    "hud.lamps": "<fire>{lamps.lit}</> of {lamps.total} street lamps burn",
+    "hud.road": "The whole road is lit",
+    "hud.lit": "The beacon is lit. The gate in the east is opening.",
+    "hint.lift": "Lift to the tower",
+    "hint.gate": "Opens once the beacon is lit: {embers.left} {embers.left|ember|embers} left",
+    "hint.start": "Find all {embers.total} embers to light the beacon",
+
+    "hud.players": "{net.players} {net.players|player|players}", "player.nameless": "Player {player.number}",
+
+    "pause.found": "<fire>{embers.found}</> of {embers.total} embers found",
+    "pause.resume": "Resume", "pause.save": "Save the game", "pause.load": "Back to where I saved", "pause.together": "Play together", "pause.restart": "Start over", "pause.settings": "Settings", "pause.quit": "Quit",
+
+    "settings.title": "Settings",
+    "settings.volume": "Volume", "settings.music": "Music", "settings.effects": "Effects", "settings.ambience": "Nature",
+    "settings.mouse": "Mouse speed", "settings.language": "Language", "settings.fullscreen": "Full screen",
+    "settings.rays": "Ray traced light", "settings.resolution": "Drawn resolution", "settings.automatic": "Automatic", "settings.back": "Back",
+
+    "together.title": "Play together",
+    "together.motto": "One opens the game, the others join.",
+    "together.name": "Your name", "together.nameless": "up to you",
+    "together.host": "Open this game for others",
+    "together.address": "Address of a game", "together.nearby": "empty: look in this network",
+    "together.join": "Join",
+    "together.open": "Others can join at <fire>{net.address}</>",
+    "together.inside": "You are in the game at <fire>{net.address}</>",
+    "together.players": "<fire>{net.players}</> {net.players|player|players} right now",
+    "together.close": "Close it for others", "together.leave": "Leave the game",
+
+    "victory.title": "The beacon is lit",
+    "victory.motto": "Nobody will lose their way tonight.",
+    "victory.time": "Time: <fire>{game.time:m:ss}</>",
+    "victory.record": "Never faster before", "victory.best": "Fastest so far: {saved.best:m:ss}",
+    "victory.again": "Play again", "victory.stay": "Stay a while",
+}

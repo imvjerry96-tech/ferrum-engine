@@ -1,0 +1,9 @@
+// Small waves against a stone rim.
+length = 9
+loop = 1
+blend = 2
+lap = 0.35 + 0.65 * (0.5 + 0.5 * sine(5 / 9)) * (0.5 + 0.5 * sine(8 / 9))
+wash = bandpass(white(1), 520 + 420 * lap, 0.9) * lap
+tick = floor(t * 7)
+blip = sine(700 + 900 * random(tick, 3) + 900 * fract(t * 7)) * (random(tick, 4) > 0.62) * exp(0 - fract(t * 7) * 7) * random(tick, 5) * 0.35
+sound = wash + blip

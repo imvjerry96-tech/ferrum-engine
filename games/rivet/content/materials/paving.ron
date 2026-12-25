@@ -1,0 +1,1 @@
+(texture: "textures/paving.txt", mapping: World(size: 400), surface: "stone")

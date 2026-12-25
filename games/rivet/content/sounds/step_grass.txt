@@ -1,0 +1,8 @@
+// Blades bend and spring back.
+length = 0.38
+k = random(variant, 2)
+grains = random(floor(t * (260 + 90 * k)), variant) ^ 3
+rustle = highpass(white(variant), 2400, 0.7) * grains * envelope(0.03, 0.03, 0.2)
+soft = lowpass(white(variant + 5), 420, 0.8) * envelope(0.008, 0.02, 0.09)
+thud = sine(58 + 14 * k + 40 * decay(0.05)) * decay(0.12)
+sound = rustle * 0.9 + soft * 0.9 + thud * 0.55

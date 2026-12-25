@@ -1,0 +1,10 @@
+// Lime plaster, brushed on by hand, thinner where the rain runs down.
+size = 1024
+relief = 0.006
+brush = fbm_at(u * 6, v * 60, 3, 3) * 0.5 + fbm_at(u * 50, v * 8, 3, 4) * 0.5
+cloud = fbm(4, 5, 1)
+grain = noise(220, 9)
+crack = smoothstep(0.007, 0.0, abs(fbm(5, 6, 8) - 0.5)) * smoothstep(0.52, 0.62, fbm(3, 3, 5))
+height = 0.6 + 0.25 * fbm(14, 4, 2) + 0.1 * grain - 0.4 * crack
+color = #ffffff * (0.74 + 0.22 * cloud + 0.1 * fbm(16, 4, 2)) * (1 - 0.45 * crack) * (0.96 + 0.06 * grain)
+roughness = 0.82 + 0.14 * grain

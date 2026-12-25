@@ -1,0 +1,23 @@
+// Covers everything while the game of somebody else is not there yet, and tells
+// why it has ended.
+(
+    kind: Menu, order: 900, back: [Leave, Hide],
+    values: {"net.message": "", "net.address": "", "net.button": "", "net.joining": 0},
+    root: (background: "#0a0f14f4", enter: (time: 0.3), leave: (time: 0.4), children: [(
+        at: (0.5, 0.5), layout: Column, align: Center, gap: 22, max_width: 900,
+        children: [
+            (
+                width: 54, height: 54, radius: 27, border: (5, "#ffffff"), visible: "net.joining",
+                opacity: "0.35 + 0.35 * sin(time * 0.7)", scale: "0.9 + 0.1 * sin(time * 0.7)",
+            ),
+            (text: "{net.message}", size: 36, weight: 600, color: "#ffffff", text_align: Center),
+            (text: "{net.address}", size: 22, color: "#8fa3b5", visible: "net.joining"),
+            (height: 6),
+            (
+                name: "cancel", text: "{net.button}", press: [Leave, Hide], focus: true,
+                padding: (34, 14), radius: 12, size: 24, color: "#ffffff", background: "#ffffff1c",
+                hover: (background: "#ffffff38"), focused: (border: (2, "#ffffff90")),
+            ),
+        ],
+    )]),
+)
