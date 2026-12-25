@@ -40,6 +40,7 @@ pub fn run(game: Game, options: Options) -> Result<(), Box<dyn Error>> {
         started: now,
         last_frame: now,
         last_second: now,
+        last_log: now,
         frames: 0,
         longest: 0.0,
         record: 0.0,
@@ -99,6 +100,8 @@ struct App {
     started: Instant,
     last_frame: Instant,
     last_second: Instant,
+    /// Last time the cinematic camera was printed, once a second.
+    last_log: Instant,
     /// Shown since `last_second`, and the longest of them in milliseconds.
     frames: u32,
     longest: f32,
@@ -200,6 +203,20 @@ impl App {
             }
             None => None,
         };
+        if self.cinematic.is_some() && now.duration_since(self.last_log).as_secs() >= 1 {
+            if let Some(player) = self.cinematic.as_ref() {
+                if let Some(view) = player.camera() {
+                    eprintln!(
+                        "cinematic camera after {:.1}s: ({:.1}, {:.1}, {:.1})",
+                        playing.as_secs_f32(),
+                        view.translation.x,
+                        view.translation.y,
+                        view.translation.z
+                    );
+                }
+            }
+            self.last_log = now;
+        }
         if let Some(camera) = camera {
             let field = self.options.camera.map(|view| view.field_of_view).unwrap_or(90.0);
             self.options.camera = Some(ferrum_render::View {
