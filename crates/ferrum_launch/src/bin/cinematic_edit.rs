@@ -122,8 +122,88 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 save(&path, &root)?;
                 println!("key {} removed", index);
             }
+            "addtrack" => {
+                let Some(what) = parts.next() else {
+                    println!("addtrack needs actors or cameras");
+                    continue;
+                };
+                let Some(target) = parts.next() else {
+                    println!("addtrack needs a name");
+                    continue;
+                };
+                let key = match what {
+                    "actors" => "actors",
+                    "cameras" | "cuts" => "cameras",
+                    other => {
+                        println!("unknown track kind {other}");
+                        continue;
+                    }
+                };
+                let Ok(list) = array(&mut root, key) else {
+                    println!("cannot open {key}");
+                    continue;
+                };
+                let Ok((at, location)) = place(&mut parts) else {
+                    println!("addtrack needs a time and a place like [0,0,100]");
+                    continue;
+                };
+                let entry = if key == "cameras" {
+                    json!({
+                        "target": target,
+                        "at": at,
+                        "keys": [json!({ "at": at, "location": location })]
+                    })
+                } else {
+                    json!({
+                        "target": target,
+                        "keys": [json!({ "at": at, "location": location })]
+                    })
+                };
+                list.push(entry);
+                if let Err(error) = save(&path, &root) {
+                    println!("could not save: {error}");
+                    continue;
+                }
+                println!("{key} track {target} added with one key at {at:.2}s");
+            }
+            "deltrack" => {
+                let Some(what) = parts.next() else {
+                    println!("deltrack needs actors or cameras");
+                    continue;
+                };
+                let Some(text) = parts.next() else {
+                    println!("deltrack needs a number");
+                    continue;
+                };
+                let Ok(index) = text.parse::<usize>() else {
+                    println!("the number is not a number");
+                    continue;
+                };
+                let key = match what {
+                    "actors" => "actors",
+                    "cameras" | "cuts" => "cameras",
+                    other => {
+                        println!("unknown track kind {other}");
+                        continue;
+                    }
+                };
+                let Ok(list) = array(&mut root, key) else {
+                    println!("cannot open {key}");
+                    continue;
+                };
+                if list.get(index - 1).is_none() {
+                    println!("no such track");
+                    continue;
+                }
+                list.remove(index - 1);
+                if let Err(error) = save(&path, &root) {
+                    println!("could not save: {error}");
+                    continue;
+                }
+                println!("{key} track {index} removed");
+            }
             "help" | "?" => println!(
-                "commands:\n  list                     show the timeline and tracks\n  keys SPEC                 show the keys of camera, cameras N or actors N\n  setkey SPEC N AT X,Y,Z    move a key\n  addkey SPEC N AT X,Y,Z    put a key in a position\n  delkey SPEC N             remove a key\n  event AT ACTOR MOTION [SOUND]\n  sound AT FILE [ACTOR|[X,Y,Z]]\n  del e N | del s N         remove by number\n  quit                     stop"
+                "commands:\n  list                     show the timeline and tracks\n  keys SPEC                 show the keys of camera, cameras N or actors N\n  setkey SPEC N TIME X,Y,Z  move a key\n  addkey SPEC N TIME X,Y,Z  put a key in a position\n  delkey SPEC N             remove a key\n  addtrack actors NAME TIME X,Y,Z\n  addtrack cameras NAME TIME X,Y,Z\n  deltrack actors N | deltrack cameras N\n  event AT ACTOR MOTION [SOUND]\n  sound AT FILE [ACTOR|[X,Y,Z]]\n  del e N | del s N         remove by number\n  quit                     stop"
             ),
             "quit" | "exit" | "q" => break,
             other => println!("unknown command {other}; try help"),
