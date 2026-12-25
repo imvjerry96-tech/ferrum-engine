@@ -226,3 +226,30 @@ impl Sequencer {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn round_trips_a_cinematic() {
+        let dir = std::env::temp_dir().join("ferrum_sequencer_test");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("scene.json");
+        std::fs::write(
+            &path,
+            r#"{"duration":4,"cameras":[{"target":"Cam","at":0,"keys":[{"at":0,"location":[0,0,800]}]}],"actors":[],"events":[],"sounds":[]}"#,
+        )
+        .unwrap();
+        let mut seq = Sequencer::new();
+        seq.path = path.to_string_lossy().into_owned();
+        seq.load();
+        assert!(seq.cinematic.is_some(), "the cinematic loaded");
+        if let Some(cinematic) = seq.cinematic.as_mut() {
+            cinematic.cameras[0].keys[0].at = 1.5;
+        }
+        seq.save();
+        let reloaded = Cinematic::parse(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(reloaded.cameras[0].keys[0].at, 1.5, "the edited key survived a save/load");
+    }
+}
