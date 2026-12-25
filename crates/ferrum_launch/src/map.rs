@@ -439,7 +439,7 @@ mod tests {
 
     impl Actor for Hero {
         fn construct(&mut self, ctx: &mut Ctx) {
-            ctx.add("Capsule", Capsule { radius: 34.0, half_height: 90.0 });
+            ctx.add("Capsule", Capsule { radius: 34.0, half_height: 90.0, collides: true });
             ctx.add("Movement", CharacterMovement::default());
         }
     }

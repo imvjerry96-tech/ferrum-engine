@@ -319,6 +319,9 @@ impl PhysicsScene {
         world.gravity = Vec3::new(0.0, 0.0, gravity_z);
         // The solver's tolerances assume metres unless told otherwise.
         world.integration_parameters.length_unit = 100.0;
+        // A ragdoll is many bodies resting on each other and the floor.
+        // More iterations keep them from sinking and being pushed back out.
+        world.integration_parameters.num_solver_iterations = 16;
         world.physics_pipeline.set_thread_pool(threads());
         Self { world, watch: Watch::default(), touching: BTreeSet::new(), ground: None }
     }
@@ -358,6 +361,44 @@ impl PhysicsScene {
         self.update_queries(body);
         self.watch_body(body);
         BodyId(body)
+    }
+
+    /// Turns sleeping on or off, so ragdoll parts do not freeze stretched.
+    pub fn set_body_sleeping(&mut self, body: BodyId, sleeping: bool) {
+        if let Some(body) = self.world.bodies.get_mut(body.0) {
+            if sleeping { body.sleep(); } else { body.wake_up(true); }
+        }
+    }
+
+    /// Puts a body's colliders in their own collision group so ragdoll parts
+    /// cannot bump into each other and explode.
+    pub fn set_body_collision_groups(&mut self, body: BodyId, memberships: u32, filter: u32) {
+        use rapier3d::geometry::{Group, InteractionGroups, InteractionTestMode};
+        let groups = InteractionGroups::new(
+            Group::from_bits_truncate(memberships),
+            Group::from_bits_truncate(filter),
+            InteractionTestMode::And,
+        );
+        for (_, collider) in self.world.colliders.iter_mut() {
+            if collider.parent() == Some(body.0) {
+                collider.set_collision_groups(groups);
+            }
+        }
+    }
+
+    /// Sets restitution on every collider, used by tests to find a bouncy floor.
+    pub fn set_restitution(&mut self, value: f32) {
+        for (_, collider) in self.world.colliders.iter_mut() {
+            collider.set_restitution(value);
+        }
+    }
+
+    /// Turns on continuous collision detection, so fast bodies cannot pass
+    /// through the floor and come out the other side.
+    pub fn set_ccd(&mut self, id: BodyId, enabled: bool) {
+        if let Some(body) = self.world.bodies.get_mut(id.0) {
+            body.enable_ccd(enabled);
+        }
     }
 
     pub fn remove_body(&mut self, id: BodyId) {

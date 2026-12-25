@@ -13,11 +13,14 @@ pub struct Capsule {
     /// From the centre to the tip, caps included.
     #[property(category = "Shape", min = 1.0)]
     pub half_height: f32,
+    /// False while something else, like a ragdoll, replaces it.
+    #[property(category = "Rendering")]
+    pub collides: bool,
 }
 
 impl Default for Capsule {
     fn default() -> Self {
-        Self { radius: 42.0, half_height: 96.0 }
+        Self { radius: 42.0, half_height: 96.0, collides: true }
     }
 }
 
@@ -29,7 +32,7 @@ impl Capsule {
 
 impl Component for Capsule {
     fn collision(&self, _: Vec3, _: &Solids) -> Option<Collision> {
-        Some(Collision::new(self.shape(), BodyKind::Character))
+        self.collides.then(|| Collision::new(self.shape(), BodyKind::Character))
     }
 
     fn bounds(&self, _: &Assets) -> Option<(Vec3, Vec3)> {

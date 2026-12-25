@@ -105,6 +105,9 @@ pub struct CharacterMovement {
     /// Turning speed in degrees per second.
     #[property(category = "Rotation", min = 0.0)]
     pub rotation_rate: f32,
+    /// False while a ragdoll takes over the body.
+    #[property(category = "Physics")]
+    pub enabled: bool,
     /// Strongest push against physics objects, in kg·cm/s².
     #[property(category = "Physics", min = 0.0)]
     pub push_force: f32,
@@ -130,6 +133,7 @@ impl Default for CharacterMovement {
             orient_rotation_to_movement: false,
             rotation_rate: 360.0,
             push_force: 300_000.0,
+            enabled: true,
             state: MovementState::default(),
         }
     }
@@ -321,6 +325,9 @@ impl Component for CharacterMovement {
     }
 
     fn tick(&mut self, ctx: &mut Ctx, _this: ComponentId, dt: f32) {
+        if !self.enabled {
+            return;
+        }
         let Some(capsule) = ctx.world.component::<Capsule>(ctx.world.root_component(ctx.actor).cast()) else {
             return;
         };

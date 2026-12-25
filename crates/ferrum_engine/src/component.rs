@@ -1,7 +1,7 @@
 use ferrum_asset::Assets;
 use ferrum_core::{Transform, Vec3};
 use ferrum_object::{Handle, Object};
-use ferrum_physics::{BodyId, BodyKind, Shape};
+use ferrum_physics::{BodyId, BodyKind, PhysicsScene, Shape};
 
 use crate::{ActorId, Ctx, Solids, TickGroup};
 
@@ -51,6 +51,10 @@ pub trait Component: Object {
     fn hold(&mut self, is_held: bool) {
         let _ = is_held;
     }
+
+    /// Last call before the component is removed, so it can clean up what it
+    /// added to the physics world.
+    fn end_play(&mut self, _physics: &mut PhysicsScene) {}
 }
 
 #[derive(Clone, Debug)]

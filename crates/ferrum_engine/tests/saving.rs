@@ -32,7 +32,7 @@ struct Hero {
 
 impl Actor for Hero {
     fn construct(&mut self, ctx: &mut Ctx) {
-        ctx.add("Capsule", Capsule { radius: 40.0, half_height: 90.0 });
+        ctx.add("Capsule", Capsule { radius: 40.0, half_height: 90.0, collides: true });
         ctx.add("Movement", CharacterMovement { orient_rotation_to_movement: true, ..CharacterMovement::default() });
         ctx.attach("Camera", Camera::default(), ComponentId::default(), Transform::at(Vec3::new(-300.0, 0.0, 100.0)));
     }
@@ -136,7 +136,7 @@ struct Guard {
 
 impl Actor for Guard {
     fn construct(&mut self, ctx: &mut Ctx) {
-        ctx.add("Capsule", Capsule { radius: 40.0, half_height: 90.0 });
+        ctx.add("Capsule", Capsule { radius: 40.0, half_height: 90.0, collides: true });
         ctx.add("Movement", CharacterMovement { orient_rotation_to_movement: true, ..CharacterMovement::default() });
     }
 

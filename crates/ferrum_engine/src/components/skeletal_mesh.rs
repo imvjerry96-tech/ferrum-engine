@@ -3,9 +3,11 @@ use std::{
     sync::Arc,
 };
 
-use ferrum_asset::{Animator, Assets, Mesh};
+use ferrum_asset::{Animator, Assets, Mesh, Pose, Skeleton};
 use ferrum_core::{LinearColor, Mat4, Name, Quat, Reader, Rotator, Transform, Vec3, Writer, math::damp};
-use ferrum_object::{Object, Pack};
+use ferrum_object::{Handle, Object, Pack};
+use crate::{ActorId, World};
+use ferrum_physics::{BodyDesc, BodyId, BodyKind, JointDesc, JointId, JointKind, PhysicsScene, Shape};
 
 use crate::{Component, ComponentId, Ctx, TickGroup};
 
@@ -109,6 +111,7 @@ pub struct Inner {
     ground: Vec<Foot>,
     skinning: Vec<Mat4>,
     complained: bool,
+    ragdoll: Option<Ragdoll>,
 }
 
 #[derive(Clone, Copy)]
@@ -142,7 +145,193 @@ impl Default for SkeletalMesh {
     }
 }
 
+/// One body per joint, held by ball joints, so the mesh can fall.
+struct Ragdoll {
+    bodies: Vec<BodyId>,
+    joints: Vec<JointId>,
+    skeleton: Arc<Skeleton>,
+    base: Transform,
+    root_base: Transform,
+    root: usize,
+}
+
+impl Ragdoll {
+    fn build(
+        world: &mut World,
+        actor: ActorId,
+        this: ComponentId,
+        skeleton: &Arc<Skeleton>,
+        pose: &Pose,
+    ) -> Result<Self, String> {
+        let base = world.component_transform(this);
+        // Build from the rest pose, not the animated one: the animation may
+        // have the spine bent, and the ragdoll should start upright.
+        let mut rest = vec![Transform::IDENTITY; skeleton.joints.len()];
+        for (index, joint) in skeleton.joints.iter().enumerate() {
+            rest[index] = match joint.parent {
+                Some(parent) => rest[parent].then(&joint.rest),
+                None => joint.rest.then(&base),
+            };
+        }
+        let root = skeleton
+            .joints
+            .iter()
+            .position(|joint| joint.parent.is_none())
+            .unwrap_or(0);
+        let mut bodies = Vec::with_capacity(skeleton.joints.len());
+        let mut joints = Vec::new();
+        for (index, joint) in skeleton.joints.iter().enumerate() {
+            let parent = joint.parent.map(|p| &skeleton.joints[p]);
+            let length = parent.map_or(80.0, |p| p.rest.translation.distance(joint.rest.translation));
+            // Small spheres that only touch at the joints. Big overlapping
+            // balls at build time explode and fling the body upwards.
+            // Small enough that neighbouring balls cannot overlap even when
+            // the limb folds straight. Overlapping balls with joints explode.
+            let radius = match joint.name.as_str() {
+                "head" => 6.0,
+                "hips" | "chest" => 6.0,
+                "root" => 7.0,
+                _ if length > 60.0 => 6.0,
+                _ => length * 0.15,
+            }
+            .clamp(4.0, 6.0);
+            let place = rest[index];
+            let desc = BodyDesc {
+                shape: Shape::Sphere { radius },
+                kind: BodyKind::Dynamic { mass_kg: Some(2.0) },
+                position: place.translation,
+                rotation: place.rotation,
+                friction: 0.7,
+                restitution: 0.0,
+                owner: actor.to_bits(),
+            };
+            let body = world.physics.add_body(&desc);
+            world.physics.set_ccd(body, true);
+            bodies.push(body);
+        }
+        // Ragdoll parts only bump into the world, not into each other.
+        const RAGDOLL: u32 = 1;
+        let filter = u32::MAX & !RAGDOLL;
+        for &body in &bodies {
+            world.physics.set_body_collision_groups(body, RAGDOLL, filter);
+            world.physics.set_body_sleeping(body, false);
+        }
+        let template = JointDesc {
+            kind: JointKind::Ball,
+            frames: [(Vec3::ZERO, Quat::IDENTITY), (Vec3::ZERO, Quat::IDENTITY)],
+            limits: None,
+            drive: None,
+            collide: false,
+        };
+        for (index, joint) in skeleton.joints.iter().enumerate() {
+            let Some(parent) = joint.parent else { continue };
+            // The joint sits at the parent bone, not at the child bone. The
+            // child anchor is that point expressed in the child body, or the
+            // two origins get pulled together and the chain flies.
+            let world_parent = rest[parent];
+            let child_world = rest[index];
+            let anchor = world_parent.relative_to(&child_world).translation;
+            // Spine is fixed so the torso cannot stretch or freeze; limbs stay ball.
+            let kind = if joint.name == "chest" || joint.name == "head" {
+                JointKind::Fixed
+            } else {
+                JointKind::Ball
+            };
+            let ball = JointDesc {
+                kind,
+                frames: [(Vec3::ZERO, Quat::IDENTITY), (anchor, Quat::IDENTITY)],
+                ..template.clone()
+            };
+            joints.push(world.physics.add_joint(Some(bodies[parent]), bodies[index], &ball));
+        }
+        Ok(Self { bodies, joints, skeleton: skeleton.clone(), base, root_base: pose.0[root].then(&base), root })
+    }
+
+    /// Poses the mesh after the bodies, and where the whole mesh should be.
+    /// The root body is what the actor root follows, so the mesh stays on the
+    /// body instead of sinking under a fixed actor origin.
+    fn sync(&self, world: &mut World, pose: &mut Pose, skinning: &mut [Mat4]) -> Transform {
+        let root = world
+            .physics
+            .pose(self.bodies[self.root])
+            .map(|(position, rotation)| Transform::at(position).with_rotation(Rotator::from_quat(rotation)))
+            .unwrap_or(self.root_base);
+        let offset = root.relative_to(&self.root_base);
+        let mesh_world = offset.then(&self.base);
+        for (own, body) in pose.0.iter_mut().zip(&self.bodies) {
+            let Some((position, rotation)) = world.physics.pose(*body) else { continue };
+            let body_world = Transform::at(position).with_rotation(Rotator::from_quat(rotation));
+            *own = body_world.relative_to(&mesh_world);
+        }
+        skinning.copy_from_slice(&self.skeleton.skinning(pose));
+        mesh_world
+    }
+}
+
 impl SkeletalMesh {
+    /// Puts every joint of the mesh into a physics body and joins them into a
+    /// ragdoll. The mesh then follows the bodies instead of the motion.
+    pub fn ragdoll(&mut self, world: &mut World, actor: ActorId, this: ComponentId) -> Result<(), String> {
+        if self.inner.ragdoll.is_some() {
+            return Ok(());
+        }
+        self.prepare(world.assets());
+        let Some(animator) = &self.inner.animator else {
+            return Err("the mesh has no motion to ragdoll from".into());
+        };
+        let mesh = world.assets().mesh(self.mesh.as_str()).map_err(|e| e.to_string())?;
+        let skeleton = mesh.skeleton.clone().ok_or_else(|| format!("{} has no joints", self.mesh))?;
+        let ragdoll = Ragdoll::build(world, actor, this, &skeleton, animator.pose())?;
+        self.inner.ragdoll = Some(ragdoll);
+        Ok(())
+    }
+
+    /// Stops the ragdoll and returns the mesh to its motion.
+    pub fn stand(&mut self, world: &mut World) {
+        let Some(ragdoll) = self.inner.ragdoll.take() else { return };
+        for joint in ragdoll.joints {
+            world.physics.remove_joint(joint);
+        }
+        for body in ragdoll.bodies {
+            world.physics.remove_body(body);
+        }
+    }
+
+    /// True body height of a joint, measured on the physics body, not the
+    /// drawn mesh. Used to tell a ragdoll problem from a mesh-mapping problem.
+    pub fn body_z(&self, world: &World, name: &str) -> Option<f32> {
+        let ragdoll = self.inner.ragdoll.as_ref()?;
+        let index = ragdoll.skeleton.joints.iter().position(|j| j.name == name)?;
+        let (_, position) = world.physics.pose(ragdoll.bodies[index])?;
+        Some(position.z)
+    }
+
+    pub fn end_play(&mut self, physics: &mut PhysicsScene) {
+        if let Some(ragdoll) = self.inner.ragdoll.take() {
+            for joint in ragdoll.joints {
+                physics.remove_joint(joint);
+            }
+            for body in ragdoll.bodies {
+                physics.remove_body(body);
+            }
+        }
+    }
+
+    /// True while this mesh is a set of falling bodies.
+    pub fn ragdolling(&self) -> bool {
+        self.inner.ragdoll.is_some()
+    }
+
+    /// The pose the mesh is at right now, for a ragdoll.
+    pub fn pose(&self) -> Option<&Pose> {
+        self.inner.animator.as_ref().map(|animator| animator.pose())
+    }
+
+    /// The model the mesh draws.
+    pub fn mesh_name(&self) -> String {
+        self.mesh.to_string()
+    }
+
     pub fn new(mesh: &str, motion: &str) -> Self {
         Self { mesh: mesh.into(), motion: motion.into(), ..Self::default() }
     }
@@ -205,8 +394,7 @@ impl SkeletalMesh {
     }
 
     /// Makes the animator when there is none yet, or when a file has changed.
-    fn prepare(&mut self, ctx: &Ctx) {
-        let assets = ctx.world.assets();
+    fn prepare(&mut self, assets: &Assets) {
         if self.motion.as_str().is_empty() || self.inner.animator.is_some() && self.inner.changes == assets.changes() {
             return;
         }
@@ -219,6 +407,25 @@ impl SkeletalMesh {
                 self.inner.complained = false;
             }
             Err(error) => self.complain(&error),
+        }
+    }
+
+    fn sync_ragdoll(&mut self, ctx: &mut Ctx, this: ComponentId) {
+        let Self { inner, .. } = self;
+        let Some(ragdoll) = inner.ragdoll.as_ref() else { return };
+        let Some(animator) = &mut inner.animator else { return };
+        let pose = animator.pose_mut();
+        let mesh_world = ragdoll.sync(ctx.world, pose, &mut inner.skinning);
+        let parent = ctx.world.component_parent(this);
+        let parent_world = ctx.world.component_transform(parent);
+        ctx.world.set_relative_transform(this, mesh_world.relative_to(&parent_world));
+        let skeleton = ragdoll.skeleton.clone();
+        for child in ctx.world.component_children(this).to_vec() {
+            let Some(socket) = ctx.world.component::<Socket>(child.cast()).map(|s| s.joint.clone()) else { continue };
+            let Some(joint) = skeleton.joints.iter().position(|j| j.name == socket.to_string()) else { continue };
+            let global = skeleton.global(pose);
+            let (scale, rotation, translation) = global[joint].to_scale_rotation_translation();
+            ctx.world.set_relative_transform(child, Transform { translation, rotation, scale });
         }
     }
 
@@ -296,7 +503,11 @@ impl Component for SkeletalMesh {
     }
 
     fn tick(&mut self, ctx: &mut Ctx, this: ComponentId, dt: f32) {
-        self.prepare(ctx);
+        self.prepare(ctx.world.assets());
+        if self.inner.ragdoll.is_some() {
+            self.sync_ragdoll(ctx, this);
+            return;
+        }
         if let Err(error) = self.start_shots(ctx) {
             self.complain(&error);
         }
@@ -350,3 +561,64 @@ impl Socket {
 }
 
 impl Component for Socket {}
+
+impl World {
+    /// Drops one plain body, to test the floor without a ragdoll.
+    pub fn drop_probe(&mut self, x: f32, y: f32, z: f32) -> BodyId {
+        let desc = BodyDesc {
+            shape: Shape::Sphere { radius: 12.0 },
+            kind: BodyKind::Dynamic { mass_kg: Some(8.0) },
+            position: Vec3::new(x, y, z),
+            rotation: Quat::IDENTITY,
+            friction: 0.7,
+            restitution: 0.0,
+            owner: 0,
+        };
+        let body = self.physics.add_body(&desc);
+        self.physics.set_ccd(body, true);
+        body
+    }
+
+    /// Sets restitution on every collider, used by tests to find a bouncy floor.
+    pub fn set_restitution(&mut self, value: f32) {
+        self.physics.set_restitution(value);
+    }
+
+    /// Puts every joint of this mesh into a physics body and joins them.
+    /// a ragdoll. The mesh then follows the bodies instead of the motion.
+    pub fn ragdoll(&mut self, actor: ActorId, body: Handle<SkeletalMesh>) -> Result<(), String> {
+        let (pose, name) = {
+            let Some(part) = self.component::<SkeletalMesh>(body.cast()) else {
+                return Err("the actor has no mesh".into());
+            };
+            (part.pose().cloned().ok_or("the mesh has no motion")?, part.mesh_name())
+        };
+        let skeleton = self
+            .assets()
+            .mesh(&name)
+            .map_err(|e| e.to_string())?
+            .skeleton
+            .clone()
+            .ok_or_else(|| format!("{name} has no joints"))?;
+        let ragdoll = Ragdoll::build(self, actor, body.cast(), &skeleton, &pose)?;
+        if let Some(part) = self.component_mut(body) {
+            part.inner.ragdoll = Some(ragdoll);
+        }
+        Ok(())
+    }
+
+    /// Removes the bodies of a ragdoll, if it has one.
+    pub fn stand(&mut self, body: Handle<SkeletalMesh>) {
+        let (joints, bodies) = {
+            let Some(part) = self.component_mut(body) else { return };
+            let Some(ragdoll) = part.inner.ragdoll.take() else { return };
+            (ragdoll.joints, ragdoll.bodies)
+        };
+        for joint in joints {
+            self.physics.remove_joint(joint);
+        }
+        for body in bodies {
+            self.physics.remove_body(body);
+        }
+    }
+}

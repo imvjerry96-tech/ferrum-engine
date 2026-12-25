@@ -53,6 +53,7 @@ pub struct Robot {
     turn_speed: f32,
 
     movement: Handle<CharacterMovement>,
+    capsule: Handle<Capsule>,
     body: Handle<SkeletalMesh>,
     motor: Handle<Speaker>,
     name: Handle<Label>,
@@ -81,6 +82,7 @@ impl Default for Robot {
             land_sound: "sounds/land.ron".into(),
             cheer_sound: "sounds/cheer.ron".into(),
             movement: Handle::default(),
+            capsule: Handle::default(),
             body: Handle::default(),
             motor: Handle::default(),
             name: Handle::default(),
@@ -96,7 +98,12 @@ impl Default for Robot {
 
 impl Actor for Robot {
     fn construct(&mut self, ctx: &mut Ctx) {
-        let root = ctx.add("Capsule", Capsule { radius: 34.0, half_height: HALF_HEIGHT }).cast();
+        let capsule = ctx.add(
+            "Capsule",
+            Capsule { radius: 34.0, half_height: HALF_HEIGHT, collides: true },
+        );
+        self.capsule = capsule;
+        let root = capsule.cast();
         self.movement = ctx.add(
             "Movement",
             CharacterMovement {
@@ -134,10 +141,27 @@ impl Actor for Robot {
     }
 
     fn player_input(&mut self, ctx: &mut Ctx, dt: f32) {
-        let input = &ctx.world.input;
-        let (steer, look) = (input.action("Move").value, input.action("Look").value);
-        let (turn, sprint) = (input.action("Turn").value, input.action("Sprint").active);
-        self.jump_pressed = if input.action("Jump").started { JUMP_MEMORY } else { self.jump_pressed - dt };
+        let (steer, look, turn, sprint, ragdoll, jump) = {
+            let input = &ctx.world.input;
+            (
+                input.action("Move").value,
+                input.action("Look").value,
+                input.action("Turn").value,
+                input.action("Sprint").active,
+                input.action("Ragdoll"),
+                input.action("Jump").started,
+            )
+        };
+        let ragdolled = ctx.get(self.body).map_or(false, |body| body.ragdolling());
+        if ragdoll.started && !ragdolled {
+            self.ragdoll(ctx);
+        } else if ragdolled && !ragdoll.active {
+            self.stand(ctx);
+        }
+        if ctx.get(self.body).map_or(false, |body| body.ragdolling()) {
+            return;
+        }
+        self.jump_pressed = if jump { JUMP_MEMORY } else { self.jump_pressed - dt };
 
         ctx.world.player.add_look(look.x * self.look_sensitivity, -look.y * self.look_sensitivity);
         // A stick says how fast to turn, a mouse how far.
@@ -158,6 +182,9 @@ impl Actor for Robot {
     }
 
     fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
+        if ctx.get(self.body).map_or(false, |body| body.ragdolling()) {
+            return;
+        }
         self.dress(ctx);
         self.animate(ctx, dt);
     }
@@ -186,6 +213,33 @@ impl Actor for Robot {
 }
 
 impl Robot {
+    /// Drops the robot into the physics world as separate bodies.
+    fn ragdoll(&mut self, ctx: &mut Ctx) {
+        if let Err(error) = ctx.world.ragdoll(ctx.actor, self.body) {
+            ferrum_core::warn!("ragdoll: {error}");
+            return;
+        }
+        if let Some(movement) = ctx.get_mut(self.movement) {
+            movement.enabled = false;
+        }
+        if let Some(capsule) = ctx.world.component_mut(self.capsule) {
+            capsule.collides = false;
+        }
+        ctx.world.rebuild_body(self.capsule.cast());
+    }
+
+    /// Puts the robot back into its motion.
+    fn stand(&mut self, ctx: &mut Ctx) {
+        ctx.world.stand(self.body);
+        if let Some(movement) = ctx.get_mut(self.movement) {
+            movement.enabled = true;
+        }
+        if let Some(capsule) = ctx.world.component_mut(self.capsule) {
+            capsule.collides = true;
+        }
+        ctx.world.rebuild_body(self.capsule.cast());
+    }
+
     /// Where the foot that is on the ground touches it.
     fn lower_foot(&self, ctx: &Ctx) -> Option<Vec3> {
         let body = ctx.get(self.body)?;

@@ -56,6 +56,7 @@ fn bind_input(input: &mut PlayerInput) {
         "LeftShift",
         Vec2::X,
     );
+    input.bind("Ragdoll", "F", Vec2::X);
     input.bind("Move", "GamepadLeftX", Vec2::X).bind("Move", "GamepadLeftY", Vec2::Y);
     input.bind("Turn", "GamepadRightX", Vec2::X).bind("Turn", "GamepadRightY", Vec2::Y);
     input.bind("Jump", "GamepadA", Vec2::X).bind("Sprint", "GamepadLT", Vec2::X).bind("Sprint", "GamepadLS", Vec2::X);
@@ -71,7 +72,10 @@ fn status(world: &World) -> String {
 
 #[cfg(test)]
 mod tests {
-    use ferrum_engine::{ActorId, Rotator, Transform, Value, Vec3, components::CharacterMovement};
+    use ferrum_engine::{
+    ActorId, Rotator, Transform, Value, Vec3,
+    components::{CharacterMovement, SkeletalMesh},
+};
     use ferrum_launch::{Input, Session};
 
     use super::*;
@@ -393,4 +397,98 @@ mod tests {
         let again = World::from_level(&level, GAME.classes(), session.world.assets().clone()).unwrap();
         assert_eq!(again.save_level(), text);
     }
+    #[test]
+    fn the_robot_falls_and_lies_when_it_ragdolls() {
+        let (mut session, pawn) = play();
+        session.world.teleport(pawn, Transform::at(Vec3::new(-3300.0, -1500.0, 1500.0)));
+        run(&mut session, 0.2);
+        let body = session
+            .world
+            .find_component::<SkeletalMesh>(pawn)
+            .expect("the robot has a mesh");
+        let head = |session: &Session| {
+            let mesh = session.world.component::<SkeletalMesh>(body).expect("mesh");
+            mesh.body_z(&session.world, "head").unwrap_or(f32::NAN)
+        };
+        let before = {
+            let mesh = session.world.component::<SkeletalMesh>(body).expect("mesh");
+            let joint = mesh.joint("head").expect("head joint");
+            session.world.component_transform(body.cast()).transform_point(joint.translation).z
+        };
+        assert!(before > 1400.0, "the robot did not go up: {before}");
+        session.world.input.key_down("F".into());
+        let mut highest: f32 = 0.0;
+        let mut lowest_after: f32 = f32::INFINITY;
+        let mut highest_after: f32 = 0.0;
+        let pose_z = |session: &Session, name: &str| {
+            let mesh = session.world.component::<SkeletalMesh>(body).expect("mesh");
+            mesh.body_z(&session.world, name).unwrap_or(f32::NAN)
+        };
+        for step in 0..3600 {
+            session.world.tick(1.0 / 60.0);
+            if step % 120 == 0 && step >= 240 {
+                println!(
+                    "t={} root={} hips={} chest={} head={} foot1={} foot2={}",
+                    step / 60,
+                    pose_z(&session, "root"),
+                    pose_z(&session, "hips"),
+                    pose_z(&session, "chest"),
+                    pose_z(&session, "head"),
+                    pose_z(&session, "left_foot"),
+                    pose_z(&session, "right_foot")
+                );
+            }
+            if step > 300 {
+                let z = head(&session);
+                highest = highest.max(z);
+                if step > 3000 {
+                    lowest_after = lowest_after.min(z);
+                    highest_after = highest_after.max(z);
+                }
+            }
+        }
+        let fallen = head(&session);
+        assert!(fallen < before - 10.0, "head stayed at {fallen}, started at {before}");
+        assert!(fallen < 5.0, "the robot is still up in the air: {fallen}");
+        assert!(highest < 20.0, "the ragdoll launched itself to {highest}");
+        assert!(
+            highest_after - lowest_after < 1.0,
+            "still moving after it settled: {}..{}",
+            lowest_after,
+            highest_after
+        );
+        // Stand it back up.
+        session.world.stand(body);
+        for _ in 0..900 {
+            session.world.tick(1.0 / 60.0);
+        }
+        let standing = {
+            let mesh = session.world.component::<SkeletalMesh>(body).expect("mesh");
+            let joint = mesh.joint("head").expect("head joint");
+            session.world.component_transform(body.cast()).transform_point(joint.translation).z
+        };
+        assert!(standing > 200.0, "it did not stand back up: {standing}");
+    }
+
+    #[test]
+    fn a_single_body_settles_on_the_floor() {
+        let (mut session, pawn) = play();
+        session.world.set_restitution(0.0);
+        let body = session.world.drop_probe(0.0, 0.0, 500.0);
+        let height = |session: &Session| session.world.physics.pose(body).map(|(p, _)| p.z).unwrap_or(-1.0);
+        for _ in 0..600 {
+            session.world.tick(1.0 / 60.0);
+        }
+        let rest = height(&session);
+        let (mut low, mut high) = (rest, rest);
+        for _ in 0..300 {
+            session.world.tick(1.0 / 60.0);
+            let z = height(&session);
+            low = low.min(z);
+            high = high.max(z);
+        }
+        println!("probe rest {rest}, later {low}..{high}");
+        assert!(high - low < 5.0, "probe still moving: {low}..{high}");
+    }
+
 }

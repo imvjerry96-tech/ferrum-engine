@@ -780,6 +780,10 @@ impl World {
 
     pub(crate) fn remove_components(&mut self, components: Vec<ComponentId>) {
         for component in components {
+            let Some(record) = self.components.get_mut(component) else { continue };
+            if let Some(part) = record.object.as_mut() {
+                part.end_play(&mut self.physics);
+            }
             let Some(record) = self.components.remove(component) else { continue };
             self.news.add(component);
             self.component_kinds.remove(record.object.as_ref().map(|part| part.as_any()), component);
@@ -1131,6 +1135,11 @@ impl World {
 
     pub fn component_children(&self, id: ComponentId) -> &[ComponentId] {
         self.components.get(id).map_or(&[], |r| &r.children)
+    }
+
+    /// The component a part is attached to, or a null handle for a root.
+    pub(crate) fn component_parent(&self, id: ComponentId) -> ComponentId {
+        self.components.get(id).map_or(ComponentId::default(), |record| record.parent)
     }
 
     /// World transform of a component.
