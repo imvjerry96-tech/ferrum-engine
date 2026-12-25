@@ -22,6 +22,9 @@ pub struct Cinematic {
     /// Things to happen at a moment: play a motion on an actor.
     #[serde(default)]
     pub events: Vec<Event>,
+    /// Start over at the end instead of stopping.
+    #[serde(default)]
+    pub repeat: bool,
     #[serde(default)]
     pub actors: Vec<ActorTrack>,
     #[serde(default)]
@@ -350,7 +353,13 @@ impl Player {
             world.play_sound(&sound.sound, location);
         }
         if self.t >= self.cinematic.duration {
-            self.done = true;
+            if self.cinematic.repeat && self.cinematic.duration > 0.0 {
+                self.t = 0.0;
+                self.played.fill(false);
+                self.played_events.fill(false);
+            } else {
+                self.done = true;
+            }
         }
         Ok(self.done)
     }
