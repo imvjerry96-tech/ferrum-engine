@@ -105,6 +105,10 @@ impl Sequencer {
                     self.time = time;
                 }
                 ui.label(format!("{:.2}s / {:.2}s", self.time, cinematic.duration));
+                if let Some(camera) = cinematic.sample(self.time).camera {
+                    let at = camera.translation;
+                    ui.label(format!("cam {:.0} {:.0} {:.0}", at.x, at.y, at.z));
+                }
             }
         });
     }
