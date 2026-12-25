@@ -17,6 +17,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("the cinematic is a JSON array, not an object".into());
     }
     println!("{}", summary(&root));
+    if std::env::args().skip(2).any(|arg| arg == "--print") {
+        // Print only: no commands, so a script can check a file and stop.
+        return Ok(());
+    }
 
     let stdin = io::stdin();
     for line in stdin.lock().lines() {
