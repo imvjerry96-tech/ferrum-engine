@@ -283,7 +283,7 @@ cargo run -p rivet -- --headless --frames 240 \
   --movie out.mp4
 ```
 
-Thêm `--screenshot out.png` để lấy một khung, `--cinematic-start 1.5` để mở từ 1,5 giây, `--frames` để đổi số khung.
+Thêm `--screenshot out.png` để lấy một khung, `--cinematic-start 1.5` để mở từ 1,5 giây, `--frames` để đổi số khung. Ghép cả hai: `--cinematic-start 0.5 --screenshot a.png` là khung đúng ở 0,5 giây, nên đổi mốc là đổi được khung bất kỳ trong cảnh.
 
 ## Chưa có, so với Unreal
 
