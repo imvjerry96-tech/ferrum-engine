@@ -40,6 +40,7 @@ enum Page {
     Text,
     Log,
     Problems,
+    Sequencer,
 }
 
 pub struct Editor {
@@ -52,6 +53,7 @@ pub struct Editor {
     browser: Browser,
     console: Console,
     reader: Option<Reader>,
+    sequencer: crate::sequencer::Sequencer,
     pub pictures: Thumbnails,
     pub painter: Painter,
     /// What the view of the level is drawn into.
@@ -108,6 +110,7 @@ impl Editor {
             browser: Browser::default(),
             console: Console::default(),
             reader: None,
+            sequencer: crate::sequencer::Sequencer::new(),
             pictures: Thumbnails::new(renderer.gpu(), game, assets),
             painter: Painter::new(renderer.gpu(), format),
             picture: None,
@@ -476,7 +479,7 @@ impl Editor {
             let most = (ui.available_height() * 0.45).max(150.0);
             let below = egui::Panel::bottom("below").resizable(true).default_size(sizes[2]);
             let below = below.size_range(120.0..=most);
-            let shown = below.show(ui, |ui| self.below(ui));
+            let shown = below.show(ui, |ui| self.below(ui, dt));
             self.preferences.sizes[2] = shown.response.rect.height().round();
         }
         if open[0] {
@@ -581,7 +584,7 @@ impl Editor {
         });
     }
 
-    fn below(&mut self, ui: &mut Ui) {
+    fn below(&mut self, ui: &mut Ui, dt: f32) {
         let problems = self.work.stage.problems().count() + self.work.broken.len();
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
@@ -590,6 +593,7 @@ impl Editor {
                 (Page::Text, "Text", None),
                 (Page::Log, "Log", Some(self.console.news()).filter(|count| *count > 0 && self.page != Page::Log)),
                 (Page::Problems, "Problems", Some(problems).filter(|count| *count > 0)),
+                (Page::Sequencer, "Sequencer", None),
             ] {
                 if tab(ui, title, count, self.page == page) {
                     self.page = page;
@@ -610,6 +614,7 @@ impl Editor {
             },
             Page::Log => self.console.show(ui),
             Page::Problems => show_problems(ui, &mut self.work),
+            Page::Sequencer => self.sequencer.show(ui, dt),
         }
     }
 

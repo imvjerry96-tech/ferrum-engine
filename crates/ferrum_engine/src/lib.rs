@@ -5,7 +5,7 @@
 
 mod actor;
 pub mod actors;
-mod cinematic;
+pub mod cinematic;
 mod component;
 pub mod components;
 mod errands;

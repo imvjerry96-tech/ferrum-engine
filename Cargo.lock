@@ -873,6 +873,7 @@ dependencies = [
  "ferrum_ui",
  "rayon",
  "serde",
+ "serde_json",
  "winit",
 ]
 

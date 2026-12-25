@@ -18,6 +18,7 @@ mod pick;
 mod preferences;
 mod reader;
 mod rules;
+mod sequencer;
 mod stage;
 #[cfg(test)]
 mod tests;

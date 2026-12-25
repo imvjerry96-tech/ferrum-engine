@@ -18,4 +18,5 @@ ferrum_render.workspace = true
 ferrum_ui.workspace = true
 rayon.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 winit.workspace = true
