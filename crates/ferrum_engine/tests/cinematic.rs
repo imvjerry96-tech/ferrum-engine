@@ -72,3 +72,33 @@ fn sounds_come_at_their_time() {
 fn refuses_garbage() {
     assert!(Cinematic::parse("{ \"duration\": oops }").is_err());
 }
+
+#[test]
+fn cuts_between_cameras() {
+    let text = r#"{
+        "duration": 2.0,
+        "cameras": [
+            {
+                "target": "Near",
+                "at": 0.0,
+                "duration": 1.0,
+                "keys": [
+                    { "at": 0.0, "location": [0.0, 0.0, 0.0] },
+                    { "at": 1.0, "location": [0.0, 0.0, 0.0] }
+                ]
+            },
+            {
+                "target": "Far",
+                "at": 1.0,
+                "duration": 1.0,
+                "keys": [
+                    { "at": 1.0, "location": [0.0, 0.0, 500.0] },
+                    { "at": 2.0, "location": [0.0, 0.0, 500.0] }
+                ]
+            }
+        ]
+    }"#;
+    let cinematic = Cinematic::parse(text).unwrap();
+    assert_eq!(cinematic.sample(0.5).camera.unwrap().translation.z, 0.0);
+    assert_eq!(cinematic.sample(1.5).camera.unwrap().translation.z, 500.0);
+}

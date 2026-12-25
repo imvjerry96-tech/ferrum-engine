@@ -16,10 +16,27 @@ pub struct Cinematic {
     pub duration: f32,
     #[serde(default)]
     pub camera: Option<CameraTrack>,
+    /// Cameras to cut between; each one is active from `at` for `duration`.
+    #[serde(default)]
+    pub cameras: Vec<CameraClip>,
     #[serde(default)]
     pub actors: Vec<ActorTrack>,
     #[serde(default)]
     pub sounds: Vec<SoundTrack>,
+}
+
+/// One camera in a cut: it carries from `at` for `duration`.
+#[derive(Clone, Debug, Deserialize)]
+pub struct CameraClip {
+    /// The actor that carries the camera.
+    pub target: String,
+    pub keys: Vec<Key>,
+    /// When the cut to this camera happens.
+    #[serde(default)]
+    pub at: f32,
+    /// How long it stays; None means until the next cut.
+    #[serde(default)]
+    pub duration: Option<f32>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -125,10 +142,16 @@ impl Cinematic {
     /// key after it.
     pub fn sample(&self, t: f32) -> Frame {
         let t = t.clamp(0.0, self.duration);
-        let camera = self
-            .camera
-            .as_ref()
-            .and_then(|track| transform_of(&track.keys, t));
+        let active: Option<&[Key]> = self
+            .cameras
+            .iter()
+            .find(|clip| {
+                let end = clip.at + clip.duration.unwrap_or(f32::INFINITY);
+                t >= clip.at && t <= end
+            })
+            .map(|clip| clip.keys.as_slice())
+            .or_else(|| self.camera.as_ref().map(|track| track.keys.as_slice()));
+        let camera = active.and_then(|keys| transform_of(keys, t));
         let actors = self
             .actors
             .iter()
