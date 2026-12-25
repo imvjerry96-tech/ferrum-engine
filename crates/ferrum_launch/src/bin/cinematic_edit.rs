@@ -168,5 +168,40 @@ fn summary(root: &Value) -> String {
             lines.push(line);
         }
     }
+    lines.extend(tracks(root));
     lines.join("\n")
+}
+
+/// What the tracks hold, so the file can be read before editing it.
+fn tracks(root: &Value) -> Vec<String> {
+    let mut lines = Vec::new();
+    if let Some(camera) = root.get("camera").and_then(Value::as_object) {
+        let keys = camera.get("keys").and_then(Value::as_array);
+        lines.push(format!(
+            "  camera  {} key(s) on {}",
+            keys.map(Vec::len).unwrap_or(0),
+            camera.get("target").and_then(Value::as_str).unwrap_or("?")
+        ));
+    }
+    if let Some(clips) = root.get("cameras").and_then(Value::as_array) {
+        for (index, clip) in clips.iter().enumerate() {
+            lines.push(format!(
+                "  cut {} from {:.2}s, {} key(s)",
+                index + 1,
+                clip.get("at").and_then(Value::as_f64).unwrap_or(0.0),
+                clip.get("keys").and_then(Value::as_array).map(Vec::len).unwrap_or(0)
+            ));
+        }
+    }
+    if let Some(actors) = root.get("actors").and_then(Value::as_array) {
+        for (index, track) in actors.iter().enumerate() {
+            lines.push(format!(
+                "  actor {} {}: {} key(s)",
+                index + 1,
+                track.get("target").and_then(Value::as_str).unwrap_or("?"),
+                track.get("keys").and_then(Value::as_array).map(Vec::len).unwrap_or(0)
+            ));
+        }
+    }
+    lines
 }
