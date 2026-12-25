@@ -5,13 +5,13 @@
 //! or smoothly, and after the last key it stays where it is. A sound track says
 //! when a sound starts and where it comes from.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use ferrum_core::{Quat, Transform, Vec3};
 
 use crate::World;
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Cinematic {
     pub duration: f32,
     #[serde(default)]
@@ -32,7 +32,7 @@ pub struct Cinematic {
 }
 
 /// One camera in a cut: it carries from `at` for `duration`.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct CameraClip {
     /// The actor that carries the camera.
     pub target: String,
@@ -46,7 +46,7 @@ pub struct CameraClip {
 }
 
 /// Something that happens once, at a moment: play a motion on an actor.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Event {
     pub at: f32,
     /// The actor that carries the mesh.
@@ -64,20 +64,20 @@ pub struct Event {
     pub sound: Option<String>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct CameraTrack {
     /// The actor that carries the camera.
     pub target: String,
     pub keys: Vec<Key>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct ActorTrack {
     pub target: String,
     pub keys: Vec<Key>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Key {
     pub at: f32,
     pub location: [f32; 3],
@@ -95,7 +95,7 @@ fn ones() -> [f32; 3] {
 }
 
 /// How an actor gets from one key to the next.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Ease {
     /// Same speed all the way.
@@ -120,7 +120,7 @@ impl Key {
     }
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct SoundTrack {
     pub at: f32,
     pub sound: String,

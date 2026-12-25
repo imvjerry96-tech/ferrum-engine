@@ -285,6 +285,14 @@ cargo run -p rivet -- --headless --frames 240 \
 
 Thêm `--screenshot out.png` để lấy một khung, `--cinematic-start 1.5` để mở từ 1,5 giây, `--frames` để đổi số khung. Ghép cả hai: `--cinematic-start 0.5 --screenshot a.png` là khung đúng ở 0,5 giây, nên đổi mốc là đổi được khung bất kỳ trong cảnh.
 
+Sửa cinematic bằng terminal, không cần cửa sổ:
+
+```bash
+cargo run -p ferrum_launch --bin cinematic_edit -- games/rivet/content/cinematics/demo.json
+```
+
+Lệnh: `list` xem timeline, `event 2.5 Player models/robot.ron#Walk sounds/fire.txt` thêm một motion (tuỳ sound), `sound 3.2 sounds/fire.txt Player [0,0,100]` thêm sound (gần actor hoặc tại một điểm), `del e 2` / `del s 1` xoá theo số trong `list`. Mỗi lệnh ghi lại file ngay, nên không mất công sửa.
+
 ## Chưa có, so với Unreal
 
 - **Đồ họa:** chưa nạp hình học từng phần từ ổ đĩa, chưa có Virtual Shadow Maps, decal, tóc, da, nước động. Đèn không
