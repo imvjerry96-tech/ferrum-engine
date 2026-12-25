@@ -1,8 +1,9 @@
 //! A drag-and-drop view of a cinematic: a timeline you can scrub, play, and edit.
 //!
 //! This is the picture Unreal's Sequencer gives you. Keys, events and sounds sit on
-//! rows; dragging a value moves it in time. Nothing here touches the level — it edits
-//! the cinematic file and previews the camera, so it is safe to open anywhere.
+//! rows; dragging a value moves it in time, and the playhead scrubs and plays the
+//! timeline. Nothing here touches the level — it edits the cinematic file, so it is
+//! safe to open anywhere.
 
 use egui::{RichText, Slider, Ui};
 use ferrum_engine::cinematic::{Cinematic, Event, Key, SoundTrack};
