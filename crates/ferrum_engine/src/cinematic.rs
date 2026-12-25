@@ -19,6 +19,9 @@ pub struct Cinematic {
     /// Cameras to cut between; each one is active from `at` for `duration`.
     #[serde(default)]
     pub cameras: Vec<CameraClip>,
+    /// Things to happen at a moment: play a motion on an actor.
+    #[serde(default)]
+    pub events: Vec<Event>,
     #[serde(default)]
     pub actors: Vec<ActorTrack>,
     #[serde(default)]
@@ -37,6 +40,22 @@ pub struct CameraClip {
     /// How long it stays; None means until the next cut.
     #[serde(default)]
     pub duration: Option<f32>,
+}
+
+/// Something that happens once, at a moment: play a motion on an actor.
+#[derive(Clone, Debug, Deserialize)]
+pub struct Event {
+    pub at: f32,
+    /// The actor that carries the mesh.
+    pub target: String,
+    /// The motion to play, as in the level, for example "models/robot.ron#Cheer".
+    pub clip: String,
+    /// One joint to play, or None for the body.
+    #[serde(default)]
+    pub joint: Option<String>,
+    /// Time the motion takes to blend in.
+    #[serde(default)]
+    pub over: Option<f32>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -227,6 +246,7 @@ fn blend(from: &Transform, to: &Transform, u: f32) -> Transform {
 pub struct Player {
     cinematic: Cinematic,
     played: Vec<bool>,
+    played_events: Vec<bool>,
     t: f32,
     done: bool,
 }
@@ -234,9 +254,11 @@ pub struct Player {
 impl Player {
     pub fn new(cinematic: Cinematic) -> Self {
         let played = vec![false; cinematic.sounds.len()];
+        let played_events = vec![false; cinematic.events.len()];
         Self {
             cinematic,
             played,
+            played_events,
             t: 0.0,
             done: false,
         }
@@ -255,6 +277,20 @@ impl Player {
         self.done
     }
 
+    /// The actor that carries the camera now.
+    fn camera_target(&self) -> Option<&str> {
+        let t = self.t;
+        if let Some(clip) = self
+            .cinematic
+            .cameras
+            .iter()
+            .find(|clip| t >= clip.at && t <= clip.at + clip.duration.unwrap_or(f32::INFINITY))
+        {
+            return Some(clip.target.as_str());
+        }
+        self.cinematic.camera.as_ref().map(|track| track.target.as_str())
+    }
+
     /// Advances by `dt` and puts the world where the cinematic says. True when
     /// the cinematic has finished.
     pub fn update(&mut self, world: &mut World, dt: f32) -> Result<bool, String> {
@@ -265,8 +301,8 @@ impl Player {
         let frame = self.cinematic.sample(self.t);
 
         if let Some(camera) = frame.camera {
-            if let Some(track) = &self.cinematic.camera {
-                if let Some(id) = world.find_actor(&track.target) {
+            if let Some(target) = self.camera_target() {
+                if let Some(id) = world.find_actor(target) {
                     world.set_actor_transform(id, camera);
                 }
             }
@@ -275,6 +311,28 @@ impl Player {
             if let Some(id) = world.find_actor(name) {
                 world.set_actor_transform(id, *place);
             }
+        }
+        for (index, event) in self.cinematic.events.iter().enumerate() {
+            if self.played_events[index] || self.t < event.at {
+                continue;
+            }
+            self.played_events[index] = true;
+            let Some(actor) = world.find_actor(&event.target) else {
+                return Err(format!(
+                    "the cinematic wants to play {} on {} but there is no such actor",
+                    event.clip, event.target
+                ));
+            };
+            let Some(mesh) = world.find_component::<crate::components::SkeletalMesh>(actor) else {
+                return Err(format!(
+                    "{} has no mesh to play {} on",
+                    event.target, event.clip
+                ));
+            };
+            let Some(mesh) = world.component_mut::<crate::components::SkeletalMesh>(mesh) else {
+                return Err(format!("the mesh of {} is not available", event.target));
+            };
+            mesh.play(&event.clip, event.joint.as_deref(), event.over.unwrap_or(0.0));
         }
         for (index, sound) in self.cinematic.sounds.iter().enumerate() {
             if self.played[index] || self.t < sound.at {
