@@ -342,8 +342,52 @@ fn read(bytes: &[u8]) -> Result<(Index, Saved), String> {
         _ => return Err("this is not a saved game".to_owned()),
     }
     let (mut index, mut saved) = (Index::default(), Saved::default());
-    let is_whole = index.unpack(&mut input).and_then(|()| saved.unpack(&mut input)).is_some() && input.is_empty();
+    let is_whole = index.unpack(&mut input)
+        .and_then(|()| saved.unpack(&mut input))
+        .is_some()
+        && input.is_empty()
+        && sane(&saved);
     is_whole.then_some((index, saved)).ok_or_else(|| "the saved game is damaged".to_owned())
+}
+
+/// A damaged file can hold a number that is not a place any more: a position
+/// too far for the map, or a size that is not a size. Building the world from
+/// those makes the map's tile maths overflow, so it is refused before anything
+/// is built from it.
+fn sane(saved: &Saved) -> bool {
+    const FAR: f32 = 1.0e6;
+    const BIG: f32 = 1.0e4;
+    let near = |place: Vec3| place.x.is_finite() && place.y.is_finite() && place.z.is_finite()
+        && place.x.abs() < FAR
+        && place.y.abs() < FAR
+        && place.z.abs() < FAR;
+    let place = |place: Exact| {
+        near(place.0.translation)
+            && place.0.scale.x.is_finite()
+            && place.0.scale.y.is_finite()
+            && place.0.scale.z.is_finite()
+            && place.0.scale.x > 0.0
+            && place.0.scale.y > 0.0
+            && place.0.scale.z > 0.0
+            && place.0.scale.x.max(place.0.scale.y).max(place.0.scale.z) < BIG
+            && place.0.rotation.x.is_finite()
+            && place.0.rotation.y.is_finite()
+            && place.0.rotation.z.is_finite()
+            && place.0.rotation.w.is_finite()
+    };
+    saved.actors.iter().all(|actor| {
+        place(actor.place)
+            && actor
+                .parts
+                .iter()
+                .all(|part| part.place.map_or(true, place))
+            && actor
+                .asleep
+                .as_ref()
+                .map_or(true, |dreams| dreams.iter().all(|dream| place(dream.place)))
+    }) && saved.walks.iter().all(|walk| walk.place.map_or(true, near))
+        && saved.came_to.iter().all(|(_, place)| near(*place))
+        && saved.sounds.iter().all(|sound| sound.place.map_or(true, near))
 }
 
 impl World {
