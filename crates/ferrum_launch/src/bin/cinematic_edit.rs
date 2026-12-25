@@ -234,8 +234,51 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     Err(error) => println!("could not save: {error}"),
                 }
             }
+            "settrack" => {
+                let Some(what) = parts.next() else {
+                    println!("settrack needs actors or cameras");
+                    continue;
+                };
+                let Some(text) = parts.next() else {
+                    println!("settrack needs a number");
+                    continue;
+                };
+                let Ok(index) = text.parse::<usize>() else {
+                    println!("not a number");
+                    continue;
+                };
+                let Some(name) = parts.next() else {
+                    println!("settrack needs a name");
+                    continue;
+                };
+                let list = match what {
+                    "actors" => root.get_mut("actors").and_then(Value::as_array_mut),
+                    "cameras" | "cuts" => root.get_mut("cameras").and_then(Value::as_array_mut),
+                    other => {
+                        println!("unknown track kind {other}");
+                        continue;
+                    }
+                };
+                let Some(list) = list else {
+                    println!("no such list");
+                    continue;
+                };
+                let Some(track) = list.get_mut(index - 1) else {
+                    println!("no such track");
+                    continue;
+                };
+                let Some(target) = track.get_mut("target") else {
+                    println!("that track has no target");
+                    continue;
+                };
+                *target = json!(name);
+                match save(&path, &root) {
+                    Ok(()) => println!("{what} track {index} is now {name}"),
+                    Err(error) => println!("could not save: {error}"),
+                }
+            }
             "help" | "?" => println!(
-                "commands:\n  list                     show the timeline and tracks\n  keys SPEC                 show the keys of camera, cameras N or actors N\n  setkey SPEC N TIME X,Y,Z  move a key\n  addkey SPEC N TIME X,Y,Z  put a key in a position\n  delkey SPEC N             remove a key\n  addtrack actors NAME TIME X,Y,Z\n  addtrack cameras NAME TIME X,Y,Z\n  deltrack actors N | deltrack cameras N\n  setevent N ACTOR MOTION   change what an event does\n  event AT ACTOR MOTION [SOUND]\n  sound AT FILE [ACTOR|[X,Y,Z]]\n  del e N | del s N         remove by number\n  quit                     stop"
+                "commands:\n  list                     show the timeline and tracks\n  keys SPEC                 show the keys of camera, cameras N or actors N\n  setkey SPEC N TIME X,Y,Z  move a key\n  addkey SPEC N TIME X,Y,Z  put a key in a position\n  delkey SPEC N             remove a key\n  addtrack actors NAME TIME X,Y,Z\n  addtrack cameras NAME TIME X,Y,Z\n  deltrack actors N | deltrack cameras N\n  settrack actors N NAME | settrack cameras N NAME\n  setevent N ACTOR MOTION   change what an event does\n  event AT ACTOR MOTION [SOUND]\n  sound AT FILE [ACTOR|[X,Y,Z]]\n  del e N | del s N         remove by number\n  quit                     stop"
             ),
             "quit" | "exit" | "q" => break,
             other => println!("unknown command {other}; try help"),
