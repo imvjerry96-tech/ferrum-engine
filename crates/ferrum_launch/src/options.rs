@@ -123,6 +123,7 @@ pub struct Options {
     pub screenshot: Option<PathBuf>,
     pub live: bool,
     pub movie: Option<PathBuf>,
+    pub cinematic: Option<PathBuf>,
     pub sound: Option<PathBuf>,
     pub hear: Option<String>,
     pub describe: Option<String>,
@@ -170,6 +171,7 @@ impl Default for Options {
             screenshot: None,
             live: false,
             movie: None,
+            cinematic: None,
             sound: None,
             hear: None,
             describe: None,
@@ -217,6 +219,7 @@ impl Options {
                 "--saves" => options.saves = Some(value()?.into()),
                 "--screenshot" => options.screenshot = Some(value()?.into()),
                 "--movie" => options.movie = Some(value()?.into()),
+                "--cinematic" => options.cinematic = Some(value()?.into()),
                 "--sound" => options.sound = Some(value()?.into()),
                 "--hear" => options.hear = Some(value()?),
                 "--describe" => options.describe = Some(value()?),
@@ -290,6 +293,9 @@ impl Options {
         }
         if options.save.is_some() && !options.headless {
             return Err("--save only works together with --headless; in a window, F6 saves the game".into());
+        }
+        if options.cinematic.is_some() && !options.headless {
+            return Err("--cinematic only works together with --headless".into());
         }
         if options.other_inputs.len() >= options.players {
             return Err(format!("there are more --input than --players, which is {}", options.players));

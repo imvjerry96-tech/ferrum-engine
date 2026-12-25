@@ -223,6 +223,11 @@ impl Player {
         self.t
     }
 
+    /// Where the camera is now, if the cinematic has a camera track.
+    pub fn camera(&self) -> Option<Transform> {
+        self.cinematic.sample(self.t).camera
+    }
+
     pub fn is_done(&self) -> bool {
         self.done
     }

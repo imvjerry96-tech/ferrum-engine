@@ -8,10 +8,10 @@ use std::{
 };
 
 use ferrum_audio::{Heard, WavFile, report};
-use ferrum_engine::{BoxInfo, World, components::CharacterMovement};
+use ferrum_engine::{BoxInfo, Cinematic, Player, World, components::CharacterMovement};
 use ferrum_net::{Air, Rough};
 use ferrum_render::{
-    Capture, DrawList, Gpu, RenderScene, Renderer,
+    Capture, DrawList, Gpu, RenderScene, Renderer, View,
     wgpu::{Extent3d, PollType, TextureDescriptor, TextureDimension, TextureFormat, TextureUsages, TextureView},
 };
 
@@ -121,6 +121,18 @@ fn side_by_side(mut images: Vec<Capture>) -> Capture {
 
 pub fn run(game: Game, options: &Options) -> Result<(), Box<dyn Error>> {
     let mut party = Party::gather(game, options)?;
+    // The camera of a cinematic replaces the camera of the player, step by step.
+    let mut cinematic = match &options.cinematic {
+        Some(path) => {
+            let text = fs::read_to_string(path)
+                .map_err(|error| format!("{}: {error}", path.display()))?;
+            let cinematic = Cinematic::parse(&text)
+                .map_err(|error| format!("{}: {error}", path.display()))?;
+            Some(Player::new(cinematic))
+        }
+        None => None,
+    };
+    let mut options = options.clone();
     // Whoever plays with other computers has to keep their time.
     let clock = party.sessions[0].is_online().then(Instant::now).filter(|_| options.players == 1);
     let frames = match (options.exit_after, options.serve) {
@@ -149,6 +161,14 @@ pub fn run(game: Game, options: &Options) -> Result<(), Box<dyn Error>> {
             times.game.push(session.times.game);
             times.interface.push(session.times.interface);
         }
+        if let Some(player) = cinematic.as_mut() {
+            player.update(&mut party.sessions[0].world, STEP)?;
+            options.camera = player.camera().map(|place| View {
+                location: place.translation,
+                rotation: place.rotator(),
+                field_of_view: options.camera.map(|view| view.field_of_view).unwrap_or(90.0),
+            });
+        }
         if let Some(recorder) = &mut recorder {
             let started = Instant::now();
             recorder.listen(party.sessions[0].sound_scene())?;
@@ -165,13 +185,13 @@ pub fn run(game: Game, options: &Options) -> Result<(), Box<dyn Error>> {
         }
 
         // Starting the graphics card takes a moment, so only do it for images.
-        party.renderers(options)?;
+        party.renderers(&options)?;
         for (session, renderer) in party.sessions.iter_mut().zip(&mut party.renderers) {
             if live || images.is_empty() {
-                times.measure(session, renderer, options)?;
+                times.measure(session, renderer, &options)?;
             } else {
                 // Averages many views of the same moment, which leaves no noise.
-                let scene = describe_view(session, options);
+                let scene = describe_view(session, &options);
                 renderer.cut();
                 (0..64).for_each(|_| renderer.render(&scene, options.size));
             }
@@ -219,7 +239,7 @@ pub fn run(game: Game, options: &Options) -> Result<(), Box<dyn Error>> {
     let Party { sessions, renderers, .. } = &mut party;
     if let (true, Some(renderer), Some(session)) = (options.bench, renderers.first(), sessions.first_mut()) {
         let [width, height] = options.size;
-        let triangles = renderer.triangle_count(&describe_view(session, options)) as f64 / 1e6;
+        let triangles = renderer.triangle_count(&describe_view(session, &options)) as f64 / 1e6;
         let [seen, shadows] = renderer.clusters_drawn();
         let mut out = io::stdout();
         write!(out, "{}, {width}x{height}", renderer.gpu().name())?;
@@ -361,7 +381,7 @@ impl Times {
         options: &Options,
     ) -> Result<(), Box<dyn Error>> {
         let started = Instant::now();
-        let scene = describe_view(session, options);
+        let scene = describe_view(session, &options);
         if std::mem::take(&mut session.has_jumped) {
             renderer.cut();
         }
