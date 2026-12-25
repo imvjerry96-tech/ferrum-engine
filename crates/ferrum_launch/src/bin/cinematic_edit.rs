@@ -202,8 +202,40 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
                 println!("{key} track {index} removed");
             }
+            "setevent" => {
+                let Some(text) = parts.next() else {
+                    println!("setevent needs a number");
+                    continue;
+                };
+                let Ok(index) = text.parse::<usize>() else {
+                    println!("not a number");
+                    continue;
+                };
+                let Some(target) = parts.next() else {
+                    println!("setevent needs an actor");
+                    continue;
+                };
+                let Some(clip) = parts.next() else {
+                    println!("setevent needs a motion");
+                    continue;
+                };
+                let Some(events) = root.get_mut("events").and_then(Value::as_array_mut) else {
+                    println!("no events in this file");
+                    continue;
+                };
+                let Some(event) = events.get_mut(index - 1) else {
+                    println!("no such event");
+                    continue;
+                };
+                event["target"] = json!(target);
+                event["clip"] = json!(clip);
+                match save(&path, &root) {
+                    Ok(()) => println!("event {index} now on {target} with {clip}"),
+                    Err(error) => println!("could not save: {error}"),
+                }
+            }
             "help" | "?" => println!(
-                "commands:\n  list                     show the timeline and tracks\n  keys SPEC                 show the keys of camera, cameras N or actors N\n  setkey SPEC N TIME X,Y,Z  move a key\n  addkey SPEC N TIME X,Y,Z  put a key in a position\n  delkey SPEC N             remove a key\n  addtrack actors NAME TIME X,Y,Z\n  addtrack cameras NAME TIME X,Y,Z\n  deltrack actors N | deltrack cameras N\n  event AT ACTOR MOTION [SOUND]\n  sound AT FILE [ACTOR|[X,Y,Z]]\n  del e N | del s N         remove by number\n  quit                     stop"
+                "commands:\n  list                     show the timeline and tracks\n  keys SPEC                 show the keys of camera, cameras N or actors N\n  setkey SPEC N TIME X,Y,Z  move a key\n  addkey SPEC N TIME X,Y,Z  put a key in a position\n  delkey SPEC N             remove a key\n  addtrack actors NAME TIME X,Y,Z\n  addtrack cameras NAME TIME X,Y,Z\n  deltrack actors N | deltrack cameras N\n  setevent N ACTOR MOTION   change what an event does\n  event AT ACTOR MOTION [SOUND]\n  sound AT FILE [ACTOR|[X,Y,Z]]\n  del e N | del s N         remove by number\n  quit                     stop"
             ),
             "quit" | "exit" | "q" => break,
             other => println!("unknown command {other}; try help"),
