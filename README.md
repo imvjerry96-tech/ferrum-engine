@@ -248,7 +248,7 @@ chậm và hay mất gói ([playthrough.rs](games/rivet/src/playthrough.rs)). Ph
 
 Một cảnh là một file JSON: thời lượng, track camera (mỗi key là một lúc), track nhân vật, event và sound. Event làm vừa một motion và có thể kèm một sound; `repeat` thì chạy lại từ đầu; `--cinematic-start` mở cảnh giữa chừng.
 
-```
+```text
 {
   "duration": 4.0,
   "cameras": [
