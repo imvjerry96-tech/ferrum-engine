@@ -233,6 +233,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 };
                 event["target"] = json!(target);
                 event["clip"] = json!(clip);
+                if let Some(sound) = parts.next() {
+                    event["sound"] = json!(sound);
+                } else {
+                    event.as_object_mut().map(|entry| entry.remove("sound"));
+                }
                 match save(&path, &root) {
                     Ok(()) => println!("event {index} now on {target} with {clip}"),
                     Err(error) => println!("could not save: {error}"),

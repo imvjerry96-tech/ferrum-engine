@@ -295,7 +295,7 @@ Lệnh: `list` xem timeline, `event 2.5 Player models/robot.ron#Walk sounds/fire
 
 Muốn di chuyển một actor hay đổi camera, dùng track thay cho số thứ tự: `keys actors 1` in ra key của actor 1, `setkey actors 1 2 2.0 [0,0,-250]` đổi key 2 thành 2,0 giây tại chỗ đó, `addkey actors 1 3 3.0 [500,0,-400]` thêm key ở vị trí 3 và sắp lại theo thời gian, `delkey cameras 2 2` xoá key 2 của cắt thứ 2. `camera` là track camera, `cameras N` là cắt thứ N, `actors N` là actor thứ N.
 
-Thêm hoặc xoá cả track: `addtrack actors PoolFloor 1.0 [300,0,-200]` tạo track actor với một key, `addtrack cameras Cam 2.0 [0,0,1800]` tạo cắt camera, `deltrack actors 2` xoá actor thứ 2. Muốn đổi event thành motion khác mà không xoá: `setevent 2 Player models/robot.ron#Run`. Muốn đổi actor mà một sound đang gắn: `setsound 1 Player`. Muốn đổi actor hay camera mà một track điều khiển: `settrack actors 2 Helper2`, `settrack cameras 3 Cam2`.
+Thêm hoặc xoá cả track: `addtrack actors PoolFloor 1.0 [300,0,-200]` tạo track actor với một key, `addtrack cameras Cam 2.0 [0,0,1800]` tạo cắt camera, `deltrack actors 2` xoá actor thứ 2. Muốn đổi event thành motion khác mà không xoá: `setevent 2 Player models/robot.ron#Run`, thêm sound sau motion là `setevent 2 Player models/robot.ron#Run sounds/fire.txt`, bỏ sound thì ghi hết ba thứ. Muốn đổi actor mà một sound đang gắn: `setsound 1 Player`. Muốn đổi actor hay camera mà một track điều khiển: `settrack actors 2 Helper2`, `settrack cameras 3 Cam2`.
 
 ## Chưa có, so với Unreal
 
