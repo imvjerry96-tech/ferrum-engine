@@ -293,6 +293,8 @@ cargo run -p ferrum_launch --bin cinematic_edit -- games/rivet/content/cinematic
 
 Lệnh: `list` xem timeline, `event 2.5 Player models/robot.ron#Walk sounds/fire.txt` thêm một motion (tuỳ sound), `sound 3.2 sounds/fire.txt Player [0,0,100]` thêm sound (gần actor hoặc tại một điểm), `del e 2` / `del s 1` xoá theo số trong `list`. Mỗi lệnh ghi lại file ngay, nên không mất công sửa.
 
+Muốn di chuyển một actor hay đổi camera, dùng track thay cho số thứ tự: `keys actors 1` in ra key của actor 1, `setkey actors 1 2 2.0 [0,0,-250]` đổi key 2 thành 2,0 giây tại chỗ đó, `addkey actors 1 3 3.0 [500,0,-400]` thêm key ở vị trí 3 và sắp lại theo thời gian, `delkey cameras 2 2` xoá key 2 của cắt thứ 2. `camera` là track camera, `cameras N` là cắt thứ N, `actors N` là actor thứ N.
+
 ## Chưa có, so với Unreal
 
 - **Đồ họa:** chưa nạp hình học từng phần từ ổ đĩa, chưa có Virtual Shadow Maps, decal, tóc, da, nước động. Đèn không

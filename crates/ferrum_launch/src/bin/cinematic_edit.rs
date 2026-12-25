@@ -74,8 +74,56 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 save(&path, &root)?;
                 println!("removed {key} number {index}");
             }
+            "keys" => {
+                let list = track_keys(&mut root, &mut parts)?;
+                for (index, key) in list.iter().enumerate() {
+                    let location = key
+                        .get("location")
+                        .and_then(Value::as_array)
+                        .map(|place| format!("({}, {}, {})", place[0], place[1], place[2]))
+                        .unwrap_or_else(|| "?".to_owned());
+                    println!(
+                        "  {}  {:.2}s  {}",
+                        index + 1,
+                        key.get("at").and_then(Value::as_f64).unwrap_or(0.0),
+                        location
+                    );
+                }
+            }
+            "setkey" => {
+                let list = track_keys(&mut root, &mut parts)?;
+                let index = parts.next().ok_or("setkey needs a key number")?.parse::<usize>()?;
+                let (at, location) = place(&mut parts)?;
+                let key = list
+                    .get_mut(index - 1)
+                    .ok_or("no such key")?;
+                key["at"] = json!(at);
+                key["location"] = json!(location);
+                save(&path, &root)?;
+                println!("key {} set to {:.2}s at ({}, {}, {})", index, at, location[0], location[1], location[2]);
+            }
+            "addkey" => {
+                let list = track_keys(&mut root, &mut parts)?;
+                let index = parts.next().ok_or("addkey needs a position")?.parse::<usize>()?;
+                let (at, location) = place(&mut parts)?;
+                let key = json!({ "at": at, "location": location });
+                list.insert(index - 1, key);
+                list.sort_by(|a, b| at_of(a).total_cmp(&at_of(b)));
+                save(&path, &root)?;
+                println!("key added at {:.2}s", at);
+            }
+            "delkey" => {
+                let list = track_keys(&mut root, &mut parts)?;
+                let index = parts.next().ok_or("delkey needs a key number")?.parse::<usize>()?;
+                let Some(_) = list.get(index - 1) else {
+                    return Err("no such key".into());
+                };
+                list.remove(index - 1);
+                save(&path, &root)?;
+                println!("key {} removed", index);
+            }
             "help" | "?" => println!(
-                "commands:\n  list                     show the timeline\n  event AT ACTOR MOTION [SOUND]\n  sound AT FILE [ACTOR|[X,Y,Z]]\n  del e N | del s N         remove by number\n  quit                     stop"
+                "commands:\n  list                     show the timeline and tracks\n  keys SPEC                 show the keys of camera, cameras N or actors N\n  setkey SPEC N AT X,Y,Z    move a key\n  addkey SPEC N AT X,Y,Z    put a key in a position\n  delkey SPEC N             remove a key\n  event AT ACTOR MOTION [SOUND]\n  sound AT FILE [ACTOR|[X,Y,Z]]\n  del e N | del s N         remove by number\n  quit                     stop"
             ),
             "quit" | "exit" | "q" => break,
             other => println!("unknown command {other}; try help"),
@@ -97,15 +145,67 @@ fn array<'a>(root: &'a mut Value, key: &str) -> Result<&'a mut Vec<Value>, Box<d
 fn push(root: &mut Value, key: &str, entry: Value) -> Result<(), Box<dyn std::error::Error>> {
     let list = array(root, key)?;
     list.push(entry);
-    list.sort_by(|a, b| at(a).total_cmp(&at(b)));
+    list.sort_by(|a, b| at_of(a).total_cmp(&at_of(b)));
     Ok(())
 }
 
-fn at(entry: &Value) -> f32 {
+fn at_of(entry: &Value) -> f32 {
     entry.get("at").and_then(Value::as_f64).unwrap_or(0.0) as f32
 }
 
-fn parse_vec3(text: &str) -> Result<[f32; 3], Box<dyn std::error::Error>> {
+/// The keys of the track the rest of the line names.
+fn track_keys<'a>(
+    root: &'a mut Value,
+    parts: &mut std::str::SplitWhitespace,
+) -> Result<&'a mut Vec<Value>, String> {
+    let what = parts
+        .next()
+        .ok_or("a track is needed, like camera, actors 1 or cameras 2".to_string())?;
+    match what {
+        "camera" => root
+            .get_mut("camera")
+            .and_then(Value::as_object_mut)
+            .and_then(|object| object.get_mut("keys"))
+            .and_then(Value::as_array_mut)
+            .ok_or("the cinematic has no camera track".to_string()),
+        "cameras" | "actors" => {
+            let index = parts
+                .next()
+                .ok_or("that track needs a number".to_string())?
+                .parse::<usize>()
+                .map_err(|_| "the track number is not a number".to_string())?;
+            let list = if what == "cameras" {
+                root.get_mut("cameras").and_then(Value::as_array_mut)
+            } else {
+                root.get_mut("actors").and_then(Value::as_array_mut)
+            }
+            .ok_or("the cinematic has no such list".to_string())?;
+            let track = list
+                .get_mut(index.saturating_sub(1))
+                .ok_or("no such track".to_string())?;
+            track
+                .get_mut("keys")
+                .and_then(Value::as_array_mut)
+                .ok_or("that track has no keys".to_string())
+        }
+        other => Err(format!("unknown track {other}")),
+    }
+}
+
+/// The time and the place at the end of a line.
+fn place(
+    parts: &mut std::str::SplitWhitespace,
+) -> Result<(f64, [f32; 3]), String> {
+    let at: f64 = parts
+        .next()
+        .ok_or("a time is needed")?
+        .parse()
+        .map_err(|_| "the time is not a number")?;
+    let where_text = parts.next().ok_or("a place is needed, like [0,0,100]")?;
+    Ok((at, parse_vec3(where_text)?))
+}
+
+fn parse_vec3(text: &str) -> Result<[f32; 3], String> {
     let numbers: Vec<f32> = text
         .trim_matches(['[', ']'])
         .split(',')
