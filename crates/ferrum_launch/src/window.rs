@@ -34,6 +34,7 @@ pub fn run(game: Game, options: Options) -> Result<(), Box<dyn Error>> {
         session,
         speakers,
         gamepads: Gamepads::open(),
+        cinematic: None,
         screen: None,
         controls: Controls::default(),
         started: now,
@@ -89,6 +90,9 @@ struct App {
     options: Options,
     session: Session,
     speakers: Option<Speakers>,
+    /// The cinematic playing, if the run has one. Its camera wins over the
+    /// options camera every frame.
+    cinematic: Option<ferrum_engine::Player>,
     gamepads: Gamepads,
     screen: Option<Screen>,
     controls: Controls,
@@ -179,6 +183,31 @@ impl App {
         let dt = (now - self.last_frame).as_secs_f32();
         self.last_frame = now;
         let playing = now - self.started;
+
+        if self.cinematic.is_none() && self.options.cinematic.is_some() {
+            if let Some(path) = self.options.cinematic.clone() {
+                if let Ok(text) = std::fs::read_to_string(&path) {
+                    if let Ok(cinematic) = ferrum_engine::Cinematic::parse(&text) {
+                        self.cinematic = Some(ferrum_engine::Player::new(cinematic));
+                    }
+                }
+            }
+        }
+        let camera = match self.cinematic.as_mut() {
+            Some(player) => {
+                player.update(&mut self.session.world, dt)?;
+                player.camera()
+            }
+            None => None,
+        };
+        if let Some(camera) = camera {
+            let field = self.options.camera.map(|view| view.field_of_view).unwrap_or(90.0);
+            self.options.camera = Some(ferrum_render::View {
+                location: camera.translation,
+                rotation: camera.rotator(),
+                field_of_view: field,
+            });
+        }
 
         screen.fit();
         let size = screen.size();
