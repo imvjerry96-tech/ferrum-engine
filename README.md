@@ -200,6 +200,12 @@ cargo run --release -p ferrum_launch --bin anim_edit -- models/robot.ron --clip 
 
 `--set` thêm hoặc thay một key (track luôn giữ thứ tự thời gian), `--remove JOINT` xoá track của joint, còn `--loop`, `--mirror`, `--rename` và `--out PATH` để ghi ra chỗ khác. File được parse lại ngay sau khi ghi và phải còn đủ clip. Một lưu ý: comment nằm trong khối `clips:` sẽ mất khi ghi lại — mọi thứ khác nguyên vẹn.
 
+`.glb` từ TRELLIS / Hunyuan3D / TripoSR đi qua một lệnh rồi thành model của engine: `auto_rig` đọc file, đặt mesh lên ground ở gốc toạ độ, scale theo `--height` (cm), mỏng mesh xuống `--decimate` tam giác, dựng skeleton stand-in (`--rig human | quad`) cho mesh chưa có xương rồi gán skin theo 4 joint gần nhất, và ghi lại thành `.glb` qua `gltf_export` — skeleton và clip có sẵn trong file đi qua nguyên vẹn:
+
+```bash
+cargo run --release -p ferrum_launch --bin auto_rig -- trellis_out.glb --height 180 --decimate 40000 --rig human
+```
+
 Ghép hình học không cần viết đỉnh: mỗi part trong `models/*.ron` nhận `modifiers` áp theo thứ tự trước khi đặt part — `Subdivide(levels)`, `Taper(toward)`, `Bend(angle)`, `Twist(angle)`, `Noise(cm, seed)`, `Carve(op, shape)`; trục Z hướng lên nên taper/bend/twist đo theo chiều cao:
 
 ```ron

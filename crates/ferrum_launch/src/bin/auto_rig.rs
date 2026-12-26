@@ -100,6 +100,9 @@ fn run(args: &[String]) -> Result<Report, String> {
     };
     if let Some(skeleton) = &skeleton {
         report.joints = skeleton.joints.len();
+        if found.skeleton.is_none() {
+            skin_to(&mut parts, &skeleton);
+        }
     }
 
     let mesh = Mesh::build(stem, parts, found.materials, skeleton);
@@ -296,6 +299,46 @@ fn rig_chain(parts: &[Geometry], kind: &str) -> Result<Skeleton, String> {
     Ok(Skeleton { joints })
 }
 
+/// Weights every point to the four nearest joints of the stand-in skeleton,
+/// inverse-square so a point close to one bone mostly follows that bone.
+fn skin_to(parts: &mut [Geometry], skeleton: &Skeleton) {
+    let mut world = Vec::with_capacity(skeleton.joints.len());
+    for (i, joint) in skeleton.joints.iter().enumerate() {
+        let at = match joint.parent {
+            Some(parent) => world[parent] + joint.rest.translation,
+            None => joint.rest.translation,
+        };
+        world.push(at);
+    }
+    for part in parts.iter_mut() {
+        part.skin.resize(
+            part.points.len(),
+            ferrum_asset::Skin { joints: [0; 4], weights: [0.0; 4] },
+        );
+        for (i, point) in part.points.iter().enumerate() {
+            let mut near: Vec<(usize, f32)> = world
+                .iter()
+                .enumerate()
+                .map(|(j, w)| (j, (w - point.position).length_squared()))
+                .collect();
+            near.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
+            near.truncate(4);
+            let inv: Vec<f32> = near.iter().map(|(_, s)| 1.0 / (*s + 1e-4)).collect();
+            let total: f32 = inv.iter().sum();
+            let skin = &mut part.skin[i];
+            for k in 0..4 {
+                if k < near.len() && total > 0.0 {
+                    skin.joints[k] = near[k].0 as u16;
+                    skin.weights[k] = inv[k] / total;
+                } else {
+                    skin.joints[k] = 0;
+                    skin.weights[k] = 0.0;
+                }
+            }
+        }
+    }
+}
+
 fn rest_last(joints: &[Joint], parent: usize, place: Vec3) -> Vec3 {
     // Walk up the chain summing translations: the rest transform is local.
     let mut at = place;
@@ -414,6 +457,26 @@ mod tests {
         let span = back.mesh.bounds.max.z - back.mesh.bounds.min.z;
         assert!(span > 99.0 && span < 101.0, "height {span}");
         assert!(back.mesh.skeleton.is_some(), "no skeleton in the output");
+        assert!(
+            back.mesh.skin.iter().any(|s| s.weights.iter().sum::<f32>() > 0.9),
+            "the auto-skin did not survive the export"
+        );
+    }
+
+    #[test]
+    fn skin_to_puts_full_weight_on_the_nearest_bones() {
+        let mut parts = vec![ball(6.0)];
+        let skeleton = rig_chain(&parts, "human").unwrap();
+        skin_to(&mut parts, &skeleton);
+        assert_eq!(parts[0].skin.len(), parts[0].points.len());
+        for skin in &parts[0].skin {
+            let sum: f32 = skin.weights.iter().sum();
+            assert!(sum > 0.999 && sum < 1.001, "weights sum to {sum}");
+            assert!(skin.weights[0] > 0.0, "a point with no weight");
+            for joint in skin.joints {
+                assert!((joint as usize) < skeleton.joints.len());
+            }
+        }
     }
 
     #[test]
