@@ -137,14 +137,17 @@ pub fn run(game: Game, options: &Options) -> Result<(), Box<dyn Error>> {
         None => None,
     };
     let mut options = options.clone();
-    // Whoever plays with other computers has to keep their time.
-    let clock = party.sessions[0].is_online().then(Instant::now).filter(|_| options.players == 1);
     let frames = match (options.exit_after, options.serve) {
         (Some(seconds), _) => (seconds / STEP).round() as u32,
         (None, true) => u32::MAX,
         (None, false) => options.frames,
     };
     let live = options.live || options.movie.is_some();
+    // Whoever plays with other computers keeps real time. The anchor is taken
+    // once: measuring against a clock that started here means a slow first
+    // frame makes the rest catch up to the anchor instead of racing on.
+    let paced = party.sessions[0].is_online() && options.players == 1;
+    let anchor = Instant::now();
     let [columns, rows] = arrangement(party.sessions.len()).map(|count| count as u32);
     let size = [options.size[0] * columns, options.size[1] * rows];
     let mut movie = options.movie.as_deref().map(|path| Movie::start(path, size)).transpose()?;
@@ -155,8 +158,12 @@ pub fn run(game: Game, options: &Options) -> Result<(), Box<dyn Error>> {
     let mut times = Times::default();
     for frame in 0..frames {
         let time = f64::from(frame) * f64::from(STEP);
-        if let Some(early) = clock.and_then(|clock| Duration::from_secs_f64(time).checked_sub(clock.elapsed())) {
-            thread::sleep(early);
+        if paced {
+            let target = Duration::from_secs_f64(time);
+            let spent = anchor.elapsed();
+            if spent < target {
+                thread::sleep(target - spent);
+            }
         }
         let (mut images, mut goes_on) = (Vec::new(), true);
         for (session, script) in party.sessions.iter_mut().zip(&mut party.scripts) {
