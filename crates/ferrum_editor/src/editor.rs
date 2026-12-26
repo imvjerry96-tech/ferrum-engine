@@ -2,7 +2,7 @@
 
 use std::{error::Error, path::Path, sync::Arc, time::Instant};
 
-use egui::{Align, Context, Event, Key, Layout, Modifiers, PlatformOutput, RawInput, RichText, Ui, vec2};
+use egui::{Align, Context, Event, Key, Layout, Modifiers, PlatformOutput, RawInput, RichText, Slider, Ui, vec2};
 use ferrum_asset::Sound;
 use ferrum_audio::{SoundInstance, SoundScene};
 use ferrum_core::{Transform, Vec3};
@@ -41,6 +41,7 @@ enum Page {
     Log,
     Problems,
     Sequencer,
+    Sculpt,
 }
 
 pub struct Editor {
@@ -600,6 +601,7 @@ impl Editor {
                 (Page::Log, "Log", Some(self.console.news()).filter(|count| *count > 0 && self.page != Page::Log)),
                 (Page::Problems, "Problems", Some(problems).filter(|count| *count > 0)),
                 (Page::Sequencer, "Sequencer", None),
+                (Page::Sculpt, "Sculpt", None),
             ] {
                 if tab(ui, title, count, self.page == page) {
                     self.page = page;
@@ -621,7 +623,21 @@ impl Editor {
             Page::Log => self.console.show(ui),
             Page::Problems => show_problems(ui, &mut self.work),
             Page::Sequencer => self.sequencer.show(ui, dt),
+            Page::Sculpt => self.sculpt_ui(ui),
         }
+    }
+
+    /// Controls for the sculpt brush: turn it on, set its size and strength.
+    fn sculpt_ui(&mut self, ui: &mut Ui) {
+        ui.horizontal(|ui| {
+            ui.toggle_value(&mut self.viewport.sculpt_on, "Sculpt");
+            ui.add(Slider::new(&mut self.viewport.sculpt_radius, 50.0..=1000.0).suffix(" cm"));
+            ui.add(Slider::new(&mut self.viewport.sculpt_amount, -200.0..=200.0).suffix(" cm"));
+            if ui.button("Reset paint").clicked() {
+                self.viewport.clear_paint();
+            }
+        });
+        ui.label("Turn Sculpt on, then drag in the viewport to raise or lower the ground under the pointer.");
     }
 
     fn save_text(&mut self) {

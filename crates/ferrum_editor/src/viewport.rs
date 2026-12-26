@@ -7,7 +7,7 @@ use egui::{
     pos2, vec2,
 };
 use ferrum_core::{Quat, Transform, Vec2, Vec3};
-use ferrum_engine::{ActorEntry, Value};
+use ferrum_engine::{ActorEntry, Value, components::Terrain};
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -52,6 +52,14 @@ pub struct Viewport {
     pub shows_icons: bool,
     /// Where it is in the window, in points.
     pub rect: Rect,
+    /// Raises or lowers the ground under the pointer while the left button drags.
+    pub sculpt_on: bool,
+    /// Radius of the brush, in centimetres.
+    pub sculpt_radius: f32,
+    /// How much height each stroke adds, in centimetres; negative digs.
+    pub sculpt_amount: f32,
+    /// Every stroke so far, so each rebuild keeps the ones before it.
+    paints: Vec<(Vec2, f32, f32)>,
     drag: Option<Drag>,
     hovered: Option<Handle>,
     /// Icons in the image, for the next click.
@@ -98,6 +106,10 @@ impl Viewport {
             snaps: [(true, 10.0), (true, 10.0), (false, 0.25)].map(|(is_on, step)| Snap { is_on, step }),
             shows_icons: true,
             rect: Rect::from_min_size(Pos2::ZERO, vec2(800.0, 450.0)),
+            sculpt_on: false,
+            sculpt_radius: 300.0,
+            sculpt_amount: 40.0,
+            paints: Vec::new(),
             drag: None,
             hovered: None,
             icons: Vec::new(),
@@ -147,6 +159,7 @@ impl Viewport {
         self.host(ui, &response, work);
         self.pull(ui, &response, work);
         self.paint(ui, work, &response);
+        self.sculpt(ui, work, &response);
         if response.is_pointer_button_down_on() {
             response.request_focus();
         }
@@ -459,6 +472,40 @@ impl Viewport {
                 }
             }
         }
+    }
+
+    /// Raises or lowers the ground under the pointer while the left button drags.
+    fn sculpt(&mut self, ui: &Ui, work: &mut Work, response: &Response) {
+        if !self.sculpt_on {
+            return;
+        }
+        let down =
+            response.is_pointer_button_down_on() && ui.input(|input| input.pointer.button_down(PointerButton::Primary));
+        if !down {
+            return;
+        }
+        let Some(at) = response.hover_pos() else { return };
+        if !self.rect.contains(at) || ui.input(|input| input.pointer.delta().length() < 0.5) {
+            return;
+        }
+        let ray = self.image().ray(self.inside(at));
+        let Some((_, touch)) = work.touch(&ray, &[]) else { return };
+        let point = ray.at(touch.distance);
+        let world = &work.stage.world;
+        let mut name = None;
+        for (id, _, terrain) in world.components_of_type::<Terrain>() {
+            let local = world.component_transform(id).inverse_transform_point(point);
+            self.paints.push((ferrum_core::vec2(local.x, local.y), self.sculpt_radius, self.sculpt_amount));
+            name = Some(terrain.terrain.as_str().to_owned());
+        }
+        if let Some(name) = name {
+            let _ = work.assets().terrain_painted(&name, &self.paints);
+        }
+    }
+
+    /// Forgets every sculpted stroke, back to the ground as the file describes it.
+    pub fn clear_paint(&mut self) {
+        self.paints.clear();
     }
 
     /// Pictures for what cannot be seen, such as lamps and sounds.
