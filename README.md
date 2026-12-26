@@ -242,6 +242,18 @@ layers: [(name: "Wave", weight: 0.5, joints: ["left_arm"],
 
 Chi dài hơn ba joint thì dùng `Skeleton`'s FABRIK: `fabrik(skeleton, pose, chain, target, iterations)` giải không gian world cho chain bất kỳ độ dài — pass lùi trải chain từ target, pass trước trải từ root, giữ nguyên độ dài xương — rồi ghi về local translation; `pin_chain` giải trên bản copy rồi cho chain đi một phần đường tới nghiệm theo weight. Chain không phải parent chain thì từ chối, không chạm pose.
 
+## Pose desk
+
+`pose_desk` ghép pose rồi bake thành `.glb` tĩnh: `pose_desk MODEL --clip Walk
+--time 0.2 --layer Wave=0.5 --lock left_foot --squash 0.5 --plant-z 9 --out
+posed.glb`. Lock tìm plant run của joint trên chính clip đó (ngưỡng tiếp sàn
+đổi bằng `--plant-z`, mặc định 1 cm), pin chain parent-to-joint về anchor và
+báo cáo khoảng trượt trước/sau trong JSON; pose sau đó đi qua squash rồi thành
+một clip một frame — mỗi joint một key — nên file .glb mang pose như animation
+của riêng nó, viewer glTF nào cũng thấy figure đứng trong đó. Verify thật trên
+robot: left_foot trượt 20.3 cm trước pin, 0.00002 cm sau pin, 16 joint đổi
+tư thế, 58,518 tam giác, file 6.7 MB đúng magic `glTF`.
+
 Squash & stretch là lớp cartoon trên pose đã fold layer: `Model::posed_squashed(base, time, layers, squash)` giãn joint chuyển động nhanh dọc trục xương của nó (tối đa +30% ở `squash = 1`), dẹt joint đang rơi mà chạm sàn, hai trục còn lại co `1/sqrt(s)` nên volume từng joint không đổi — test đo product ba scale axis trước sau, lệch < 1e-4. Trục xương lấy từ chỗ joint con nằm trong rest pose, không cần cấu hình.
 
 | Tùy chọn | Để làm gì |
