@@ -297,7 +297,7 @@ Muốn di chuyển một actor hay đổi camera, dùng track thay cho số th�
 
 Thêm hoặc xoá cả track: `addtrack actors PoolFloor 1.0 [300,0,-200]` tạo track actor với một key, `addtrack cameras Cam 2.0 [0,0,1800]` tạo cắt camera, `deltrack actors 2` xoá actor thứ 2. Muốn đổi event thành motion khác mà không xoá: `setevent 2 Player models/robot.ron#Run`, thêm sound sau motion là `setevent 2 Player models/robot.ron#Run sounds/fire.txt`, bỏ sound thì ghi hết ba thứ. Muốn đổi actor mà một sound đang gắn: `setsound 1 Player`. Muốn đổi actor hay camera mà một track điều khiển: `settrack actors 2 Helper2`, `settrack cameras 3 Cam2`.
 
-## Chưa có, so với Unreal
+## So với Unreal
 
 - **Đồ họa:** hình học đến từng phần: mesh thiếu được xếp hàng và pump vài cái mỗi khung hình
   (placeholder Cube đến khi về). Nước động đã có: sheet sóng dựng lại mười lần mỗi giây trên hồ.
