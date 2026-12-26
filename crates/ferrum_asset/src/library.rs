@@ -16,7 +16,7 @@ use std::{
     time::SystemTime,
 };
 
-use ferrum_core::Vec3;
+use ferrum_core::{Vec2, Vec3};
 use ron::extensions::Extensions;
 use serde::{Serialize, de::DeserializeOwned};
 
@@ -204,6 +204,13 @@ impl<T: ?Sized> Cache<T> {
             let is_used = entry.value.as_ref().is_ok_and(|value| Arc::strong_count(value) > 1 || parts(value));
             is_used || !entry.is_idle.swap(true, Ordering::Relaxed)
         });
+    }
+
+    /// Puts a freshly made value in place of whatever was cached under this name,
+    /// so the next ask gets the new one. Parts already held keep the old one.
+    fn replace(&self, name: &str, value: Result<Arc<T>, String>) {
+        let entry = Entry { value, files: Vec::new(), is_idle: AtomicBool::new(false) };
+        self.0.lock().unwrap().insert(name.to_owned(), Arc::new(OnceLock::from(entry)));
     }
 }
 
@@ -527,6 +534,28 @@ impl Assets {
                 },
             )
         })
+    }
+
+    /// A landscape with paint applied to the ground, replacing what was cached
+    /// under this name so the next ask gets the painted one.
+    pub fn terrain_painted(&self, name: &str, paints: &[(Vec2, f32, f32)]) -> Result<Arc<Terrain>, String> {
+        let text: TerrainText = from_ron(&self.read_text(name)?)?;
+        let built = text
+            .build_painted(
+                name,
+                &terrain::Loaders {
+                    read: &|file| self.read_text(file),
+                    heights: &|file| texture::decode_heights(&self.read(file)?).map_err(|e| format!("{file}: {e}")),
+                    material: &|file| self.material(file),
+                    mesh: &|file| self.mesh(file),
+                    warm: &|names| self.warm(names),
+                },
+                paints,
+            )
+            .map_err(|e| if e.starts_with(name) { e } else { format!("{name}: {e}") })?;
+        let arc = Arc::new(built);
+        self.terrains.replace(name, Ok(arc.clone()));
+        Ok(arc)
     }
 
     /// A wave (.txt with formulas, .wav, .ogg, .flac or .mp3), a file that says
