@@ -755,3 +755,21 @@ fn how_long_it_takes_with_many() {
         println!("    {traffic:.1} kB per second and guest");
     }
 }
+
+#[test]
+fn a_shot_is_aimed_where_the_target_was_when_it_was_fired() {
+    let mut party = Party::with_guests(LEVEL, FAR, &["An"]);
+    party.run(1.0);
+    let host_lift = party.world.find_actor("Lift").unwrap();
+    let when = party.world.time() - 0.2;
+    let back = party.world.position_at(host_lift, when).expect("the host keeps history");
+    let truth = lift_at(when);
+    assert!(back.distance(truth) < 1.0, "{back} vs {truth}");
+
+    let guest = party.guest(0);
+    let guest_lift = guest.find_actor("Lift").unwrap();
+    let guest_now = guest.time();
+    let ago = guest.position_at(guest_lift, guest_now - 0.2).expect("the guest keeps history");
+    let then = lift_at(guest_now - 0.2 + 0.05);
+    assert!(ago.distance(then) < 40.0, "{ago} vs {then}");
+}

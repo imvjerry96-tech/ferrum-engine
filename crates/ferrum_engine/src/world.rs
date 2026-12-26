@@ -54,6 +54,9 @@ pub struct World {
     pub(crate) level_name: String,
     pub(crate) classes: ClassRegistry,
     pub(crate) actors: Arena<ActorRecord>,
+    /// Where each actor has been, for a few seconds, so a shot can be aimed
+    /// at where the target was when the trigger was pulled.
+    history: HashMap<ActorId, Vec<(f64, Vec3)>>,
     pub(crate) components: Arena<ComponentRecord>,
     news: News,
     /// Actors that do something on their own, those that are about to leave, and
@@ -115,6 +118,7 @@ impl World {
             solids: Arc::new(Solids::new(assets)),
             stream: Stream::default(),
             company: Company::default(),
+            history: HashMap::new(),
             placed: Vec::new(),
             insets: Vec::new(),
             level_files: BTreeSet::new(),
@@ -206,6 +210,38 @@ impl World {
         self.update_sounds(dt);
         // Everybody has had the chance to see which buttons were pressed.
         self.ui.forget_calls();
+        self.record_history();
+    }
+
+    /// Keeps a few seconds of where every actor was.
+    fn record_history(&mut self) {
+        let ids: Vec<ActorId> = self.actors.iter().map(|(id, _)| id).collect();
+        let now = self.time;
+        for id in ids {
+            let place = self.actor_transform(id).translation;
+            let row = self.history.entry(id).or_default();
+            row.push((now, place));
+            if row.len() > 400 {
+                row.drain(0..80);
+            }
+        }
+    }
+
+    /// Where an actor was at `when`, between the frames that were kept.
+    pub fn position_at(&self, id: ActorId, when: f64) -> Option<Vec3> {
+        let row = self.history.get(&id)?;
+        let (first, last) = row.first().zip(row.last())?;
+        if when <= first.0 {
+            return Some(first.1);
+        }
+        if when >= last.0 {
+            return Some(last.1);
+        }
+        let i = row.partition_point(|(t, _)| *t < when);
+        let (t0, p0) = row[i - 1];
+        let (t1, p1) = row[i];
+        let k = ((when - t0) / (t1 - t0)) as f32;
+        Some(p0 + (p1 - p0) * k)
     }
 
     /// For a level that is only looked at: fire burns and water flows, but
