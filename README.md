@@ -188,6 +188,16 @@ cargo run --release -p ferrum_launch --bin check_anim -- models/robot.ron --json
 
 `--strict` thoát mã 1 khi có problem (joint lạ, thời gian không đi lên, duration âm); warning (key đơn lẻ, key hay event nằm ngoài khoảng clip) chỉ báo cáo.
 
+Sửa clip của một model mà không đụng hình học — `anim_edit` chỉ viết lại khối `clips: { … }`, parts, joints và materials giữ nguyên từng byte:
+
+```bash
+cargo run --release -p ferrum_launch --bin anim_edit -- models/robot.ron --clip Walk \
+  --set hips turn 0.45 0 0 20 --event 0.3 footstep --duration 1.0
+cargo run --release -p ferrum_launch --bin anim_edit -- models/robot.ron --clip Walk --show
+```
+
+`--set` thêm hoặc thay một key (track luôn giữ thứ tự thời gian), `--remove JOINT` xoá track của joint, còn `--loop`, `--mirror`, `--rename` và `--out PATH` để ghi ra chỗ khác. File được parse lại ngay sau khi ghi và phải còn đủ clip. Một lưu ý: comment nằm trong khối `clips:` sẽ mất khi ghi lại — mọi thứ khác nguyên vẹn.
+
 | Tùy chọn | Để làm gì |
 |---|---|
 | `--input` | Bấm phím, bấm nút, gõ chữ, chụp ảnh giữa chừng |
