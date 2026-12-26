@@ -219,6 +219,36 @@ impl TerrainText {
         })
     }
 
+    /// Builds a landscape with paint applied to the ground before the tiles are cut.
+    /// Each paint is a centre, a radius and a height, all in centimetres from the
+    /// middle of the ground; the height is added with a soft falloff to the edges.
+    pub fn build_painted(
+        &self,
+        name: &str,
+        load: &Loaders,
+        paints: &[(Vec2, f32, f32)],
+    ) -> Result<Terrain, String> {
+        let mut ground = self.ground(load)?;
+        for (centre, radius, amount) in paints {
+            ground.paint(*centre, *radius, *amount);
+        }
+        let ground = Arc::new(ground);
+        let material = Arc::new(self.material(name, &ground, load)?);
+        let plants = self
+            .plants
+            .iter()
+            .enumerate()
+            .map(|(i, plant)| plant.build(i as u32, &ground, load).map_err(|e| format!("plant {}: {e}", i + 1)))
+            .collect::<Result<_, _>>()?;
+        Ok(Terrain {
+            id: AssetId::new(),
+            name: name.to_owned(),
+            tiles: tiles(name, &ground, &material),
+            plants,
+            ground,
+        })
+    }
+
     fn ground(&self, load: &Loaders) -> Result<Ground, String> {
         let steps = [self.size.0, self.size.1].map(|size| (size / self.spacing).round());
         if !steps.iter().all(|n| (1.0..=16_384.0).contains(n)) {
@@ -435,6 +465,32 @@ impl Ground {
     /// Heights of all points in metres, row by row along x.
     pub fn heights(&self) -> &[f32] {
         &self.maps[0].1
+    }
+
+    /// Adds height around a place, in centimetres from the middle of the ground,
+    /// with a soft falloff so the edge of the brush blends into the ground.
+    pub fn paint(&mut self, centre: Vec2, radius: f32, amount: f32) {
+        let half = self.size() * 0.5;
+        let spacing = self.spacing;
+        let last = [self.count[0] - 1, self.count[1] - 1];
+        let c = (centre / 100.0 + half) / spacing;
+        let r = radius / 100.0 / spacing;
+        let amount = amount / 100.0;
+        let x0 = ((c.x - r).floor().max(0.0)) as usize;
+        let x1 = ((c.x + r).ceil().min(last[0] as f32)) as usize;
+        let y0 = ((c.y - r).floor().max(0.0)) as usize;
+        let y1 = ((c.y + r).ceil().min(last[1] as f32)) as usize;
+        let heights = &mut self.maps[0].1;
+        for j in y0..=y1 {
+            for i in x0..=x1 {
+                let dx = i as f32 - c.x;
+                let dy = j as f32 - c.y;
+                let d = (dx * dx + dy * dy).sqrt();
+                if d <= r {
+                    heights[j * self.count[0] + i] += amount * (1.0 - d / r);
+                }
+            }
+        }
     }
 
     /// Metres along x and y.
