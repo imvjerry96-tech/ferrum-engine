@@ -5,6 +5,7 @@
 
 mod actor;
 pub mod actors;
+pub mod blueprint;
 pub mod cinematic;
 mod component;
 pub mod components;
