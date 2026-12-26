@@ -302,8 +302,9 @@ Thêm hoặc xoá cả track: `addtrack actors PoolFloor 1.0 [300,0,-200]` tạo
 - **Đồ họa:** chưa nạp hình học từng phần từ ổ đĩa, chưa có Virtual Shadow Maps, decal, tóc, da, nước động. Đèn không
   đổ bóng nếu card không có ray tracing.
 - **Vật lý:** đã có ragdoll (bấm Ragdoll để ngã, đứng dậy lại). Chưa có vải, phá hủy, xe, vật nổi trên nước.
-- **Mạng:** chưa mã hóa, chưa bù trễ khi ngắm bắn. Mới thử trên một máy, kể cả với mạng xấu giả lập, chưa thử giữa hai máy
-  thật.
+- **Mạng:** đã mã hóa, và có bù trễ: mỗi actor giữ vài giây vị trí (`position_at`) nên
+  cú bắn soi lại đúng chỗ mục tiêu đứng lúc bóp cò. Mới thử giữa các world giả lập cùng
+  một máy, kể cả với mạng xấu; chưa thử giữa hai máy thật.
 - **Công cụ:** đã có cửa sổ chỉnh sửa mức (`rivet --edit`: menu, outliner, viewport 3D, panel Details, content browser),
   tab **Sequencer** kéo-thả cho cinematic (scrub, play, kéo key/event/sound theo thời gian, lưu lại file), tab
   **Sculpt** nặn địa hình bằng chuột (kéo trong viewport để nâng hoặc hạ đất, chỉnh bán kính và lực) và tab
