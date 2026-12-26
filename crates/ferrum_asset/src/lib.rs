@@ -5,6 +5,7 @@
 
 pub mod animation;
 mod blocks;
+mod boolean;
 mod clusters;
 pub mod derived;
 pub mod effect;
@@ -37,6 +38,7 @@ pub mod widget;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 pub use animation::{Clip, JointTrack, Track};
+pub use boolean::{CarveOp, carve, gate};
 pub use effect::{Effect, Emitter};
 pub use field::{Field, Placed};
 pub use formula::Formulas;

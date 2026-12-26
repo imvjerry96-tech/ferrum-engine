@@ -23,6 +23,7 @@ use std::{collections::BTreeMap, f32::consts::TAU, sync::Arc};
 use ferrum_core::{Quat, Rotator, Transform, Vec2, Vec3, vec2, vec3};
 use rayon::prelude::*;
 use serde::Deserialize;
+use crate::boolean::{CarveOp, carve, gate};
 
 use crate::{
     Clip, Geometry, Material, Mesh, Point, Skeleton, Skin,
@@ -253,6 +254,13 @@ pub enum Modifier {
         #[serde(default)]
         seed: u32,
     },
+    /// Cuts the part with another shape: taken from it, added to it, or crossed
+    /// with it. What the cut leaves behind is repaired before the next modifier
+    /// runs, so a sliver never reaches Subdivide or a skin.
+    Carve {
+        op: CarveOp,
+        shape: Shape,
+    },
 }
 
 fn one_level() -> u32 {
@@ -286,7 +294,7 @@ fn hash3(x: i32, y: i32, z: i32, seed: u32) -> f32 {
 
 impl Modifier {
     /// The geometry after this modifier, in the part's own space.
-    pub fn applied(&self, given: &Geometry) -> Geometry {
+    pub fn applied(&self, given: &Geometry) -> Result<Geometry, String> {
         let (lo, hi) = height_of(given);
         let tall = (hi - lo).max(1e-6);
         let mut out = given.clone();
@@ -340,8 +348,12 @@ impl Modifier {
                     point.position += point.normal * (cm * h);
                 }
             }
+            Modifier::Carve { op, shape } => {
+                let other = shape.geometry()?;
+                out = gate(&carve(&out, &other, *op));
+            }
         }
-        out
+        Ok(out)
     }
 }
 
@@ -475,7 +487,7 @@ impl ModelText {
                     piece = piece.painted(tint);
                 }
                 for modifier in &part.modifiers {
-                    piece = modifier.applied(&piece);
+                    piece = modifier.applied(&piece)?;
                 }
                 let turn = Rotator::new(part.turn.0, part.turn.1, part.turn.2);
                 let placed = Transform::new(part.at.into(), turn, part.scale.into());
@@ -1197,7 +1209,7 @@ mod tests {
     #[test]
     fn taper_narrows_the_top() {
         let g = shape("Cylinder(radius: 5, height: 10)");
-        let t = Modifier::Taper { toward: 0.0 }.applied(&g);
+        let t = Modifier::Taper { toward: 0.0 }.applied(&g).unwrap();
         let (_, hi) = height_of(&t);
         let top = t
             .points
@@ -1211,7 +1223,7 @@ mod tests {
     #[test]
     fn twist_turns_the_top_ring() {
         let g = shape("Cylinder(radius: 5, height: 10, sides: 3)");
-        let tw = Modifier::Twist { angle: 45.0 }.applied(&g);
+        let tw = Modifier::Twist { angle: 45.0 }.applied(&g).unwrap();
         let ring = |g: &Geometry| {
             let (_, hi) = height_of(g);
             g.points
@@ -1226,7 +1238,7 @@ mod tests {
     #[test]
     fn bend_wraps_the_top_over() {
         let g = shape("Box(size: (5, 5, 10), bevel: 0)");
-        let b = Modifier::Bend { angle: 90.0 }.applied(&g);
+        let b = Modifier::Bend { angle: 90.0 }.applied(&g).unwrap();
         let (_, hi) = height_of(&b);
         let top_y = b
             .points
@@ -1240,9 +1252,9 @@ mod tests {
     #[test]
     fn noise_is_hashed_and_stable() {
         let g = shape("Cylinder(radius: 5, height: 10)");
-        let a = Modifier::Noise { cm: 2.0, seed: 3 }.applied(&g);
-        let b = Modifier::Noise { cm: 2.0, seed: 3 }.applied(&g);
-        let c = Modifier::Noise { cm: 2.0, seed: 4 }.applied(&g);
+        let a = Modifier::Noise { cm: 2.0, seed: 3 }.applied(&g).unwrap();
+        let b = Modifier::Noise { cm: 2.0, seed: 3 }.applied(&g).unwrap();
+        let c = Modifier::Noise { cm: 2.0, seed: 4 }.applied(&g).unwrap();
         assert_eq!(a.points.len(), g.points.len());
         for (p, q) in a.points.iter().zip(&b.points) {
             assert_eq!(p.position, q.position);
@@ -1253,7 +1265,7 @@ mod tests {
     #[test]
     fn subdivide_quadruples_every_level() {
         let g = shape("Cylinder(radius: 5, height: 10)");
-        let s = Modifier::Subdivide { levels: 2 }.applied(&g);
+        let s = Modifier::Subdivide { levels: 2 }.applied(&g).unwrap();
         assert_eq!(s.indices.len(), g.indices.len() * 16);
         assert!(s.points.len() > g.points.len());
     }

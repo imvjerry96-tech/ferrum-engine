@@ -200,14 +200,25 @@ cargo run --release -p ferrum_launch --bin anim_edit -- models/robot.ron --clip 
 
 `--set` thêm hoặc thay một key (track luôn giữ thứ tự thời gian), `--remove JOINT` xoá track của joint, còn `--loop`, `--mirror`, `--rename` và `--out PATH` để ghi ra chỗ khác. File được parse lại ngay sau khi ghi và phải còn đủ clip. Một lưu ý: comment nằm trong khối `clips:` sẽ mất khi ghi lại — mọi thứ khác nguyên vẹn.
 
-Ghép hình học không cần viết đỉnh: mỗi part trong `models/*.ron` nhận `modifiers` áp theo thứ tự trước khi đặt part — `Subdivide(levels)`, `Taper(toward)`, `Bend(angle)`, `Twist(angle)`, `Noise(cm, seed)`; trục Z hướng lên nên taper/bend/twist đo theo chiều cao:
+Ghép hình học không cần viết đỉnh: mỗi part trong `models/*.ron` nhận `modifiers` áp theo thứ tự trước khi đặt part — `Subdivide(levels)`, `Taper(toward)`, `Bend(angle)`, `Twist(angle)`, `Noise(cm, seed)`, `Carve(op, shape)`; trục Z hướng lên nên taper/bend/twist đo theo chiều cao:
 
 ```ron
 (shape: Cylinder(radius: 8, height: 40), material: "paint",
  modifiers: [Taper(toward: 0.4), Twist(angle: 30), Noise(cm: 1.5, seed: 7)])
 ```
 
-Đối xứng hai bên đã có sẵn: `mirror: true` nhân bản part qua trục y và đổi tên joint left↔right. Boolean union/subtract còn hở — slice kế tiếp.
+Đối xứng hai bên đã có sẵn: `mirror: true` nhân bản part qua trục y và đổi tên joint left↔right.
+
+Boolean CSG chạy ngay trong modifier stack: `Carve(op: Subtract | Union | Intersect, shape: ...)` với shape bất kỳ trong `shapes.rs` làm cutter (cutter lồi hoặc lưới lồi đều được). Mỗi tam giác của part bị cắt thành các cell lồi nguyên khối nằm trọn trong hoặc trọn ngoài cutter rồi mới vá lại, nên volume exact và tường/cap khớp nhau cạnh-với-cạnh:
+
+```ron
+(shape: Box(size: (6, 6, 6)), modifiers: [
+  Carve(op: Subtract, shape: Ball(size: (4, 4, 4))),
+  Taper(toward: 0.4),
+])
+```
+
+Ngay sau mỗi lần cut, `gate()` chạy trước khi modifier nào khác chạm vào mesh: hàn các điểm trùng (0.001 cm), bỏ tam giác sliver ≤ 1e-6 cm², tam giác trùng và điểm chết — để `Subdivide` hay auto-skin sau này không nuốt phải mesh hỏng. Skin của part đi theo: weight nội suy tại điểm cut mới, và tường cap của cutter mượn skin của điểm gần nhất.
 
 | Tùy chọn | Để làm gì |
 |---|---|
