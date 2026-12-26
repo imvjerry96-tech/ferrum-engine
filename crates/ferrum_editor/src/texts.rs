@@ -127,6 +127,8 @@ const PAIRS: &[(&str, &str)] = &[
     ("Problems", "Lỗi"),
     ("Sequencer", "Bộ dựng phim"),
     ("Sculpt", "Nặn đất"),
+    ("Blueprint", "Sơ đồ logic"),
+    ("Delete node", "Xoá node"),
     ("Preview", "Xem trước"),
     ("Reset paint", "Xoá nét đã nặn"),
     ("Turn Sculpt on, then drag in the viewport to raise or lower the ground under the pointer.", "Bật Nặn đất rồi kéo trong khung nhìn để nâng hoặc hạ mặt đất dưới con trỏ."),

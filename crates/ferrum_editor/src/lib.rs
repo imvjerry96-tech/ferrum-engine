@@ -18,6 +18,7 @@ mod pick;
 mod preferences;
 mod reader;
 mod rules;
+mod blueprint_page;
 mod sequencer;
 mod stage;
 #[cfg(test)]

@@ -42,6 +42,7 @@ enum Page {
     Problems,
     Sequencer,
     Sculpt,
+    Blueprint,
 }
 
 pub struct Editor {
@@ -55,6 +56,7 @@ pub struct Editor {
     console: Console,
     reader: Option<Reader>,
     sequencer: crate::sequencer::Sequencer,
+    blueprint: crate::blueprint_page::BlueprintPage,
     pub pictures: Thumbnails,
     pub painter: Painter,
     /// What the view of the level is drawn into.
@@ -112,6 +114,7 @@ impl Editor {
             console: Console::default(),
             reader: None,
             sequencer: crate::sequencer::Sequencer::new(),
+    blueprint: crate::blueprint_page::BlueprintPage::new(),
             pictures: Thumbnails::new(renderer.gpu(), game, assets),
             painter: Painter::new(renderer.gpu(), format),
             picture: None,
@@ -602,6 +605,7 @@ impl Editor {
                 (Page::Problems, "Problems", Some(problems).filter(|count| *count > 0)),
                 (Page::Sequencer, "Sequencer", None),
                 (Page::Sculpt, "Sculpt", None),
+                (Page::Blueprint, "Blueprint", None),
             ] {
                 if tab(ui, title, count, self.page == page) {
                     self.page = page;
@@ -624,6 +628,7 @@ impl Editor {
             Page::Problems => show_problems(ui, &mut self.work),
             Page::Sequencer => self.sequencer.show(ui, dt),
             Page::Sculpt => self.sculpt_ui(ui),
+            Page::Blueprint => self.blueprint.show(ui, dt),
         }
     }
 
