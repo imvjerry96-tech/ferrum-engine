@@ -256,6 +256,11 @@ triangles ≤ budget.
 
 ## Pose library
 
+Trang Keys của editor nối trọn vòng: nút **Save pose** ghi pose tại playhead vào
+`content/poses/`, nút **Load pose** đưa pose về thành keys trên working clip tại
+playhead — cùng một thư mục library mà `pose_desk --save/--load` dùng, nên pose
+compose bằng CLI nạp vào GUI chỉnh và ngược lại.
+
 `pose_desk --save NAME` ghi pose đang compose vào `games/rivet/content/poses/NAME.ron`
 (một transform mỗi joint, RON); `--load NAME` đặt pose đó làm base rồi locks/squash đè lên. File pose là asset thường: `Kind::Pose` nhận diện bằng key `joints` không kèm
 `parts`, `check.rs` check từng file, editor hiện icon motion và không kéo-thả thành

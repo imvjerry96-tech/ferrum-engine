@@ -3,11 +3,13 @@
 //! lives in this panel alone until you export it, so nothing on disk moves
 //! until the export button says so.
 
-use std::{path::{Path, PathBuf}, sync::Arc};
+use std::{fs, path::{Path, PathBuf}, sync::Arc};
 
 use egui::{Slider, Ui};
-use ferrum_asset::{Clip, JointTrack, Model, gltf_export, library::Assets, skeleton::Skeleton};
-use ferrum_core::{Rotator, Vec3};
+use ferrum_asset::{Clip, JointTrack, Model, gltf_export, library::Assets, pose, skeleton::Skeleton};
+use ferrum_core::{Quat, Rotator, Vec3};
+
+use crate::texts::tr;
 
 /// Six sliders: translation x, y, z and rotation in degrees x, y, z.
 type Sliders = [f32; 6];
@@ -24,12 +26,13 @@ pub struct Keyframes {
     sliders: Sliders,
     out: String,
     note: String,
+    pose_name: String,
 }
 
 impl Keyframes {
     /// A desk pointed at the bundled robot, nothing loaded yet.
     pub fn new() -> Self {
-        Self { path: "games/rivet/content/models/robot.ron".into(), out: "posed.glb".into(), ..Default::default() }
+        Self { path: "games/rivet/content/models/robot.ron".into(), out: "posed.glb".into(), pose_name: "hero_idle".into(), ..Default::default() }
     }
 
     /// Load the model and keep a working copy of the chosen clip.
@@ -181,6 +184,50 @@ impl Keyframes {
         Some((joint.to_string(), index))
     }
 
+    /// The pose at the playhead, written into the library on disk.
+    pub fn save_pose(&mut self, assets: &Assets, name: &str) -> Result<String, String> {
+        let folder = assets.folder().ok_or("the pose library needs a folder on disk")?;
+        let skeleton = self.skeleton().ok_or("load a model first")?;
+        let clip = self.working.as_ref().ok_or("load a clip first")?;
+        let pose = clip.sample(skeleton, self.time, true);
+        let text = pose::write(&pose, skeleton)?;
+        let dir = folder.join("poses");
+        fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        let path = dir.join(format!("{name}.ron"));
+        fs::write(&path, &text).map_err(|e| format!("{}: {e}", path.display()))?;
+        self.note = format!("pose {name} saved to {}", path.display());
+        Ok(path.display().to_string())
+    }
+
+    /// Put a saved pose into the working clip as keys at the playhead.
+    pub fn load_pose(&mut self, assets: &Assets, name: &str) -> Result<usize, String> {
+        let folder = assets.folder().ok_or("the pose library needs a folder on disk")?;
+        let path = folder.join("poses").join(format!("{name}.ron"));
+        let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let stored = pose::read(&text)?;
+        let skeleton = self.skeleton().ok_or("load a model first")?;
+        // Resolve the joints first so the skeleton borrow ends before the clip
+        // is written into.
+        let targets: Vec<(usize, Vec<f32>, Vec<f32>, Vec<f32>)> = stored
+            .joints
+            .iter()
+            .filter_map(|(joint, (a, b, c))| skeleton.find(joint).map(|index| (index, a.clone(), b.clone(), c.clone())))
+            .collect();
+        let t = self.time;
+        let mut moved = 0;
+        if let Some(clip) = self.working.as_mut() {
+            for (index, tr_v, ro_v, sc_v) in &targets {
+                let Some(track) = clip.tracks.get_mut(*index) else { continue };
+                set_key(&mut track.translation.times, &mut track.translation.values, t, Vec3::from([tr_v[0], tr_v[1], tr_v[2]]));
+                set_key(&mut track.rotation.times, &mut track.rotation.values, t, Quat::from_xyzw(ro_v[0], ro_v[1], ro_v[2], ro_v[3]));
+                set_key(&mut track.scale.times, &mut track.scale.values, t, Vec3::from([sc_v[0], sc_v[1], sc_v[2]]));
+                moved += 1;
+            }
+        }
+        self.note = format!("pose {name}: {moved} joints keyed at {t:.2}s");
+        Ok(moved)
+    }
+
     /// Write the working clip out as a .glb next to the model.
     pub fn export(&mut self) -> Result<usize, String> {
         let model = self.model.as_ref().ok_or("load a model first")?;
@@ -228,7 +275,7 @@ fn guess_root(file: &Path) -> PathBuf {
 
 /// The panel body: load, pose, key, delete, export.
 impl Keyframes {
-    pub fn show(&mut self, ui: &mut Ui) {
+    pub fn show(&mut self, ui: &mut Ui, assets: &Assets) {
         ui.horizontal(|ui| {
             ui.label(tr_path());
             ui.text_edit_singleline(&mut self.path);
@@ -254,6 +301,22 @@ impl Keyframes {
         });
         let duration = self.working.as_ref().map(|c| c.duration).unwrap_or(1.0);
         ui.add(Slider::new(&mut self.time, 0.0..=duration).text("time"));
+        ui.horizontal(|ui| {
+            ui.label(tr("pose"));
+            ui.text_edit_singleline(&mut self.pose_name);
+            if ui.button(tr("Save pose")).clicked() {
+                let name = self.pose_name.clone();
+                if let Err(error) = self.save_pose(assets, &name) {
+                    self.note = error;
+                }
+            }
+            if ui.button(tr("Load pose")).clicked() {
+                let name = self.pose_name.clone();
+                if let Err(error) = self.load_pose(assets, &name) {
+                    self.note = error;
+                }
+            }
+        });
         let names = ["x", "y", "z", "rx", "ry", "rz"];
         let mut sliders = self.sliders;
         for (i, name) in names.iter().enumerate() {
@@ -348,7 +411,7 @@ mod tests {
     fn exporting_carries_the_edited_clip() {
         let mut desk = desk();
         desk.set_clip("Walk");
-        desk.set_joint("left_foot");
+        desk.set_joint("hips");
         desk.set_time(0.5);
         desk.set_sliders([4.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
         desk.key_at(0.5);
@@ -361,4 +424,41 @@ mod tests {
         assert_eq!(&file[0..4], b"glTF", "the file must be a .glb");
         std::fs::remove_dir_all(&dir).ok();
     }
+
+    #[test]
+    fn the_keys_page_saves_and_loads_a_pose_through_the_library() {
+        let mut desk = Keyframes::new();
+        desk.path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../games/rivet/content/models/robot.ron")
+            .display()
+            .to_string();
+        desk.load();
+        desk.set_clip("Walk");
+        desk.set_joint("hips");
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../games/rivet/content");
+        let assets = Assets::from_folder(&root);
+        desk.set_joint("left_foot");
+        desk.set_time(0.2);
+        desk.set_sliders([1.0, 2.0, 3.0, 0.0, 0.0, 0.0]);
+        desk.key_at(0.2);
+        desk.grab();
+        let before = *desk.sliders();
+        desk.set_time(0.5);
+        desk.set_sliders([4.0, 5.0, 6.0, 0.0, 0.0, 0.0]);
+        desk.key_at(0.5);
+        desk.grab();
+        assert_ne!(*desk.sliders(), before, "two keys pose differently");
+        desk.set_time(0.2);
+        let saved = desk.save_pose(&assets, "_kf_roundtrip").expect("the pose saves");
+        desk.set_time(0.5);
+        desk.set_sliders([7.0, 8.0, 9.0, 0.0, 0.0, 0.0]);
+        desk.key_at(0.5);
+        let moved = desk.load_pose(&assets, "_kf_roundtrip").expect("the pose loads");
+        assert!(moved > 0, "joints came back: {moved}");
+        desk.set_time(0.2);
+        desk.grab();
+        assert_eq!(*desk.sliders(), before, "the library carries the pose back");
+        let _ = std::fs::remove_file(&saved);
+    }
+
 }

@@ -635,7 +635,7 @@ impl Editor {
             Page::Log => self.console.show(ui),
             Page::Problems => show_problems(ui, &mut self.work),
             Page::Sequencer => self.sequencer.show(ui, dt),
-            Page::Keys => self.keyframes.show(ui),
+            Page::Keys => self.keyframes.show(ui, &self.work.assets()),
             Page::Sculpt => self.sculpt_ui(ui),
             Page::MeshSculpt => self.mesh_sculpt.show(ui, &mut self.viewport, &self.work.assets()),
             Page::Blueprint => self.blueprint.show(ui, dt),
