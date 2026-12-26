@@ -9,7 +9,8 @@ use crate::{
     culling::{Candidates, Culling, Pyramid, Raster, Resolve, SURFACE_FORMATS, VIEWS},
     fields::Instances,
     fog::{self, Fog},
-    frame::{self, Camera, FrameUniform, Instance, LampUniform, NEAR, Rows, SHADOW_SIZE},
+    frame::{self, Camera, CascadeUniform, FrameUniform, Instance, LampUniform, NEAR, Rows, SHADOW_SIZE},
+    scene::View,
     interface::Interface,
     outline::{Outline, chosen},
     particles::Particles,
@@ -77,6 +78,9 @@ pub struct Renderer {
     previous_rows: HashMap<u64, Rows>,
     previous_camera: Option<Camera>,
     previous_time: f32,
+    /// What each shadow map last saw; equal means nothing moved.
+    shadow_hashes: [u64; 4],
+    shadow_passes: u64,
     /// Frames since the last cut.
     age: u32,
     index: u32,
@@ -114,6 +118,33 @@ struct Screen {
     module: ShaderModule,
     layout: BindGroupLayout,
     pipelines: HashMap<TextureFormat, RenderPipeline>,
+}
+
+/// What a shadow map has to remember: everything that moves the light-space
+/// view volume, rounded so a still camera stops asking for new ones.
+fn shadow_hash(view: &View, sun: Vec3, cascade: &CascadeUniform) -> u64 {
+    let mut hash = 0xcbf2_9ce4_8422_2325u64;
+    let mut feed = |value: f32, scale: f32| {
+        for byte in (((value * scale).round() as i64) as u64).to_le_bytes() {
+            hash = (hash ^ u64::from(byte)).wrapping_mul(0x1_0000_0001_b3);
+        }
+    };
+    feed(view.location.x, 200.0);
+    feed(view.location.y, 200.0);
+    feed(view.location.z, 200.0);
+    feed(view.rotation.pitch, 1_000.0);
+    feed(view.rotation.yaw, 1_000.0);
+    feed(view.rotation.roll, 1_000.0);
+    feed(view.field_of_view, 100.0);
+    feed(sun.x, 10_000.0);
+    feed(sun.y, 10_000.0);
+    feed(sun.z, 10_000.0);
+    feed(cascade.texel, 10_000.0);
+    feed(cascade.far, 10.0);
+    for value in cascade.view_proj.to_cols_array() {
+        feed(value, 100.0);
+    }
+    hash
 }
 
 /// Lookup tables and other things that do not depend on the image size.
@@ -218,6 +249,8 @@ impl Renderer {
             previous_rows: HashMap::new(),
             previous_camera: None,
             previous_time: 0.0,
+            shadow_hashes: [u64::MAX; 4],
+            shadow_passes: 0,
             age: 0,
             index: 0,
             latest: Latest::default(),
@@ -268,6 +301,11 @@ impl Renderer {
     }
 
     /// How many pixels are drawn for an image of this size.
+    /// How many shadow maps the renderer has drawn so far.
+    pub fn shadow_passes(&self) -> u64 {
+        self.shadow_passes
+    }
+
     pub fn drawn_size(&self, shown: [u32; 2]) -> [u32; 2] {
         let share = if self.resolution > 0.0 { self.resolution } else { USUAL_HEIGHT / shown[1] as f32 };
         shown.map(|s| ((s as f32 * share.clamp(0.5, 1.0)).round() as u32).max(1))
@@ -371,7 +409,16 @@ impl Renderer {
         let views = if scene.sun.is_some() { VIEWS } else { 1 };
         let has_history = self.age > 0;
         self.culling.find(&mut recorder, queue, &candidates, &targets.pyramid, views, has_history);
+        // A shadow map only changes when the light-space view volume does; a
+        // still camera keeps what it already rendered, the first step of paging.
+        let sun_dir = scene.sun.map_or(Vec3::NEG_Z, |sun| sun.direction.normalize());
         for (layer, cascade) in tables.shadow_layers.iter().zip(0..) {
+            let hash = shadow_hash(&scene.view, sun_dir, &uniform.cascades[cascade as usize]);
+            if has_history && self.shadow_hashes[cascade as usize] == hash {
+                continue;
+            }
+            self.shadow_hashes[cascade as usize] = hash;
+            self.shadow_passes += 1;
             self.raster.draw_shadows(&mut recorder, &self.culling, cascade, layer);
         }
         self.raster.draw(&mut recorder, &self.culling, &targets.triangles.view, &depth.view, 0);

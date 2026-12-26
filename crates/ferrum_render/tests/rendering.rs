@@ -66,6 +66,20 @@ fn scene() -> RenderScene {
     }
 }
 
+#[test]
+fn a_still_camera_renders_its_shadows_once() {
+    let Some(mut renderer) = renderer() else { return };
+    let mut scene = scene();
+    image(&mut renderer, &scene, 2);
+    let after_two = renderer.shadow_passes();
+    assert!(after_two > 0, "the first frames draw their shadows");
+    image(&mut renderer, &scene, 2);
+    assert_eq!(renderer.shadow_passes(), after_two, "a still camera does not redraw its shadow maps");
+    scene.view.location += vec3(120.0, 0.0, 0.0);
+    image(&mut renderer, &scene, 1);
+    assert_eq!(renderer.shadow_passes(), after_two + 4, "a moved camera redraws all four cascades");
+}
+
 fn image(renderer: &mut Renderer, scene: &RenderScene, frames: u32) -> Capture {
     for _ in 0..frames {
         renderer.render(scene, size());
