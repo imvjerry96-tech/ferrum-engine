@@ -453,6 +453,20 @@ impl PhysicsScene {
         self.touching = pairs.into_iter().collect();
     }
 
+    /// Pushes a dynamic body the way a wave or an explosion would.
+    pub fn apply_impulse(&mut self, id: BodyId, impulse: Vec3) {
+        if let Some(body) = self.world.bodies.get_mut(id.0) {
+            body.apply_impulse(impulse, true);
+        }
+    }
+
+    /// Slows a dynamic body the way water drags.
+    pub fn set_linear_damping(&mut self, id: BodyId, damping: f32) {
+        if let Some(body) = self.world.bodies.get_mut(id.0) {
+            body.set_linear_damping(damping);
+        }
+    }
+
     pub fn pose(&self, id: BodyId) -> Option<(Vec3, Quat)> {
         self.world.bodies.get(id.0).map(|b| (b.translation(), *b.rotation()))
     }

@@ -11,6 +11,7 @@ use ferrum_physics::{BodyDesc, BodyId, BodyKind, PhysicsScene};
 use ferrum_ui::{Part, Ui};
 
 use crate::{
+    components::WaterZone,
     Actor, ActorId, ClassRegistry, Component, ComponentId, Ctx, GameMode, Music, PlayerController, PlayerInput, Solids,
     TickGroup,
     actor::{ActorRecord, Share},
@@ -385,6 +386,37 @@ impl World {
                     BodyKind::Trigger => self.physics.follow(body, translation, rotation),
                     _ => self.physics.move_kinematic(body, translation, rotation),
                 }
+            }
+        }
+        let zones: Vec<(Vec3, Vec3, f32, f32, f32)> = self
+            .components_of_type::<WaterZone>()
+            .map(|(_, owner, zone)| {
+                let here = self.actor_transform(owner).translation;
+                (here, zone.half, zone.level, zone.lift, zone.drag)
+            })
+            .collect();
+        for &(component, body, kind) in &bodies {
+            if !matches!(kind, BodyKind::Dynamic { .. }) || !self.physics.is_awake(body) {
+                continue;
+            }
+            let place = match self.physics.pose(body) {
+                Some((place, _)) => place,
+                None => continue,
+            };
+            for (here, half, level, lift, drag) in &zones {
+                if (place.x - here.x).abs() > half.x || (place.y - here.y).abs() > half.y {
+                    continue;
+                }
+                // Water keeps what is in it awake, or a crate sleeps at the top
+                // of its bounce and hangs in the air.
+                self.physics.set_body_sleeping(body, false);
+                let depth = *level - place.z;
+                if depth <= 0.0 {
+                    continue;
+                }
+                let vel = self.physics.velocity(body);
+                let damp = (1.0 - (*drag * dt).min(1.0)).max(0.0);
+                self.physics.set_velocity(body, vel * damp + Vec3::Z * (*lift * depth.min(1.5) * dt));
             }
         }
         let overlaps = self.physics.step(dt);

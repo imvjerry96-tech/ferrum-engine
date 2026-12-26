@@ -11,10 +11,12 @@ mod particles;
 mod skeletal_mesh;
 mod speaker;
 mod terrain;
+mod water;
 
 pub use camera::{Camera, SpringArm};
 pub use character_movement::{CharacterMovement, MovementMode};
 pub use collision::{BoxTrigger, Capsule};
+pub use water::WaterZone;
 pub use constraint::PhysicsConstraintComponent;
 pub(crate) use constraint::{Grip, Tie};
 pub use label::Label;
