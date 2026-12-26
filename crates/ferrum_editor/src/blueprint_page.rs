@@ -135,7 +135,7 @@ impl BlueprintPage {
             ui.label(self.file.display().to_string());
         });
 
-        let (canvas, _canvas) = ui.allocate_at_least(Vec2::new(720.0, 400.0), Sense::drag());
+        let (canvas, _canvas) = ui.allocate_at_least(Vec2::new(720.0, 150.0), Sense::drag());
         let at = ui.input(|input| input.pointer.interact_pos()).unwrap_or(canvas.center());
         let down = ui.input(|input| input.pointer.button_down(egui::PointerButton::Primary));
         let pressed = down && !self.prev_down;
