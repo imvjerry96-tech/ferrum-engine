@@ -87,6 +87,80 @@ pub fn anchor_at(runs: &[(usize, usize, Vec3)], i: usize, total: usize) -> Optio
     None
 }
 
+
+/// World-space FABRIK over a parent chain of any length: the end joint walks
+/// to the target (or as close as the chain allows) by alternating a backward
+/// pass that lays the chain out from the target and a forward pass that lays
+/// it out from the root, keeping every bone length. The solved positions go
+/// back into the chain as local translations; rotations stay as they were.
+/// Returns false when the chain is not a parent chain or nothing moved.
+pub fn fabrik(skeleton: &Skeleton, pose: &mut Pose, chain: &[usize], target: Vec3, iterations: usize) -> bool {
+    if chain.len() < 2 {
+        return false;
+    }
+    for pair in chain.windows(2) {
+        if skeleton.joints[pair[1]].parent != Some(pair[0]) {
+            return false;
+        }
+    }
+    let global = skeleton.global(pose);
+    let at = |joint: usize| global[joint].w_axis.truncate();
+    let lengths: Vec<f32> = chain.windows(2).map(|w| at(w[0]).distance(at(w[1]))).collect();
+    let total: f32 = lengths.iter().sum();
+    let root = at(chain[0]);
+    let anchored = root.distance(target) <= total + 1e-4;
+    let mut points: Vec<Vec3> = chain.iter().map(|&j| at(j)).collect();
+    let mut end = *points.last().unwrap();
+    for _ in 0..iterations.max(1) {
+        // Backward: lay the chain out from the target.
+        end = if anchored {
+            target
+        } else {
+            let dir = (target - root).normalize_or(Vec3::Z);
+            root + dir * total
+        };
+        points[chain.len() - 1] = end;
+        for i in (0..chain.len() - 1).rev() {
+            let dir = (points[i] - points[i + 1]).normalize_or(Vec3::Y);
+            points[i] = points[i + 1] + dir * lengths[i];
+        }
+        // Forward: lay it out from the root again.
+        points[0] = root;
+        for i in 0..chain.len() - 1 {
+            let dir = (points[i + 1] - points[i]).normalize_or(Vec3::Y);
+            points[i + 1] = points[i] + dir * lengths[i];
+        }
+    }
+    // Write the solution back: a joint's local translation is the step from
+    // its parent's world position, turned into the parent's frame.
+    for (k, &joint) in chain.iter().enumerate() {
+        let parent = skeleton.joints[joint].parent;
+        let from = if k == 0 {
+            parent.map_or(Vec3::ZERO, |p| at(p))
+        } else {
+            points[k - 1]
+        };
+        let frame = skeleton.global_rotation(pose, parent.unwrap_or(joint));
+        pose.0[joint].translation = frame.inverse() * (points[k] - from);
+    }
+    end.distance(target) < 0.5 || (!anchored && end.distance(target) < at(chain[chain.len() - 1]).distance(target))
+}
+
+/// Pin a chain of any length to an anchor: FABRIK solves it on a copy of the
+/// pose, then the chain moves the given fraction of the way to the solution.
+pub fn pin_chain(skeleton: &Skeleton, pose: &mut Pose, chain: &[usize], anchor: Vec3, weight: f32) -> bool {
+    let w = weight.clamp(0.0, 1.0);
+    if w <= 0.0 {
+        return true;
+    }
+    let mut solved = pose.clone();
+    let reached = fabrik(skeleton, &mut solved, chain, anchor, 24);
+    for &joint in chain {
+        pose.0[joint] = mix(&pose.0[joint], &solved.0[joint], w);
+    }
+    reached
+}
+
 #[cfg(test)]
 mod tests {
     use ferrum_core::{Transform, Vec3};
@@ -164,5 +238,65 @@ mod tests {
         let whole = vec![(0, 9, floor)];
         let (_, end) = anchor_at(&whole, 9, 10).expect("a run to the clip end holds");
         assert!((end - 1.0).abs() < 1e-6, "no lift-off, no ramp out, got {end}");
+    }
+
+    /// A four-joint arm: shoulder, upper, forearm, hand.
+    fn arm() -> Skeleton {
+        Skeleton::new(vec![
+            ("shoulder".into(), None, Transform::at(Vec3::new(0.0, 0.0, 80.0))),
+            ("upper".into(), Some(0), Transform::at(Vec3::new(0.0, 0.0, -30.0))),
+            ("fore".into(), Some(1), Transform::at(Vec3::new(0.0, 0.0, -30.0))),
+            ("hand".into(), Some(2), Transform::at(Vec3::new(0.0, 0.0, -20.0))),
+        ])
+    }
+
+    #[test]
+    fn fabrik_walks_a_four_joint_chain_to_a_reachable_target() {
+        let sk = arm();
+        let mut pose = sk.rest_pose();
+        let chain = [0, 1, 2, 3];
+        let target = Vec3::new(40.0, 0.0, 40.0);
+        let ok = fabrik(&sk, &mut pose, &chain, target, 24);
+        let end = sk.global(&pose)[3].w_axis.truncate();
+        assert!(ok);
+        assert!((end - target).length() < 0.5, "{end:?} vs {target:?}");
+    }
+
+    #[test]
+    fn fabrik_gets_as_close_as_the_chain_allows() {
+        let sk = arm();
+        let pose = sk.rest_pose();
+        let mut pose = pose.clone();
+        let rest = sk.global(&pose)[3].w_axis.truncate();
+        let far = Vec3::new(200.0, 0.0, 80.0);
+        let mut pulled = pose.clone();
+        fabrik(&sk, &mut pulled, &[0, 1, 2, 3], far, 24);
+        let now = sk.global(&pulled)[3].w_axis.truncate();
+        assert!(now.distance(far) < rest.distance(far), "{now:?} stayed at {rest:?}");
+    }
+
+    #[test]
+    fn fabrik_refuses_a_chain_that_is_not_a_parent_chain() {
+        let sk = arm();
+        let pose = sk.rest_pose();
+        let mut broken = pose.clone();
+        let before = broken.clone();
+        assert!(!fabrik(&sk, &mut broken, &[0, 1, 3], Vec3::new(40.0, 0.0, 40.0), 8));
+        assert_eq!(broken, before, "a refused solve must not move anything");
+    }
+
+    #[test]
+    fn pin_chain_moves_the_chain_part_of_the_way() {
+        let sk = arm();
+        let plain = sk.rest_pose();
+        let mut held = plain.clone();
+        let target = Vec3::new(40.0, 0.0, 40.0);
+        pin_chain(&sk, &mut held, &[0, 1, 2, 3], target, 0.5);
+        let end = sk.global(&held)[3].w_axis.truncate();
+        let rest = sk.global(&plain)[3].w_axis.truncate();
+        let full = { let mut s = plain.clone(); pin_chain(&sk, &mut s, &[0, 1, 2, 3], target, 1.0); s };
+        let full_end = sk.global(&full)[3].w_axis.truncate();
+        let halfway = (rest + full_end) * 0.5;
+        assert!((end - halfway).length() < 1.0, "{end:?} vs {halfway:?}");
     }
 }

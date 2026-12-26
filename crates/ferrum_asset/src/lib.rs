@@ -49,7 +49,7 @@ pub use library::{Assets, Font, Source, from_ron, share_out, to_ron};
 pub use material::{Blend, Layers, Mapping, Material};
 pub use mesh::{Batch, Bounds, BuildOptions, Cluster, Geometry, Mesh, Point, Section, Skin, Vertex};
 pub use model::Model;
-pub use lock::{Pin, anchor_at, plant_runs};
+pub use lock::{Pin, anchor_at, fabrik, pin_chain, plant_runs};
 pub use motion::{Animator, Motion};
 pub use reverb::Room;
 pub use shapes::{SHAPES, shape};
