@@ -130,6 +130,8 @@ struct Material {
     relief: f32,
     // The picture of how much places stand out.
     heights: u32,
+    // How much light wraps around the terminator. Skin has some.
+    wrap: f32,
 }
 
 const PLAIN = 1u;

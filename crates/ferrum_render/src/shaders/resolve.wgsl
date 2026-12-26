@@ -138,7 +138,13 @@ fn fragment(@builtin(position) at: vec4f) -> GBuffer {
 
     out.color = vec4f(s.color, s.metallic);
     out.normal = vec4f(encode_normal(s.normal), roughness, s.occlusion);
-    out.motion = vec4f(ndc_to_uv(now.xy / now.z) - ndc_to_uv(then.xy / then.z), then.z, s.thin);
+    // The last channel carries two numbers: how much light shines through, and
+    // (in whole steps of one sixteenth) how much wraps around the terminator.
+    out.motion = vec4f(
+        ndc_to_uv(now.xy / now.z) - ndc_to_uv(then.xy / then.z),
+        then.z,
+        min(s.thin, 0.999) + floor(min(s.wrap, 0.999) * 16.0),
+    );
     // Rays meet other triangles than the camera, and must not start below them.
     let gap = 0.1 + (cluster.error + instance.ray_error) * instance.scale * 1.5;
     out.emissive = vec4f(s.emissive, gap);

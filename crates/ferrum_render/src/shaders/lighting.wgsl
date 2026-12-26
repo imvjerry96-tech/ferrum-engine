@@ -89,7 +89,10 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     s.occlusion = packed.w;
     let glowing = textureLoad(glow, pixel, 0);
     s.emissive = glowing.rgb;
-    s.thin = textureLoad(motion_buffer, pixel, 0).w;
+    let carried = textureLoad(motion_buffer, pixel, 0).w;
+    let steps = floor(carried);
+    s.thin = carried - steps;
+    s.wrap = steps / 16.0;
     let to_camera = frame.camera - position;
     let view = normalize(to_camera);
 

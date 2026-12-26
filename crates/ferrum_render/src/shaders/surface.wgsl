@@ -140,6 +140,7 @@ fn single_surface(place: Place, instance: Instance, material: Material) -> Surfa
     s.metallic = material.metallic;
     s.roughness = material.roughness;
     s.thin = material.thin;
+    s.wrap = material.wrap;
     s.occlusion = 1.0;
     if (material.flags & PLAIN) != 0u {
         s.metallic = instance.metallic;
@@ -308,6 +309,7 @@ fn layered_surface(place_: Place, instance: Instance, material: Material) -> Sur
         s.emissive += part.emissive * share;
         s.occlusion += part.occlusion * share;
         s.thin += part.thin * share;
+        s.wrap += part.wrap * share;
     }
     sum = max(sum, 1e-4);
     s.position = place.position;
@@ -318,6 +320,7 @@ fn layered_surface(place_: Place, instance: Instance, material: Material) -> Sur
     s.emissive /= sum;
     s.occlusion *= shape.z / sum;
     s.thin /= sum;
+    s.wrap /= sum;
     s.opacity = 1.0;
     return s;
 }

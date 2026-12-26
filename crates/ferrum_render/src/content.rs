@@ -55,7 +55,8 @@ struct MaterialUniform {
     layers: [u32; MAX_LAYERS],
     relief: f32,
     heights: u32,
-    unused: [f32; 2],
+    wrap: f32,
+    unused: [f32; 1],
 }
 
 const PLAIN: u32 = 1;
@@ -349,6 +350,7 @@ impl Content {
             normal_strength: material.normal_strength,
             refraction: material.refraction,
             thin: material.thin,
+            wrap: material.wrap,
             uv_scale: material.uv_scale(),
             flags,
             shader: material.shader.as_ref().map_or(0, |code| self.shader(material, code)),
@@ -364,7 +366,7 @@ impl Content {
             layers,
             relief: pictures.relief * material.depth,
             heights: pictures.height.as_ref().map_or(NO_PICTURE, |t| self.texture(gpu, t)),
-            unused: [0.0; 2],
+            unused: [0.0; 1],
         };
         if self.material_table.len() <= index as usize {
             self.material_table.resize(index as usize + 1, MaterialUniform::zeroed());

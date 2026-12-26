@@ -63,6 +63,9 @@ pub struct Material {
     /// How bright a side that faces away from the light is, compared to the one
     /// that faces it. Leaves have about 0.5.
     pub thin: f32,
+    /// How much light wraps around the edge of the terminator. Skin has about
+    /// 0.7; everything else keeps a flat cut at 0.
+    pub wrap: f32,
     /// How far, in cm, wind moves a point one metre above the ground.
     pub sway: f32,
     /// How much patches a few metres wide differ in colour, from 0 to 1. Hides
@@ -102,6 +105,7 @@ impl Default for Material {
             roughness: 0.6,
             emissive: Vec3::ZERO,
             thin: 0.0,
+            wrap: 0.0,
             sway: 0.0,
             variation: 0.0,
             normal_strength: 1.0,
@@ -177,6 +181,7 @@ pub struct MaterialText {
     pub emissive: ColorText,
     pub emissive_strength: f32,
     pub thin: f32,
+    pub wrap: f32,
     pub sway: f32,
     pub variation: f32,
     pub normal_strength: f32,
@@ -210,6 +215,7 @@ impl Default for MaterialText {
             emissive: ColorText::Linear(0.0, 0.0, 0.0),
             emissive_strength: 1.0,
             thin: 0.0,
+            wrap: 0.0,
             sway: 0.0,
             variation: 0.0,
             normal_strength: 1.0,
@@ -282,6 +288,7 @@ impl MaterialText {
             roughness: self.roughness.unwrap_or(if mapped { 1.0 } else { 0.6 }),
             emissive: glow * self.emissive_strength,
             thin: self.thin,
+            wrap: self.wrap,
             sway: self.sway,
             variation: self.variation,
             normal_strength: self.normal_strength,
@@ -297,5 +304,18 @@ impl MaterialText {
             layers: None,
             surface: self.surface.clone(),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_material_can_ask_for_skin_wrap() {
+        let plain: MaterialText = ron::from_str("(base_color: (0.5, 0.5, 0.5))").unwrap();
+        let wrapped: MaterialText = ron::from_str("(base_color: (0.5, 0.5, 0.5), wrap: 0.7)").unwrap();
+        assert_eq!(plain.wrap, 0.0);
+        assert_eq!(wrapped.wrap, 0.7);
     }
 }

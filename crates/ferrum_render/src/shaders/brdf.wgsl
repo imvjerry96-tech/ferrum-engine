@@ -12,6 +12,8 @@ struct Surface {
     occlusion: f32,
     // Brightness of a side that faces away from the light, compared to the other.
     thin: f32,
+    // How much light wraps around the edge of the terminator. Skin has some.
+    wrap: f32,
 }
 
 fn reflectance(s: Surface) -> vec3f {
@@ -37,7 +39,10 @@ fn masking(n_v: f32, n_l: f32, a2: f32) -> f32 {
 // Light reflected towards `view` from a light of unit strength. A light with a
 // visible size blurs its own highlight, which `light_angle` accounts for.
 fn reflect_light(s: Surface, view: vec3f, light: vec3f, light_angle: f32) -> vec3f {
-    let n_l = dot(s.normal, light);
+    let raw = dot(s.normal, light);
+    // Skin lets light wrap around the edge of the terminator instead of cutting
+    // it flat, so a cheek facing away still carries a little of the sun.
+    let n_l = select(raw, (raw + s.wrap) / (1.0 + s.wrap), s.wrap > 0.0);
     if n_l <= 0.0 {
         // Leaves glow when the light is behind them.
         return albedo(s) * s.thin * -n_l / PI;
