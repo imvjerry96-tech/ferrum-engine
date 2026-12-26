@@ -417,6 +417,10 @@ cargo test --workspace
 Hơn 460 bài kiểm tra, trong đó một robot chơi Rivet từ đầu đến cuối chỉ bằng phím và chuột, rồi chơi lại qua một mạng
 chậm và hay mất gói ([playthrough.rs](games/rivet/src/playthrough.rs)). Phần vẽ được kiểm tra trên card đồ họa thật.
 
+Mỗi push lên GitHub chạy [ci.yml](.github/workflows/ci.yml): build toàn
+workspace rồi test serial bộ crate không cần GPU — 218 bài trên runner, còn
+phần vẽ tự chứng minh bằng cách compile; runner không có GPU nên không giả render.
+
 ## Cinematic
 
 Một cảnh là một file JSON: thời lượng, track camera (mỗi key là một lúc), track nhân vật, event và sound. Event làm vừa một motion và có thể kèm một sound; `repeat` thì chạy lại từ đầu; `--cinematic-start` mở cảnh giữa chừng.

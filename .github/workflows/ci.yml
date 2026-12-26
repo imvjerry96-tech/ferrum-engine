@@ -1,0 +1,19 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      # Everything compiles, everywhere: the render crates included.
+      - run: cargo build --workspace --all-targets -q
+      # The logic crates and the headless pages, one test at a time. The
+      # runner has no GPU, so the render crates prove themselves by compiling
+      # and the rivet pack test proves the content loads.
+      - run: cargo test -p ferrum_core -p ferrum_asset -p ferrum_script -p ferrum_object -p ferrum_launch -p ferrum_editor --lib -- --test-threads=1
+      - run: cargo test -p rivet --test pack -- --test-threads=1
