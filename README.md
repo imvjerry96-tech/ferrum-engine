@@ -188,6 +188,8 @@ cargo run --release -p ferrum_launch --bin check_anim -- models/robot.ron --json
 
 `--strict` thoát mã 1 khi có problem (joint lạ, thời gian không đi lên, duration âm); warning (key đơn lẻ, key hay event nằm ngoài khoảng clip) chỉ báo cáo.
 
+Trên tầng cấu trúc, nó còn sample clip đã dựng ở 30 picture/giây và nhìn vào chuyển động thật: bàn chân xuyên xuống sàn (z dưới −0.5 cm), bàn chân trượt trên sàn lúc đang plant (run ≥ 3 frame, lệch > 2 cm — chân swing đang trên không được miễn), và cú xoay giật vượt 4 lần nhịp tự động của clip (pop). Penetration với trượt chân tính là problem, pop là warning, cả ba kèm số frame. Robot rivet và 26 model trong content đều qua sạch: 0 problem.
+
 Sửa clip của một model mà không đụng hình học — `anim_edit` chỉ viết lại khối `clips: { … }`, parts, joints và materials giữ nguyên từng byte:
 
 ```bash

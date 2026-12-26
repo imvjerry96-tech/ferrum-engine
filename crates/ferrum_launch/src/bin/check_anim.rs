@@ -3,14 +3,17 @@
 //! `check_anim` reads a model file and checks every clip in it the way the
 //! engine will build them — every joint named really exists, every track's
 //! times go up, every key and event lands inside the clip — and reports the
-//! joints no clip ever moves. It needs no graphics card, so it runs anywhere.
+//! joints no clip ever moves. On top of that it samples the built clip at
+//! thirty pictures a second and looks at what the motion actually does: a
+//! foot under the floor, a foot skating across it, and angular pops. It needs
+//! no graphics card, so it runs anywhere.
 //!
 //! Usage: check_anim FILE [--json] [--content DIR] [--strict]
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use ferrum_asset::animation::ClipText;
+use ferrum_asset::animation::{Clip, ClipText};
 use ferrum_asset::from_ron;
 use ferrum_asset::model::ModelText;
 use ferrum_asset::skeleton::Skeleton;
@@ -227,6 +230,15 @@ fn check_clip(name: &str, clip: &ClipText, skeleton: &Skeleton) -> ClipReport {
         }
     }
 
+    // The motion layer: what the feet and the joints actually do, sampled at
+    // the engine's own picture rate. A clip that will not build has its
+    // structural problems above; there is nothing to sample then.
+    if clip.duration > 0.0 {
+        if let Ok(built) = clip.build(name, skeleton) {
+            motion(&built, clip.looping, skeleton, &mut problems, &mut warnings);
+        }
+    }
+
     ClipReport {
         name: name.to_owned(),
         duration: clip.duration,
@@ -236,6 +248,123 @@ fn check_clip(name: &str, clip: &ClipText, skeleton: &Skeleton) -> ClipReport {
         events: clip.events.len(),
         problems,
         warnings,
+    }
+}
+
+/// What the feet and the joints actually do over the clip: a foot under the
+/// floor, a foot sliding while it is marked in contact, and angular jumps far
+/// past the clip's own pace. Frame numbers are at 30 pictures a second.
+fn motion(clip: &Clip, looping: bool, skeleton: &Skeleton, problems: &mut Vec<String>, warnings: &mut Vec<String>) {
+    let step = 1.0 / 30.0;
+    let frames = ((clip.duration / step).ceil() as usize).max(1);
+    let frame = |t: f32| (t * 30.0).round() as i64;
+    let feet: Vec<(String, usize)> = skeleton
+        .joints
+        .iter()
+        .enumerate()
+        .filter(|(_, j)| j.name.to_ascii_lowercase().ends_with("_foot") || j.name.eq_ignore_ascii_case("foot"))
+        .map(|(i, j)| (j.name.clone(), i))
+        .collect();
+    let at = |skeleton: &Skeleton, clip: &Clip, index: usize, t: f32| {
+        let pose = clip.sample(skeleton, t.min(clip.duration), looping);
+        skeleton.global(&pose)[index]
+    };
+
+    // A foot joint below z = 0 is a foot in the floor.
+    for (name, index) in &feet {
+        let mut run: Option<(i64, i64, f32)> = None;
+        for s in 0..=frames {
+            let t = (s as f32) * step;
+            let z = at(skeleton, clip, *index, t).w_axis.z;
+            if z < -0.5 {
+                match run.as_mut() {
+                    Some((_, last, worst)) => {
+                        *last = frame(t);
+                        *worst = worst.min(z);
+                    }
+                    None => run = Some((frame(t), frame(t), z)),
+                }
+            } else if let Some((start, last, worst)) = run.take() {
+                problems.push(format!(
+                    "{name} is below the floor at frames {start}..{last} (down to {worst:.1} cm)"
+                ));
+            }
+        }
+        if let Some((start, last, worst)) = run {
+            problems.push(format!(
+                "{name} is below the floor at frames {start}..{last} (down to {worst:.1} cm)"
+            ));
+        }
+    }
+
+    // A foot that is on the floor but travels across it was skating, not
+    // planting. A foot in the air is a swing foot and exempt: only a run of
+    // at least three pictures on the floor counts as a plant.
+    for (name, index) in &feet {
+        let mut start: Option<(i64, f32, f32)> = None;
+        let mut last = 0i64;
+        let mut worst = 0.0f32;
+        let mut worst_frame = 0i64;
+        for s in 0..=frames {
+            let t = (s as f32) * step;
+            let m = at(skeleton, clip, *index, t);
+            let (x, y, z) = (m.w_axis.x, m.w_axis.y, m.w_axis.z);
+            if z < 1.0 {
+                let (x0, y0) = match start {
+                    Some((_, x0, y0)) => (x0, y0),
+                    None => {
+                        start = Some((frame(t), x, y));
+                        worst = 0.0;
+                        (x, y)
+                    }
+                };
+                let d = ((x - x0).powi(2) + (y - y0).powi(2)).sqrt();
+                if d > worst {
+                    worst = d;
+                    worst_frame = frame(t);
+                }
+                last = frame(t);
+            } else if let Some((f0, _, _)) = start.take() {
+                if last - f0 >= 2 && worst > 2.0 {
+                    problems.push(format!(
+                        "{name} slides {worst:.1} cm across the floor at frames {f0}..{last} (worst at frame {worst_frame})"
+                    ));
+                }
+            }
+        }
+        if let Some((f0, _, _)) = start {
+            if last - f0 >= 2 && worst > 2.0 {
+                problems.push(format!(
+                    "{name} slides {worst:.1} cm across the floor at frames {f0}..{last} (worst at frame {worst_frame})"
+                ));
+            }
+        }
+    }
+
+    // An angular jump far past the clip's own pace is a pop.
+    let mut speeds: Vec<(String, f32, f32)> = Vec::new(); // joint, time, deg/s
+    for track in &clip.tracks {
+        let times = &track.rotation.times;
+        let values = &track.rotation.values;
+        for k in 0..times.len().saturating_sub(1) {
+            let dt = times[k + 1] - times[k];
+            if dt <= 0.0 {
+                continue;
+            }
+            let deg = values[k].angle_between(values[k + 1]).to_degrees();
+            speeds.push((track.joint.clone(), times[k], deg / dt));
+        }
+    }
+    for (at_i, (joint, t, speed)) in speeds.iter().enumerate() {
+        let others: Vec<f32> = speeds.iter().enumerate().filter(|(i, _)| *i != at_i).map(|(_, s)| s.2).collect();
+        let mean_other = if others.is_empty() { 0.0 } else { others.iter().sum::<f32>() / others.len() as f32 };
+        let limit = 720.0f32.max(4.0 * mean_other);
+        if *speed > limit {
+            warnings.push(format!(
+                "a pop on {joint} at frame {}: {speed:.0} deg/s against a pace of {mean_other:.0}",
+                frame(*t)
+            ));
+        }
     }
 }
 
@@ -354,6 +483,43 @@ mod tests {
             "{:?}",
             report.warnings
         );
+    }
+
+    #[test]
+    fn a_foot_below_the_floor_is_a_problem() {
+        let skeleton = skeleton_with(&["root", "left_foot"]);
+        let report = check_clip(
+            "Dip",
+            &clip("(duration: 1.0, shift: {\"left_foot\": [(0, (0, 0, 0)), (0.5, (0, 0, -5)), (1.0, (0, 0, 0))]})"),
+            &skeleton,
+        );
+        assert!(
+            report.problems.iter().any(|p| p.contains("below the floor")),
+            "{:?}",
+            report.problems
+        );
+    }
+
+    #[test]
+    fn a_foot_that_moves_in_contact_is_a_problem() {
+        let skeleton = skeleton_with(&["root", "left_foot"]);
+        let report = check_clip(
+            "Slide",
+            &clip("(duration: 1.0, shift: {\"left_foot\": [(0, (0, 0, 0)), (0.25, (6, 0, 0)), (0.5, (0, 0, 0))]}, events: [(0.0, \"step\"), (0.5, \"step\")])"),
+            &skeleton,
+        );
+        assert!(report.problems.iter().any(|p| p.contains("slides")), "{:?}", report.problems);
+    }
+
+    #[test]
+    fn a_snap_warns_as_a_pop() {
+        let skeleton = skeleton_with(&["root"]);
+        let report = check_clip(
+            "Snap",
+            &clip("(duration: 1.0, turn: {\"root\": [(0, (0, 0, 0)), (0.5, (0, 0, 0)), (0.55, (0, 0, 180))]})"),
+            &skeleton,
+        );
+        assert!(report.warnings.iter().any(|w| w.contains("pop")), "{:?}", report.warnings);
     }
 
     #[test]
