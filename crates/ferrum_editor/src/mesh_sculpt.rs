@@ -1,0 +1,235 @@
+//! A sculpt desk for the editor's mesh sculpt page: pick a model, push its
+//! vertices with a falloff brush, reset, and export the result as a .glb. The
+//! working vertices live in this panel until the export button says so.
+
+use std::{path::{Path, PathBuf}, sync::Arc};
+
+use egui::{Slider, Ui};
+use ferrum_asset::{
+    Bounds, Mesh, Model, gltf_export, library::Assets, mesh::Vertex, sculpt::stroke,
+};
+
+/// The panel state: what is loaded, the brush, and the working vertices.
+#[derive(Default)]
+pub struct MeshSculpt {
+    path: String,
+    model: Option<Arc<Model>>,
+    working: Option<Vec<Vertex>>,
+    original: Option<Vec<Vertex>>,
+    center: [f32; 3],
+    radius: f32,
+    amount: f32,
+    out: String,
+    note: String,
+}
+
+impl MeshSculpt {
+    /// A desk pointed at the bundled robot, nothing loaded yet.
+    pub fn new() -> Self {
+        Self { path: "games/rivet/content/models/robot.ron".into(), radius: 30.0, amount: 10.0, out: "sculpted.glb".into(), ..Default::default() }
+    }
+
+    /// Load the model and keep a working copy of its vertices.
+    pub fn load(&mut self) {
+        let abs = PathBuf::from(&self.path);
+        let guessed = guess_root(&abs);
+        let root = guessed.canonicalize().unwrap_or(guessed);
+        let rel = match abs.canonicalize().ok().and_then(|a| a.strip_prefix(&root).ok().map(|r| r.to_path_buf())) {
+            Some(rel) => rel.to_string_lossy().replace('\\', "/"),
+            None => {
+                self.note = format!("{} is not inside {}", self.path, root.display());
+                return;
+            }
+        };
+        let assets = Assets::from_folder(&root);
+        match assets.model(&rel) {
+            Ok(model) => {
+                let center = model.mesh.bounds.center;
+                self.center = [center.x, center.y, center.z];
+                self.working = Some(model.mesh.vertices.clone());
+                self.original = Some(model.mesh.vertices.clone());
+                self.model = Some(model);
+                self.note = format!("{} · {} vertices", rel, self.working.as_ref().map(|v| v.len()).unwrap_or(0));
+            }
+            Err(error) => self.note = error,
+        }
+    }
+
+    pub fn center(&self) -> [f32; 3] {
+        self.center
+    }
+
+    pub fn set_center(&mut self, center: [f32; 3]) {
+        self.center = center;
+    }
+
+    pub fn radius(&self) -> f32 {
+        self.radius
+    }
+
+    pub fn set_radius(&mut self, radius: f32) {
+        self.radius = radius;
+    }
+
+    pub fn amount(&self) -> f32 {
+        self.amount
+    }
+
+    pub fn set_amount(&mut self, amount: f32) {
+        self.amount = amount;
+    }
+
+    pub fn note(&self) -> &str {
+        &self.note
+    }
+
+    pub fn out_path(&self) -> &str {
+        &self.out
+    }
+
+    pub fn set_out(&mut self, path: &str) {
+        self.out = path.to_string();
+    }
+
+    /// Push the working vertices once with the current brush.
+    pub fn push(&mut self) -> usize {
+        let Some(vertices) = self.working.as_mut() else { return 0 };
+        let center = ferrum_core::Vec3::from(self.center);
+        let moved = stroke(vertices, center, self.radius, self.amount);
+        self.note = format!("{moved} vertices moved");
+        moved
+    }
+
+    /// Throw the working vertices away and start from the file again.
+    pub fn reset(&mut self) {
+        if let Some(original) = &self.original {
+            self.working = Some(original.clone());
+            self.note = "back to the file".to_string();
+        }
+    }
+
+    /// The sculpted vertices as a mesh the exporter can take.
+    fn sculpted_mesh(&self) -> Result<Mesh, String> {
+        let model = self.model.as_ref().ok_or("load a model first")?;
+        let working = self.working.as_ref().ok_or("no vertices loaded")?;
+        let source = &model.mesh;
+        Ok(Mesh {
+            id: source.id,
+            name: source.name.clone(),
+            vertices: working.clone(),
+            skin: source.skin.clone(),
+            clusters: source.clusters.clone(),
+            batches: source.batches.clone(),
+            cluster_vertices: source.cluster_vertices.clone(),
+            cluster_triangles: source.cluster_triangles.clone(),
+            sections: source.sections.clone(),
+            indices: source.indices.clone(),
+            proxy_error: source.proxy_error,
+            materials: source.materials.clone(),
+            bounds: Bounds::of(working.iter().map(|v| v.position)),
+            skeleton: source.skeleton.clone(),
+        })
+    }
+
+    /// Write the sculpted mesh out as a .glb.
+    pub fn export(&mut self) -> Result<usize, String> {
+        let mesh = self.sculpted_mesh()?;
+        let glb = gltf_export::export(&mesh, &[]);
+        let path = PathBuf::from(&self.out);
+        std::fs::write(&path, &glb).map_err(|e| format!("{}: {e}", path.display()))?;
+        self.note = format!("wrote {} ({} bytes)", path.display(), glb.len());
+        Ok(glb.len())
+    }
+}
+
+/// The content folder: the parent of `models/` when the file sits inside it.
+fn guess_root(file: &Path) -> PathBuf {
+    match file.parent().and_then(|p| p.file_name()) {
+        Some(name) if name == "models" => {
+            file.parent().and_then(Path::parent).unwrap_or(file.parent().unwrap_or(Path::new("."))).to_owned()
+        }
+        _ => file.parent().unwrap_or(Path::new(".")).to_owned(),
+    }
+}
+
+/// The panel body: load, brush, push, reset, export.
+impl MeshSculpt {
+    pub fn show(&mut self, ui: &mut Ui) {
+        ui.horizontal(|ui| {
+            ui.label("model");
+            ui.text_edit_singleline(&mut self.path);
+            if ui.button("Load").clicked() {
+                self.load();
+            }
+        });
+        let mut center = self.center;
+        let names = ["x", "y", "z"];
+        for (i, name) in names.iter().enumerate() {
+            ui.horizontal(|ui| {
+                ui.label(*name);
+                ui.add(Slider::new(&mut center[i], -200.0..=200.0));
+            });
+        }
+        self.center = center;
+        ui.add(Slider::new(&mut self.radius, 1.0..=200.0).text("radius"));
+        ui.add(Slider::new(&mut self.amount, -100.0..=100.0).text("amount"));
+        ui.horizontal(|ui| {
+            if ui.button("Push").clicked() {
+                self.push();
+            }
+            if ui.button("Reset").clicked() {
+                self.reset();
+            }
+        });
+        ui.horizontal(|ui| {
+            ui.label("out");
+            ui.text_edit_singleline(&mut self.out);
+            if ui.button("Export .glb").clicked() {
+                if let Err(error) = self.export() {
+                    self.note = error;
+                }
+            }
+        });
+        ui.label(self.note.clone());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn desk() -> MeshSculpt {
+        let mut desk = MeshSculpt::new();
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join("games/rivet/content");
+        desk.path = root.join("models/robot.ron").display().to_string();
+        desk.load();
+        assert!(desk.note().contains("vertices"), "{}", desk.note());
+        desk
+    }
+
+    #[test]
+    fn a_push_moves_vertices_and_a_reset_puts_them_back() {
+        let mut desk = desk();
+        let before = desk.working.clone().unwrap();
+        let moved = desk.push();
+        assert!(moved > 0, "the robot has vertices near its centre");
+        let after = desk.working.clone().unwrap();
+        assert_ne!(before, after, "the push must move something");
+        desk.reset();
+        assert_eq!(desk.working, Some(before), "reset restores the file");
+    }
+
+    #[test]
+    fn exporting_carries_a_glb_of_the_sculpted_mesh() {
+        let mut desk = desk();
+        desk.push();
+        let dir = std::env::temp_dir().join("mesh_sculpt_test");
+        std::fs::create_dir_all(&dir).unwrap();
+        desk.set_out(dir.join("sculpted.glb").display().to_string().as_str());
+        let bytes = desk.export().expect("the export writes");
+        assert!(bytes > 1000, "{bytes} bytes is too small");
+        let file = std::fs::read(dir.join("sculpted.glb")).unwrap();
+        assert_eq!(&file[0..4], b"glTF", "the file must be a .glb");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+}

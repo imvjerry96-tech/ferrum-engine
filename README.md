@@ -242,6 +242,17 @@ layers: [(name: "Wave", weight: 0.5, joints: ["left_arm"],
 
 Chi dài hơn ba joint thì dùng `Skeleton`'s FABRIK: `fabrik(skeleton, pose, chain, target, iterations)` giải không gian world cho chain bất kỳ độ dài — pass lùi trải chain từ target, pass trước trải từ root, giữ nguyên độ dài xương — rồi ghi về local translation; `pin_chain` giải trên bản copy rồi cho chain đi một phần đường tới nghiệm theo weight. Chain không phải parent chain thì từ chối, không chạm pose.
 
+## Sculpt Mesh (editor)
+
+Trang **Sculpt Mesh** trong editor đẩy vertex của mesh đã chọn: brush có tâm
+(x/y/z slider), bán kính và lượng đẩy; `Push` chạy một nhát `sculpt::stroke`
+với falloff `1 - (d/r)^2` theo normal riêng từng vertex, `Reset` trả về
+đúng file, `Export .glb` bake mesh đã sculpt (bounds tính lại, topology giữ
+nguyên). Working vertices nằm trong panel cho tới khi export. `sculpt::stroke`
+ở `ferrum_asset` có ba test: centre đẩy đầy đủ, rim không nhúc nhích, mỗi
+vertex đi theo normal của nó. Hai test panel: push move + reset restores,
+export magic `glTF`. Trang Sculpt cũ vẫn là terrain sculpt riêng.
+
 ## Keys (editor)
 
 Trang **Keys** trong editor là bàn keyframe: chọn model, chọn clip, pose một

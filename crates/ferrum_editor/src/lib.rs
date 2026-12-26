@@ -12,6 +12,7 @@ mod gizmo;
 mod headless;
 mod icons;
 mod keyframes;
+mod mesh_sculpt;
 mod outliner;
 mod overlay;
 mod painter;

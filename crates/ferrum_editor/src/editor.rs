@@ -43,6 +43,7 @@ enum Page {
     Sequencer,
     Keys,
     Sculpt,
+    MeshSculpt,
     Blueprint,
 }
 
@@ -58,6 +59,7 @@ pub struct Editor {
     reader: Option<Reader>,
     sequencer: crate::sequencer::Sequencer,
     keyframes: crate::keyframes::Keyframes,
+    mesh_sculpt: crate::mesh_sculpt::MeshSculpt,
     blueprint: crate::blueprint_page::BlueprintPage,
     pub pictures: Thumbnails,
     pub painter: Painter,
@@ -117,6 +119,7 @@ impl Editor {
             reader: None,
             sequencer: crate::sequencer::Sequencer::new(),
             keyframes: crate::keyframes::Keyframes::new(),
+            mesh_sculpt: crate::mesh_sculpt::MeshSculpt::new(),
     blueprint: crate::blueprint_page::BlueprintPage::new(),
             pictures: Thumbnails::new(renderer.gpu(), game, assets),
             painter: Painter::new(renderer.gpu(), format),
@@ -609,6 +612,7 @@ impl Editor {
                 (Page::Sequencer, "Sequencer", None),
                 (Page::Keys, "Keys", None),
                 (Page::Sculpt, "Sculpt", None),
+                (Page::MeshSculpt, "Sculpt Mesh", None),
                 (Page::Blueprint, "Blueprint", None),
             ] {
                 if tab(ui, title, count, self.page == page) {
@@ -633,6 +637,7 @@ impl Editor {
             Page::Sequencer => self.sequencer.show(ui, dt),
             Page::Keys => self.keyframes.show(ui),
             Page::Sculpt => self.sculpt_ui(ui),
+            Page::MeshSculpt => self.mesh_sculpt.show(ui),
             Page::Blueprint => self.blueprint.show(ui, dt),
         }
     }

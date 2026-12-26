@@ -55,6 +55,7 @@ const PAIRS: &[(&str, &str)] = &[
     ("Found everywhere", "Tìm trong tất cả"),
     ("Built in", "Có sẵn"),
     ("Nothing found", "Không tìm thấy gì"),
+    ("Sculpt Mesh", "Điêu khắc lưới"),
     ("Put into the view", "Đặt vào khung nhìn"),
     ("Open this level", "Mở màn chơi này"),
     ("Listen", "Nghe thử"),
