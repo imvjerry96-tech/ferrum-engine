@@ -161,6 +161,15 @@ Tìm lỗi trong mọi file của game, trong khoảng ba giây:
 cargo run --release -p rivet -- --check
 ```
 
+Soi một file model: chiều cao, tâm khối, slot vật liệu, xương, clip, và lỗi lưới — tam giác suy biến, mặt lộn chiều, cạnh hở, đỉnh trùng — in ra chữ hoặc JSON để AI đọc số rồi sửa model:
+
+```bash
+cargo run --release -p ferrum_launch --bin inspect_model -- games/rivet/content/models/robot.ron
+cargo run --release -p ferrum_launch --bin inspect_model -- models/t.ron --json --strict
+```
+
+`--strict` thoát với mã 1 khi lưới có lỗi, tiện cho script kiểm tra tự động. Cạnh hở và đỉnh trùng chỉ báo cáo, không tính là lỗi: sheet vốn hở, còn đỉnh trùng thường là nhiễu đường may của hình do engine sinh ra.
+
 | Tùy chọn | Để làm gì |
 |---|---|
 | `--input` | Bấm phím, bấm nút, gõ chữ, chụp ảnh giữa chừng |
