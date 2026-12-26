@@ -76,11 +76,18 @@ impl Looks {
 
     /// Missing models show up as cubes, and are reported once.
     fn mesh(&mut self, world: &World, name: Name) -> Arc<Mesh> {
+        world.assets().pump_meshes(2);
         let find = || {
-            world.assets().mesh(name.as_str()).unwrap_or_else(|error| {
-                ferrum_core::warn!("{error}");
-                shape("Cube").expect("cubes are built in")
-            })
+            match world.assets().mesh(name.as_str()) {
+                Ok(mesh) => mesh,
+                Err(error) => {
+                    world.assets().request_mesh(name.as_str());
+                    if !world.assets().mesh_pending(name.as_str()) {
+                        ferrum_core::warn!("{error}");
+                    }
+                    shape("Cube").expect("cubes are built in")
+                }
+            }
         };
         self.meshes.get(name, self.frame, find)
     }

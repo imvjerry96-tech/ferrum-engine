@@ -220,6 +220,8 @@ pub struct Assets {
     models: Cache<Model>,
     /// Meshes made at runtime, like a cloth sheet rebuilding itself.
     sheets: Cache<Mesh>,
+    /// Meshes asked for but not yet read: a few arrive per pump.
+    queue: Mutex<Vec<String>>,
     sizes: Cache<Bounds>,
     motions: Cache<Motion>,
     materials: Cache<Material>,
@@ -274,6 +276,7 @@ impl Assets {
             source: Box::new(source),
             models: Cache::default(),
             sheets: Cache::default(),
+            queue: Mutex::default(),
             sizes: Cache::default(),
             motions: Cache::default(),
             materials: Cache::default(),
@@ -567,6 +570,33 @@ impl Assets {
         // Let the editor know the content moved, so its caches let go of the old one.
         self.changes.fetch_add(1, Ordering::Relaxed);
         Ok(arc)
+    }
+
+    /// Asks for a mesh without waiting for it; pumps bring it in.
+    pub fn request_mesh(&self, name: &str) {
+        let mut queue = self.queue.lock().unwrap();
+        if !queue.iter().any(|queued| queued == name) && !self.sheets.has(name) {
+            queue.push(name.to_owned());
+        }
+    }
+
+    /// Whether an asked-for mesh is still on its way.
+    pub fn mesh_pending(&self, name: &str) -> bool {
+        self.queue.lock().unwrap().iter().any(|queued| queued == name)
+    }
+
+    /// Reads up to `budget` asked-for meshes from disk. Returns how many arrived.
+    pub fn pump_meshes(&self, budget: usize) -> usize {
+        let mut arrived = 0;
+        for _ in 0..budget {
+            let next = self.queue.lock().unwrap().first().cloned();
+            let Some(name) = next else { break };
+            self.queue.lock().unwrap().remove(0);
+            if self.mesh(name.as_str()).is_ok() {
+                arrived += 1;
+            }
+        }
+        arrived
     }
 
     /// Puts a mesh made at runtime under a name, so the next ask gets it.

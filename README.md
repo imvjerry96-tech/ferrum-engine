@@ -299,7 +299,8 @@ Thêm hoặc xoá cả track: `addtrack actors PoolFloor 1.0 [300,0,-200]` tạo
 
 ## Chưa có, so với Unreal
 
-- **Đồ họa:** chưa nạp hình học từng phần từ ổ đĩa, chưa có Virtual Shadow Maps, tóc, da, nước động.
+- **Đồ họa:** hình học đến từng phần: mesh thiếu được xếp hàng và pump vài cái mỗi khung hình
+  (placeholder Cube đến khi về). Chưa có Virtual Shadow Maps, tóc, da, nước động.
   Đèn không đổ bóng nếu card không có ray tracing. Decal đã có: `World::stamp_decal` pin một mark
   vào surface, co lại rồi rời đi; crate vỡ để lại vệt cháy dưới chân.
 - **Vật lý:** đã có ragdoll (bấm Ragdoll để ngã, đứng dậy lại), nước cho vật nổi, crate vỡ khi bị
