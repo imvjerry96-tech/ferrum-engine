@@ -1,0 +1,16 @@
+{
+  "duration": 4.0,
+  "repeat": true,
+  "camera": { "target": "Cam", "keys": [
+    { "at": 0.0, "location": [0.0, 0.0, 800.0] },
+    { "at": 4.0, "location": [0.0, 0.0, 1800.0] }
+  ] },
+  "actors": [
+    { "target": "PoolFloor", "keys": [
+      { "at": 0.0, "location": [200.0, 0.0, -90.0] },
+      { "at": 4.0, "location": [200.0, 0.0, -390.0] }
+    ] }
+  ],
+  "events": [],
+  "sounds": []
+}
