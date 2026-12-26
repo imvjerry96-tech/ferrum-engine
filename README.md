@@ -46,6 +46,16 @@ các máy kia.
 cargo run --release -p rivet -- --edit
 ```
 
+### Scaffold game mới
+
+Một lệnh dựng game mới trong `games/`: crate kế thừa version workspace,
+boilerplate `Game` compile được, level có sáng với trời:
+
+```bash
+cargo run -p ferrum_launch --bin scaffold -- mygame
+cargo run -p mygame -- --check
+```
+
 ![Trình biên tập đang mở màn chơi của Rivet](docs/trinh-bien-tap.jpg)
 
 Kéo thả vật vào màn chơi, dời, xoay, phóng to, sửa mọi thuộc tính, hoàn tác, chơi thử ngay bên trong bằng F5. Trình biên
