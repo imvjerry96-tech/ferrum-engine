@@ -813,6 +813,34 @@ impl World {
     }
 
     /// Removes an actor at the end of the frame. Harmless if it is already gone.
+    /// Breaks an actor into chunks that fly apart, the way a crate does.
+    pub fn shatter(&mut self, id: ActorId, pieces: u32, force: f32) {
+        let transform = self.actor_transform(id);
+        let scale = transform.scale;
+        self.destroy(id);
+        let pieces = pieces.max(1) as usize;
+        let half = scale / (2.0 * (pieces as f32).cbrt());
+        for i in 0..pieces {
+            let angle = i as f32 * std::f32::consts::TAU / pieces as f32;
+            let dir = Vec3::new(angle.cos(), angle.sin(), 0.6 + (i % 3) as f32 * 0.2).normalize();
+            let place = transform.translation + dir * scale.length() * 0.25;
+            let chunk = self.spawn_class(
+                "StaticMeshActor",
+                "",
+                Transform { translation: place, rotation: transform.rotation, scale: half * 2.0 },
+                &[("Mesh.simulate_physics".to_owned(), Value::Bool(true))],
+            );
+            if let Ok(chunk) = chunk {
+                let root = self.actors.get(chunk).map(|record| record.root);
+                if let Some(root) = root {
+                    if let Some((body, _)) = self.components.get(root).and_then(|part| part.body.clone()) {
+                        self.physics.set_velocity(body, dir * force);
+                    }
+                }
+            }
+        }
+    }
+
     pub fn destroy(&mut self, id: ActorId) {
         // The pawn of a guest runs its code there, but whether it lives is up to
         // the host.
