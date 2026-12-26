@@ -39,12 +39,23 @@ fn matrix(m: [[f32; 4]; 4]) -> Mat4 {
 
 /// Reads a `.gltf` or `.glb` file. `node` picks a single object out of a file
 /// with many. `read` finds files that the first one mentions.
-pub fn import(
+/// Everything a `.glb` holds before the engine builds its mesh: parts with
+/// their material indices, the materials, the skeleton and the clips.
+pub struct Imported {
+    pub parts: Vec<Geometry>,
+    pub materials: Vec<std::sync::Arc<crate::material::Material>>,
+    pub skeleton: Option<std::sync::Arc<Skeleton>>,
+    pub clips: Vec<std::sync::Arc<crate::animation::Clip>>,
+}
+
+/// Reads a `.glb` or `.gltf` into parts, stopping before the mesh is built so
+/// a tool can normalize what it finds first.
+pub fn parts(
     name: &str,
     file: &[u8],
     node: Option<&str>,
     read: impl Fn(&str) -> Result<Vec<u8>, String>,
-) -> Result<Model, String> {
+) -> Result<Imported, String> {
     let gltf::Gltf { document, blob } = gltf::Gltf::from_slice(file).map_err(|e| format!("not a glTF file: {e}"))?;
     let load = |uri: &str| match uri.strip_prefix("data:") {
         Some(data) => {
@@ -170,8 +181,19 @@ pub fn import(
 
     let clips = if node.is_none() { clips(name, &document, &buffers, &place, &joints) } else { Vec::new() };
     let skeleton = moving.then(|| Arc::new(Skeleton { joints }));
-    let mesh = Mesh::build(name, parts, materials, skeleton);
-    Ok(Model { mesh: Arc::new(mesh), clips })
+    Ok(Imported { parts, materials, skeleton, clips })
+}
+
+/// Reads a `.glb` or `.gltf` and builds the engine's mesh from it.
+pub fn import(
+    name: &str,
+    file: &[u8],
+    node: Option<&str>,
+    read: impl Fn(&str) -> Result<Vec<u8>, String>,
+) -> Result<Model, String> {
+    let found = parts(name, file, node, read)?;
+    let mesh = Mesh::build(name, found.parts, found.materials, found.skeleton);
+    Ok(Model { mesh: Arc::new(mesh), clips: found.clips })
 }
 
 /// Lists objects with their parents first. A picked object is moved to the origin.
