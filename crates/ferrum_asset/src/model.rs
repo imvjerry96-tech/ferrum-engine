@@ -7,6 +7,8 @@
 //!     parts: [
 //!         (shape: Box(size: (50, 40, 60), bevel: 6), material: "paint", joint: "body"),
 //!         (shape: Capsule(radius: 6, height: 40), joint: "left_arm", at: (0, 0, -20), mirror: true),
+//!         (shape: Box(size: (20, 20, 30), bevel: 3), material: "paint", at: (0, 0, 15),
+//!          modifiers: [Taper(toward: 0.6), Noise(cm: 1, seed: 4)]),
 //!     ],
 //!     clips: {"Wave": (duration: 1, looping: true, turn: {"left_arm": [(0, (0, 0, 0)), (0.5, (0, 0, -120))]})},
 //! )
@@ -205,6 +207,9 @@ pub struct Part {
     pub mirror: bool,
     #[serde(default)]
     pub copies: Copies,
+    /// Procedural edits applied to the part's geometry, in order, before placement.
+    #[serde(default)]
+    pub modifiers: Vec<Modifier>,
     /// Never stands in the way, like leaves.
     #[serde(default)]
     pub passable: bool,
@@ -216,6 +221,163 @@ pub struct Part {
 
 fn one() -> Triple {
     (1.0, 1.0, 1.0)
+}
+
+/// What to do to a part's geometry before it is placed: the procedural stack
+/// an author or an agent reaches for instead of writing thousands of vertices.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum Modifier {
+    /// Splits every triangle in four, `levels` times over.
+    Subdivide {
+        #[serde(default = "one_level")]
+        levels: u32,
+    },
+    /// Narrows toward the top: 0 ends in a point, 1 leaves it alone, more flares.
+    Taper {
+        #[serde(default = "one_ratio")]
+        toward: f32,
+    },
+    /// Wraps the part around the X axis, this many degrees over its height.
+    Bend {
+        angle: f32,
+    },
+    /// Twists around the vertical axis, this many degrees over its height.
+    Twist {
+        angle: f32,
+    },
+    /// Pushes every point along its normal, hashed within `cm`.
+    Noise {
+        #[serde(default = "one_ratio")]
+        cm: f32,
+        #[serde(default)]
+        seed: u32,
+    },
+}
+
+fn one_level() -> u32 {
+    1
+}
+
+fn one_ratio() -> f32 {
+    1.0
+}
+
+/// The lowest and highest z of a geometry: what the vertical modifiers measure against.
+fn height_of(given: &Geometry) -> (f32, f32) {
+    let mut lo = f32::INFINITY;
+    let mut hi = f32::NEG_INFINITY;
+    for point in &given.points {
+        lo = lo.min(point.position.z);
+        hi = hi.max(point.position.z);
+    }
+    (lo, hi)
+}
+
+/// A stable hash in [-1, 1] of a point's place, for the noise modifier.
+fn hash3(x: i32, y: i32, z: i32, seed: u32) -> f32 {
+    let mut h = seed ^ 0x9e37_79b9;
+    for value in [x, y, z] {
+        h = (h ^ value as u32).wrapping_mul(0x0100_0193);
+        h ^= h >> 15;
+    }
+    (h & 0x00ff_ffff) as f32 / 0x00ff_ffff as f32 * 2.0 - 1.0
+}
+
+impl Modifier {
+    /// The geometry after this modifier, in the part's own space.
+    pub fn applied(&self, given: &Geometry) -> Geometry {
+        let (lo, hi) = height_of(given);
+        let tall = (hi - lo).max(1e-6);
+        let mut out = given.clone();
+        match self {
+            Modifier::Subdivide { levels } => {
+                for _ in 0..*levels {
+                    out = subdivide(&out);
+                }
+            }
+            Modifier::Taper { toward } => {
+                for point in out.points.iter_mut() {
+                    let t = (point.position.z - lo) / tall;
+                    let scale = 1.0 + (toward - 1.0) * t;
+                    point.position.x *= scale;
+                    point.position.y *= scale;
+                }
+            }
+            Modifier::Bend { angle } => {
+                let total = angle.to_radians();
+                for point in out.points.iter_mut() {
+                    let theta = total * (point.position.z - lo) / tall;
+                    let (cos, sin) = (theta.cos(), theta.sin());
+                    let (y, z) = (point.position.y, point.position.z - lo);
+                    point.position.y = y * cos - z * sin;
+                    point.position.z = lo + y * sin + z * cos;
+                    let (ny, nz) = (point.normal.y, point.normal.z);
+                    point.normal.y = ny * cos - nz * sin;
+                    point.normal.z = ny * sin + nz * cos;
+                }
+            }
+            Modifier::Twist { angle } => {
+                let total = angle.to_radians();
+                for point in out.points.iter_mut() {
+                    let theta = total * (point.position.z - lo) / tall;
+                    let (cos, sin) = (theta.cos(), theta.sin());
+                    let (x, y) = (point.position.x, point.position.y);
+                    point.position.x = x * cos - y * sin;
+                    point.position.y = x * sin + y * cos;
+                    let (nx, ny) = (point.normal.x, point.normal.y);
+                    point.normal.x = nx * cos - ny * sin;
+                    point.normal.y = nx * sin + ny * cos;
+                }
+            }
+            Modifier::Noise { cm, seed } => {
+                for point in out.points.iter_mut() {
+                    if point.normal.length_squared() < 1e-8 {
+                        continue;
+                    }
+                    let cell = (point.position / 0.5).round();
+                    let h = hash3(cell.x as i32, cell.y as i32, cell.z as i32, *seed);
+                    point.position += point.normal * (cm * h);
+                }
+            }
+        }
+        out
+    }
+}
+
+/// Splits every triangle in four, sharing the new edge points so the surface stays closed.
+fn subdivide(given: &Geometry) -> Geometry {
+    let mut points = given.points.clone();
+    let mut skin = given.skin.clone();
+    let mut edges: BTreeMap<(u32, u32), u32> = BTreeMap::new();
+    let mut indices = Vec::with_capacity(given.indices.len() * 4);
+    let mut midpoint = |a: u32, b: u32| -> u32 {
+        let key = (a.min(b), a.max(b));
+        if let Some(&found) = edges.get(&key) {
+            return found;
+        }
+        let (pa, pb) = (&points[a as usize], &points[b as usize]);
+        let mut middle = pa.clone();
+        middle.position = (pa.position + pb.position) * 0.5;
+        let normal = pa.normal + pb.normal;
+        middle.normal = if normal.length_squared() > 1e-8 { normal } else { Vec3::ZERO };
+        middle.uv = (pa.uv + pb.uv) * 0.5;
+        middle.tangent = pa.tangent + pb.tangent;
+        middle.color = (pa.color + pb.color) * 0.5;
+        points.push(middle);
+        if !given.skin.is_empty() {
+            skin.push(given.skin[a as usize]);
+        }
+        let at = (points.len() - 1) as u32;
+        edges.insert(key, at);
+        at
+    };
+    for chunk in given.indices.chunks_exact(3) {
+        let (a, b, c) = (chunk[0], chunk[1], chunk[2]);
+        let (ab, bc, ca) = (midpoint(a, b), midpoint(b, c), midpoint(c, a));
+        indices.extend([a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca]);
+    }
+    Geometry { points, skin, indices, material: given.material, passable: given.passable, relief: given.relief }
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -311,6 +473,9 @@ impl ModelText {
             for (mut piece, look) in pieces {
                 if let Some(tint) = tint {
                     piece = piece.painted(tint);
+                }
+                for modifier in &part.modifiers {
+                    piece = modifier.applied(&piece);
                 }
                 let turn = Rotator::new(part.turn.0, part.turn.1, part.turn.2);
                 let placed = Transform::new(part.at.into(), turn, part.scale.into());
@@ -1023,6 +1188,83 @@ mod tests {
     fn volume(mesh: &Mesh) -> f32 {
         let corner = |i: &u32| mesh.vertices[*i as usize].position;
         mesh.indices.chunks(3).map(|t| corner(&t[0]).dot(corner(&t[1]).cross(corner(&t[2]))) / 6.0).sum()
+    }
+
+    fn shape(text: &str) -> Geometry {
+        crate::library::from_ron::<Shape>(text).unwrap().geometry().unwrap()
+    }
+
+    #[test]
+    fn taper_narrows_the_top() {
+        let g = shape("Cylinder(radius: 5, height: 10)");
+        let t = Modifier::Taper { toward: 0.0 }.applied(&g);
+        let (_, hi) = height_of(&t);
+        let top = t
+            .points
+            .iter()
+            .filter(|p| p.position.z > hi - 0.1)
+            .map(|p| p.position.x.hypot(p.position.y))
+            .fold(0.0, f32::max);
+        assert!(top < 0.5, "top radius {top}");
+    }
+
+    #[test]
+    fn twist_turns_the_top_ring() {
+        let g = shape("Cylinder(radius: 5, height: 10, sides: 3)");
+        let tw = Modifier::Twist { angle: 45.0 }.applied(&g);
+        let ring = |g: &Geometry| {
+            let (_, hi) = height_of(g);
+            g.points
+                .iter()
+                .filter(|p| p.position.z > hi - 0.1)
+                .map(|p| p.position.y.abs())
+                .fold(0.0, f32::max)
+        };
+        assert!((ring(&tw) - ring(&g)).abs() > 0.1, "ring did not turn: {} vs {}", ring(&tw), ring(&g));
+    }
+
+    #[test]
+    fn bend_wraps_the_top_over() {
+        let g = shape("Box(size: (5, 5, 10), bevel: 0)");
+        let b = Modifier::Bend { angle: 90.0 }.applied(&g);
+        let (_, hi) = height_of(&b);
+        let top_y = b
+            .points
+            .iter()
+            .filter(|p| p.position.z > hi - 2.0)
+            .map(|p| p.position.y.abs())
+            .fold(0.0, f32::max);
+        assert!(top_y > 4.0, "top bent over by only {top_y}");
+    }
+
+    #[test]
+    fn noise_is_hashed_and_stable() {
+        let g = shape("Cylinder(radius: 5, height: 10)");
+        let a = Modifier::Noise { cm: 2.0, seed: 3 }.applied(&g);
+        let b = Modifier::Noise { cm: 2.0, seed: 3 }.applied(&g);
+        let c = Modifier::Noise { cm: 2.0, seed: 4 }.applied(&g);
+        assert_eq!(a.points.len(), g.points.len());
+        for (p, q) in a.points.iter().zip(&b.points) {
+            assert_eq!(p.position, q.position);
+        }
+        assert!(a.points.iter().zip(&c.points).any(|(p, q)| (p.position - q.position).length() > 1e-4));
+    }
+
+    #[test]
+    fn subdivide_quadruples_every_level() {
+        let g = shape("Cylinder(radius: 5, height: 10)");
+        let s = Modifier::Subdivide { levels: 2 }.applied(&g);
+        assert_eq!(s.indices.len(), g.indices.len() * 16);
+        assert!(s.points.len() > g.points.len());
+    }
+
+    #[test]
+    fn modifiers_parse_inside_a_part() {
+        let text: ModelText = crate::library::from_ron(
+            "(parts: [(shape: Box(size: (4, 4, 4), bevel: 0), modifiers: [Taper(toward: 0.5), Noise(cm: 1, seed: 2)])])",
+        )
+        .unwrap();
+        assert_eq!(text.parts[0].modifiers.len(), 2);
     }
 
     #[test]
