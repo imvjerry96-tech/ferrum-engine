@@ -5,6 +5,7 @@
 //! timeline. Nothing here touches the level — it edits the cinematic file, so it is
 //! safe to open anywhere.
 
+use crate::texts::tr;
 use egui::{RichText, Slider, Ui};
 use ferrum_engine::cinematic::{Cinematic, Event, Key, SoundTrack};
 
@@ -110,7 +111,7 @@ impl Sequencer {
                     let at = camera.translation;
                     ui.label(format!("cam {:.0} {:.0} {:.0}", at.x, at.y, at.z));
                 }
-                ui.toggle_value(&mut self.preview, "Preview");
+                ui.toggle_value(&mut self.preview, tr("Preview"));
             }
         });
     }

@@ -630,14 +630,14 @@ impl Editor {
     /// Controls for the sculpt brush: turn it on, set its size and strength.
     fn sculpt_ui(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            ui.toggle_value(&mut self.viewport.sculpt_on, "Sculpt");
+            ui.toggle_value(&mut self.viewport.sculpt_on, tr("Sculpt"));
             ui.add(Slider::new(&mut self.viewport.sculpt_radius, 50.0..=1000.0).suffix(" cm"));
             ui.add(Slider::new(&mut self.viewport.sculpt_amount, -200.0..=200.0).suffix(" cm"));
-            if ui.button("Reset paint").clicked() {
+            if ui.button(tr("Reset paint")).clicked() {
                 self.viewport.clear_paint();
             }
         });
-        ui.label("Turn Sculpt on, then drag in the viewport to raise or lower the ground under the pointer.");
+        ui.label(tr("Turn Sculpt on, then drag in the viewport to raise or lower the ground under the pointer."));
     }
 
     fn save_text(&mut self) {
