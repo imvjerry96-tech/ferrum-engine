@@ -313,5 +313,5 @@ Thêm hoặc xoá cả track: `addtrack actors PoolFloor 1.0 [300,0,-200]` tạo
   event/sound/key và cả track.
 - **Nền tảng:** mới chạy thử trên Linux, với card NVIDIA và AMD. Mã dùng được trên Windows và macOS về nguyên tắc, nhưng
   chưa thử. Chưa hỗ trợ điện thoại và máy console.
-- **Game đã lưu:** vị trí, thuộc tính, vận tốc, hẹn giờ và biến của script đều còn. Hiệu ứng và âm thanh ngắn đang dở thì
-  không.
+- **Game đã lưu:** vị trí, thuộc tính, vận tốc, hẹn giờ và biến của script đều còn;
+  hiệu ứng và sound ngắn đang dở cũng còn — save ghi lại và nạp về lại.
