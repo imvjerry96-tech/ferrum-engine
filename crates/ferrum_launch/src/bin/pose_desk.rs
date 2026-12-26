@@ -25,6 +25,7 @@ struct Report {
     joints_moved: usize,
     triangles: usize,
     out: String,
+    pose_saved: Option<String>,
 }
 
 #[derive(Debug, serde::Serialize)]
@@ -35,6 +36,7 @@ struct LockReport {
     slide_after_cm: f32,
 }
 
+#[derive(Clone)]
 struct Options {
     clip: String,
     time: f32,
@@ -44,6 +46,8 @@ struct Options {
     plant_z: f32,
     out: Option<PathBuf>,
     json: bool,
+    save: Option<String>,
+    load: Option<String>,
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -58,6 +62,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         plant_z: 1.0,
         out: None,
         json: false,
+        save: None,
+        load: None,
     };
     let mut i = 0;
     while i < args.len() {
@@ -92,10 +98,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 i += 1;
                 opt.out = Some(PathBuf::from(args.get(i).ok_or("--out needs a path")?));
             }
+            "--save" => {
+                i += 1;
+                opt.save = Some(args.get(i).ok_or("--save needs a NAME")?.clone());
+            }
+            "--load" => {
+                i += 1;
+                opt.load = Some(args.get(i).ok_or("--load needs a NAME")?.clone());
+            }
             "--json" => opt.json = true,
             "--help" | "-h" => {
                 println!("pose_desk MODEL [--clip NAME] [--time S] [--layer NAME=WEIGHT]...");
                 println!("                [--lock JOINT]... [--squash 0..1] [--out FILE] [--json]");
+                println!("                [--save NAME] [--load NAME]  (the pose library, content/poses/)");
                 println!("\nComposes a pose and bakes it into a static .glb: one frame, posed.");
                 return Ok(());
             }
@@ -112,12 +127,37 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let file = file.ok_or("usage: pose_desk MODEL [--clip NAME] [--time S] ...")?;
     let model = load(&file)?;
+    let abs = file.canonicalize()?;
+    let root = guess_root(&abs);
+    let base = match &opt.load {
+        Some(name) => {
+            let path = root.join("poses").join(format!("{name}.ron"));
+            let text = std::fs::read_to_string(&path).map_err(|_| format!("no pose {name} at {}", path.display()))?;
+            let stored = ferrum_asset::pose::read(&text)?;
+            let skeleton = model.mesh.skeleton.as_ref().ok_or("the model has no skeleton")?;
+            let mut pose = skeleton.rest_pose();
+            ferrum_asset::pose::apply(&stored, &mut pose, skeleton)?;
+            Some(pose)
+        }
+        None => None,
+    };
     let clip_name = if opt.clip.is_empty() {
         model.clips.first().map(|c| c.name.clone()).ok_or("the model has no clips")?
     } else {
         opt.clip.clone()
     };
-    let (pose, locks) = compose(&model, &clip_name, &opt)?;
+    let (pose, locks) = compose(&model, &clip_name, &opt, base)?;
+    let pose_saved = match &opt.save {
+        Some(name) => {
+            let dir = root.join("poses");
+            std::fs::create_dir_all(&dir)?;
+            let path = dir.join(format!("{name}.ron"));
+            let skeleton = model.mesh.skeleton.as_ref().ok_or("the model has no skeleton")?;
+            std::fs::write(&path, ferrum_asset::pose::write(&pose, skeleton)?)?;
+            Some(path.display().to_string())
+        }
+        None => None,
+    };
     let moved = {
         let skeleton = model.mesh.skeleton.as_ref().expect("loaded models carry a skeleton");
         let rest = skeleton.rest_pose();
@@ -140,6 +180,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         joints_moved: moved,
         triangles: model.mesh.triangle_count(),
         out: out.display().to_string(),
+        pose_saved,
     };
     if opt.json {
         println!("{}", serde_json::to_string_pretty(&report)?);
@@ -170,6 +211,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "  squash  {:.2} · {} joints moved · {} triangles",
             report.squash, report.joints_moved, report.triangles
         );
+        if let Some(path) = &report.pose_saved {
+            println!("  pose    saved to {path}");
+        }
     }
     Ok(())
 }
@@ -201,10 +245,13 @@ fn guess_root(file: &std::path::Path) -> PathBuf {
 /// The pose itself: base clip, layers folded, locks pinned, squash on top.
 /// The locks report how far each pinned joint was from its anchor before and
 /// after the pin, in centimetres.
-fn compose(model: &Model, clip_name: &str, opt: &Options) -> Result<(Pose, Vec<LockReport>), String> {
+fn compose(model: &Model, clip_name: &str, opt: &Options, base: Option<Pose>) -> Result<(Pose, Vec<LockReport>), String> {
     let skeleton = model.mesh.skeleton.as_ref().ok_or("the model has no skeleton")?;
     let refs: Vec<(&str, f32)> = opt.layers.iter().map(|(n, w)| (n.as_str(), *w)).collect();
-    let mut pose = model.posed(clip_name, opt.time, &refs)?;
+    let mut pose = match base {
+        Some(b) => b,
+        None => model.posed(clip_name, opt.time, &refs)?,
+    };
     let clip = model.clip(clip_name).ok_or_else(|| format!("the model has no clip {clip_name}"))?;
     let mut locks = Vec::new();
     let step = 1.0 / 30.0;
@@ -293,8 +340,10 @@ mod tests {
             plant_z: 9.0,
             out: None,
             json: false,
+            save: None,
+            load: None,
         };
-        let (pose, locks) = compose(&model, "Walk", &opt).expect("the pose composes");
+        let (pose, locks) = compose(&model, "Walk", &opt, None).expect("the pose composes");
         assert!(!locks.is_empty(), "a walking robot plants a foot");
         let lock = &locks[0];
         assert!(
@@ -318,8 +367,10 @@ mod tests {
             plant_z: 1.0,
             out: None,
             json: false,
+            save: None,
+            load: None,
         };
-        let (pose, _) = compose(&model, "Walk", &opt).expect("the pose composes");
+        let (pose, _) = compose(&model, "Walk", &opt, None).expect("the pose composes");
         let clip = baked_clip(&model, &pose);
         assert_eq!(clip.tracks.len(), pose.0.len());
         assert!(clip.tracks.iter().all(|t| t.translation.times == vec![0.0]));
@@ -338,8 +389,45 @@ mod tests {
             plant_z: 1.0,
             out: None,
             json: false,
+            save: None,
+            load: None,
         };
-        let err = compose(&model, "Walk", &opt).expect_err("a missing joint must fail");
+        let err = compose(&model, "Walk", &opt, None).expect_err("a missing joint must fail");
         assert!(err.contains("nowhere"), "{err}");
+    }
+
+    #[test]
+    fn a_saved_pose_loads_back_to_the_same_numbers() {
+        let model = robot();
+        let root = guess_root(&Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../games/rivet/content/models/robot.ron")
+            .canonicalize()
+            .expect("the robot is on disk"));
+        let opt = Options {
+            clip: "Walk".to_string(),
+            time: 0.2,
+            layers: Vec::new(),
+            locks: vec!["left_foot".to_string()],
+            squash: 0.5,
+            plant_z: 9.0,
+            out: None,
+            json: false,
+            save: Some("_pose_roundtrip".to_string()),
+            load: None,
+        };
+        let (posed, _) = compose(&model, "Walk", &opt, None).expect("the pose composes");
+        let text = ferrum_asset::pose::write(&posed, model.mesh.skeleton.as_ref().unwrap()).expect("writes");
+        let path = root.join("poses").join("_pose_roundtrip.ron");
+        std::fs::create_dir_all(root.join("poses")).expect("the poses dir");
+        std::fs::write(&path, &text).expect("the file lands");
+        let stored = ferrum_asset::pose::read(&text).expect("reads back");
+        let mut base = model.mesh.skeleton.as_ref().unwrap().rest_pose();
+        ferrum_asset::pose::apply(&stored, &mut base, model.mesh.skeleton.as_ref().unwrap()).expect("applies");
+        // The stored pose already carries the squash and the plant, so the
+        // reload composes it as-is: no locks, no squash on top.
+        let opt2 = Options { load: Some("_pose_roundtrip".to_string()), locks: Vec::new(), squash: 0.0, ..opt.clone() };
+        let (again, _) = compose(&model, "Walk", &opt2, Some(base)).expect("the saved pose composes");
+        assert_eq!(again, posed, "the library carries the pose back");
+        let _ = std::fs::remove_file(&path);
     }
 }

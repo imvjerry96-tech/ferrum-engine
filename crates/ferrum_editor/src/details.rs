@@ -729,7 +729,7 @@ pub fn color_of(kind: Kind) -> Color32 {
         Kind::Sound | Kind::Music => [240, 200, 90],
         Kind::Material => [120, 200, 150],
         Kind::Terrain => [160, 190, 110],
-        Kind::Motion => [200, 140, 230],
+        Kind::Motion | Kind::Pose => [200, 140, 230],
         Kind::Widget => [100, 200, 220],
         Kind::Painting | Kind::Picture => [230, 120, 150],
         Kind::Font | Kind::Text => [160, 166, 178],

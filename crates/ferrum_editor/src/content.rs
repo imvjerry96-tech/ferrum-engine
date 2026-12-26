@@ -24,7 +24,7 @@ pub fn icon_of_kind(kind: Kind) -> Icon {
         Kind::Music => icons::MUSIC,
         Kind::Material => icons::MATERIAL,
         Kind::Terrain => icons::TERRAIN,
-        Kind::Motion => icons::MOTION,
+        Kind::Motion | Kind::Pose => icons::MOTION,
         Kind::Widget => icons::WIDGET,
         Kind::Painting | Kind::Picture => icons::PICTURE,
         Kind::Font => icons::FONT,
@@ -81,7 +81,7 @@ impl Item {
                 entry.properties.insert("Mesh.mesh".to_owned(), Value::Text(model.to_owned()));
                 entry
             }
-            Kind::Material | Kind::Painting | Kind::Picture | Kind::Font | Kind::Text => return None,
+            Kind::Material | Kind::Painting | Kind::Picture | Kind::Font | Kind::Text | Kind::Pose => return None,
         };
         let title = self.title();
         // `street_lamp` becomes `StreetLamp`.

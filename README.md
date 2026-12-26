@@ -254,6 +254,14 @@ sóng, UV còn, seam tách, Y-up thành Z-up đúng span × scale, height ra đ�
 100 cm sau normalize lần hai (decimate ăn corner vertex), rig sống,
 triangles ≤ budget.
 
+## Pose library
+
+`pose_desk --save NAME` ghi pose đang compose vào `games/rivet/content/poses/NAME.ron`
+(một transform mỗi joint, RON); `--load NAME` đặt pose đó làm base rồi locks/squash đè lên. File pose là asset thường: `Kind::Pose` nhận diện bằng key `joints` không kèm
+`parts`, `check.rs` check từng file, editor hiện icon motion và không kéo-thả thành
+actor. Pose lưu đã carrying squash + plant, nên reload thì bỏ `--lock`/`--squash` —
+locks re-anchor theo clip, giữ lại sẽ kéo foot về anchor của frame khác.
+
 ## Lock & squash trong render path
 
 `SkeletalMesh` component nhận hai property mới: `lock` (tên joint — chain

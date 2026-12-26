@@ -13,6 +13,8 @@ pub enum Kind {
     Material,
     Terrain,
     Motion,
+    /// A named pose in the library, one transform per joint.
+    Pose,
     Widget,
     /// Pictures of a surface, painted by formulas.
     Painting,
@@ -36,6 +38,7 @@ impl Kind {
             Self::Material => "Material",
             Self::Terrain => "Landscape",
             Self::Motion => "Motion",
+            Self::Pose => "Pose",
             Self::Widget => "Interface",
             Self::Painting => "Texture",
             Self::Picture => "Picture",
@@ -89,6 +92,7 @@ fn kind_of_text(text: &str) -> Kind {
     match () {
         () if has(&["actors", "game_mode"]) => Kind::Level,
         () if has(&["emitters"]) => Kind::Effect,
+        () if has(&["joints"]) && !has(&["parts"]) => Kind::Pose,
         () if has(&["parts", "joints"]) => Kind::Model,
         () if has(&["states"]) => Kind::Motion,
         () if has(&["formulas"]) => Kind::Terrain,

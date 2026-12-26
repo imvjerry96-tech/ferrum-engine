@@ -28,6 +28,7 @@ mod relief;
 pub mod reverb;
 pub mod ron_text;
 pub mod shapes;
+pub mod pose;
 pub mod sculpt;
 pub use squash::apply_delta;
 pub mod squash;

@@ -22,6 +22,10 @@ pub fn check_file(assets: &Arc<Assets>, classes: &ClassRegistry, file: &str) -> 
         Kind::Material => ferrum_render::check_material(&*assets.material(file)?),
         Kind::Terrain => assets.check("terrain", file),
         Kind::Motion => assets.check("motion", file),
+        Kind::Pose => {
+            let text = assets.read_text(file)?;
+            ferrum_asset::pose::read(&text).map(drop)
+        }
         Kind::Widget => assets.check("widget", file),
         Kind::Font => assets.check("font", file),
         Kind::Painting => assets.painting(file).map(drop),
