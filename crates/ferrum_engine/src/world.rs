@@ -841,6 +841,20 @@ impl World {
         }
     }
 
+    /// How fast an actor is moving, in units per second.
+    pub fn speed_of(&self, actor: ActorId) -> f32 {
+        let root = self.actors.get(actor).map(|record| record.root);
+        match (root, root.and_then(|root| self.body_of(root))) {
+            (Some(_), Some((body, _))) => self.physics.velocity(body).length(),
+            _ => 0.0,
+        }
+    }
+
+    /// The physics body of a component, if it has one.
+    pub fn body_of(&self, component: ComponentId) -> Option<(BodyId, BodyKind)> {
+        self.components.get(component).and_then(|part| part.body)
+    }
+
     pub fn destroy(&mut self, id: ActorId) {
         // The pawn of a guest runs its code there, but whether it lives is up to
         // the host.

@@ -351,6 +351,8 @@ pub struct Sound {
     pub reverb: f32,
     /// What is in the way makes it dull.
     pub blocked: bool,
+    /// A moment: a fanfare or a crash, not a room tone. Never saved or replayed.
+    pub momentary: bool,
     /// So many of them can be heard at once. A new one takes the place of the oldest.
     pub limit: usize,
     /// What is heard instead on some surfaces.
@@ -470,6 +472,7 @@ impl Sound {
             far: 5000.0,
             reverb: 1.0,
             blocked: true,
+            momentary: false,
             limit: 16,
             surfaces: BTreeMap::new(),
         }
@@ -511,6 +514,8 @@ pub struct SoundText {
     pub far: f32,
     pub reverb: f32,
     pub blocked: bool,
+    /// A moment: a fanfare or a crash, never saved or replayed.
+    pub momentary: bool,
     pub limit: usize,
     /// Other files for some surfaces, by the `surface` of their materials.
     pub surfaces: BTreeMap<String, String>,
@@ -532,6 +537,7 @@ impl Default for SoundText {
             far: 5000.0,
             reverb: 1.0,
             blocked: true,
+            momentary: false,
             limit: 16,
             surfaces: BTreeMap::new(),
         }
@@ -632,6 +638,7 @@ impl SoundText {
             far: self.far,
             reverb: self.reverb.max(0.0),
             blocked: self.blocked,
+            momentary: self.momentary,
             limit: self.limit.max(1),
             surfaces: self
                 .surfaces

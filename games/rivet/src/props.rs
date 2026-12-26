@@ -353,3 +353,52 @@ impl Actor for Treasure {
         }
     }
 }
+
+/// A crate that bursts into chunks when hit hard or touched by a player.
+#[derive(Default, Object)]
+pub struct Breakable {
+    #[property(category = "Breaking", min = 1)]
+    pieces: i32,
+    /// How fast the crate has to be moving, or be touched, to burst.
+    #[property(category = "Breaking", min = 0.0)]
+    burst_speed: f32,
+    mesh: Handle<StaticMesh>,
+    broken: bool,
+}
+
+impl Actor for Breakable {
+    fn construct(&mut self, ctx: &mut Ctx) {
+        if self.pieces < 1 {
+            self.pieces = 8;
+        }
+        if self.burst_speed <= 0.0 {
+            self.burst_speed = 400.0;
+        }
+        self.mesh = ctx.add("Mesh", StaticMesh { simulate_physics: true, ..StaticMesh::default() });
+        let root = self.mesh.cast();
+        ctx.attach("Trigger", BoxTrigger { half_extent: Vec3::splat(70.0) }, root, Transform::IDENTITY);
+    }
+
+    fn tick(&mut self, ctx: &mut Ctx, _: f32) {
+        if self.broken {
+            return;
+        }
+        let (body, _) = match ctx.world.body_of(self.mesh.cast()) {
+            Some(found) => found,
+            None => return,
+        };
+        let speed = ctx.world.physics.velocity(body).length();
+        if speed > self.burst_speed {
+            self.broken = true;
+            ctx.world.shatter(ctx.actor, self.pieces.max(1) as u32, speed);
+        }
+    }
+
+    fn begin_overlap(&mut self, ctx: &mut Ctx, other: ActorId) {
+        let speed = ctx.world.speed_of(other);
+        if !self.broken && speed > self.burst_speed {
+            self.broken = true;
+            ctx.world.shatter(ctx.actor, self.pieces.max(1) as u32, speed * 1.5);
+        }
+    }
+}

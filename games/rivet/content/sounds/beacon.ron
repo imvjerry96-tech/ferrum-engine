@@ -1,1 +1,1 @@
-(waves: ["sounds/beacon.txt"], volume: -2, near: 1500, far: 20000, reverb: 1.5, blocked: false)
+(waves: ["sounds/beacon.txt"], volume: -2, near: 1500, far: 20000, reverb: 1.5, blocked: false, momentary: true)

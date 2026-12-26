@@ -435,7 +435,7 @@ impl World {
         });
         let walks = walks.collect();
         let came_to = self.came_to().map(|(id, place)| (register.who(self, id), place)).collect();
-        let sounds = self.sounds().iter().filter(|sound| sound.is_endless()).map(|sound| {
+        let sounds = self.sounds().iter().filter(|sound| sound.is_endless() && !sound.sound.momentary).map(|sound| {
             let (place, piece) = match sound.place {
                 SoundPlace::Everywhere => (None, 0),
                 SoundPlace::At(place) => (Some(place), 0),
@@ -465,7 +465,7 @@ let effects: Vec<SavedEffect> = self
         let brief: Vec<SavedSound> = self
             .sounds()
             .iter()
-            .filter(|sound| !sound.is_endless())
+            .filter(|sound| !sound.is_endless() && !sound.sound.momentary)
             .map(|sound| {
             let (place, piece) = match sound.place {
                 SoundPlace::Everywhere => (None, 0),

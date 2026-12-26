@@ -127,7 +127,7 @@
 
         // ---- Crates to push around ----
         (class: "StaticMeshActor", name: "Crate1", location: (-900, -1010, 50), properties: {"Mesh.mesh": "models/crate.ron", "Mesh.tint": (1.0, 0.85, 0.6), "Mesh.simulate_physics": true, "Mesh.mass_kg": 30.0}),
-        (class: "StaticMeshActor", name: "Crate2", location: (-900, -900, 50), properties: {"Mesh.mesh": "models/crate.ron", "Mesh.tint": (1.0, 0.55, 0.45), "Mesh.simulate_physics": true, "Mesh.mass_kg": 30.0}),
+        (class: "Breakable", name: "Crate2", location: (-900, -900, 50), properties: {"Mesh.mesh": "models/crate.ron", "Mesh.tint": (1.0, 0.55, 0.45), "Mesh.simulate_physics": true, "Mesh.mass_kg": 30.0, "pieces": 8, "burst_speed": 500.0}),
         (class: "StaticMeshActor", name: "Crate3", location: (-900, -790, 50), properties: {"Mesh.mesh": "models/crate.ron", "Mesh.tint": (1.0, 0.85, 0.6), "Mesh.simulate_physics": true, "Mesh.mass_kg": 30.0}),
         (class: "StaticMeshActor", name: "Crate4", location: (-900, -955, 150), properties: {"Mesh.mesh": "models/crate.ron", "Mesh.tint": (0.55, 0.85, 0.8), "Mesh.simulate_physics": true, "Mesh.mass_kg": 30.0}),
         (class: "StaticMeshActor", name: "Crate5", location: (-900, -845, 150), properties: {"Mesh.mesh": "models/crate.ron", "Mesh.tint": (1.0, 0.85, 0.6), "Mesh.simulate_physics": true, "Mesh.mass_kg": 30.0}),

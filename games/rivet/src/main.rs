@@ -36,6 +36,7 @@ fn register(classes: &mut ClassRegistry) {
     classes.register::<props::Gate>();
     classes.register::<props::Beacon>();
     classes.register::<props::Treasure>();
+    classes.register::<props::Breakable>();
 }
 
 fn bind_input(input: &mut PlayerInput) {

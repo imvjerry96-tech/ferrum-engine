@@ -330,7 +330,14 @@ fn a_saved_game_can_be_finished() {
     let mut session = Session::start(GAME, None).unwrap();
     session.go_on_with(&file).unwrap();
     let mut later = Player::with(session, None);
-    assert!(later.at().distance(player.at()) < 0.01 && later.height_of_lift() == player.height_of_lift());
+    assert!(
+        later.at().distance(player.at()) < 0.01 && later.height_of_lift() == player.height_of_lift(),
+        "loaded at {:?} (lift {}) but saved at {:?} (lift {})",
+        later.at(),
+        later.height_of_lift(),
+        player.at(),
+        player.height_of_lift()
+    );
     later.found(2);
     finish(&mut later);
     // Whoever has won has not won again after loading.

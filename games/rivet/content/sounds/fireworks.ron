@@ -5,4 +5,5 @@
         (waves: ["sounds/firework.txt"], variants: 4, vary_pitch: 3, delay: 0.55, volume: -3),
         (waves: ["sounds/firework.txt"], variants: 4, vary_pitch: 3, delay: 1.3, volume: -5),
     ],
+    momentary: true
 )
