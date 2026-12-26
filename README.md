@@ -170,6 +170,15 @@ cargo run --release -p ferrum_launch --bin inspect_model -- models/t.ron --json 
 
 `--strict` thoát với mã 1 khi lưới có lỗi, tiện cho script kiểm tra tự động. Cạnh hở và đỉnh trùng chỉ báo cáo, không tính là lỗi: sheet vốn hở, còn đỉnh trùng thường là nhiễu đường may của hình do engine sinh ra.
 
+Chụp ảnh model từ sáu góc rồi ghép thành một tấm, để proportions, khe hở và texture kéo giãn thấy ngay trong một ảnh:
+
+```bash
+cargo run --release -p ferrum_launch --bin turntable -- games/rivet/content/models/robot.ron
+cargo run --release -p ferrum_launch --bin turntable -- models/robot.ron --clip Walk --out walk.png
+```
+
+Sáu góc: front, back, left, right, three-quarter, và một tile normal-shading để soi shading. `--clip` chuyển sang dải ảnh theo thời gian của clip (mặc định 8 frame, `--frames` để đổi). `--size W,H` đổi kích thước từng tile, `--json` in metadata. Cần một GPU headless; thoát mã 2 nếu không load được.
+
 | Tùy chọn | Để làm gì |
 |---|---|
 | `--input` | Bấm phím, bấm nút, gõ chữ, chụp ảnh giữa chừng |
