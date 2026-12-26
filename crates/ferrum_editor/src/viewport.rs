@@ -58,6 +58,14 @@ pub struct Viewport {
     pub sculpt_radius: f32,
     /// How much height each stroke adds, in centimetres; negative digs.
     pub sculpt_amount: f32,
+    /// Drag-sculpts the loaded mesh under the pointer instead of the ground.
+    pub mesh_sculpt_on: bool,
+    /// Brush radius for the mesh drag, cm.
+    pub mesh_sculpt_radius: f32,
+    /// Brush amount for the mesh drag, cm along each vertex normal.
+    pub mesh_sculpt_amount: f32,
+    /// Stroke centres the drag queued this frame; the Sculpt Mesh panel drains them.
+    pub mesh_sculpt_points: Vec<Vec3>,
     /// Every stroke so far, so each rebuild keeps the ones before it.
     paints: Vec<(Vec2, f32, f32)>,
     drag: Option<Drag>,
@@ -109,6 +117,10 @@ impl Viewport {
             sculpt_on: false,
             sculpt_radius: 300.0,
             sculpt_amount: 40.0,
+            mesh_sculpt_on: false,
+            mesh_sculpt_radius: 30.0,
+            mesh_sculpt_amount: 10.0,
+            mesh_sculpt_points: Vec::new(),
             paints: Vec::new(),
             drag: None,
             hovered: None,
@@ -476,6 +488,19 @@ impl Viewport {
 
     /// Raises or lowers the ground under the pointer while the left button drags.
     fn sculpt(&mut self, ui: &Ui, work: &mut Work, response: &Response) {
+        if self.mesh_sculpt_on {
+            let down =
+                response.is_pointer_button_down_on() && ui.input(|input| input.pointer.button_down(PointerButton::Primary));
+            if down {
+                if let Some(at) = response.hover_pos().filter(|at| self.rect.contains(*at)) {
+                    let ray = self.image().ray(self.inside(at));
+                    if let Some((_, touch)) = work.touch(&ray, &[]) {
+                        self.mesh_sculpt_points.push(ray.at(touch.distance));
+                    }
+                }
+            }
+            return;
+        }
         if !self.sculpt_on {
             return;
         }

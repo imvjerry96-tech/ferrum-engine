@@ -3,6 +3,7 @@
 //! working vertices live in this panel until the export button says so.
 
 use std::{path::{Path, PathBuf}, sync::Arc};
+use crate::texts::tr;
 
 use egui::{Slider, Ui};
 use ferrum_asset::{
@@ -154,7 +155,18 @@ fn guess_root(file: &Path) -> PathBuf {
 
 /// The panel body: load, brush, push, reset, export.
 impl MeshSculpt {
-    pub fn show(&mut self, ui: &mut Ui) {
+    /// One stroke at an explicit centre, the drag brush's entry point.
+    pub fn push_at(&mut self, centre: ferrum_core::Vec3, radius: f32, amount: f32) -> usize {
+        let Some(working) = &mut self.working else { return 0 };
+        ferrum_asset::sculpt::stroke(working, centre, radius, amount)
+    }
+
+    /// Apply the stroke centres the viewport queued, one stroke each.
+    pub fn drain(&mut self, points: &[ferrum_core::Vec3], radius: f32, amount: f32) -> usize {
+        points.iter().map(|p| self.push_at(*p, radius, amount)).sum()
+    }
+
+    pub fn show(&mut self, ui: &mut Ui, viewport: &mut crate::viewport::Viewport) {
         ui.horizontal(|ui| {
             ui.label("model");
             ui.text_edit_singleline(&mut self.path);
@@ -171,8 +183,14 @@ impl MeshSculpt {
             });
         }
         self.center = center;
-        ui.add(Slider::new(&mut self.radius, 1.0..=200.0).text("radius"));
-        ui.add(Slider::new(&mut self.amount, -100.0..=100.0).text("amount"));
+        ui.toggle_value(&mut viewport.mesh_sculpt_on, tr("Drag sculpt"));
+        ui.add(Slider::new(&mut viewport.mesh_sculpt_radius, 1.0..=200.0).text("radius"));
+        ui.add(Slider::new(&mut viewport.mesh_sculpt_amount, -100.0..=100.0).text("amount"));
+        if !viewport.mesh_sculpt_points.is_empty() {
+            let queued = viewport.mesh_sculpt_points.drain(..).collect::<Vec<_>>();
+            let moved = self.drain(&queued, viewport.mesh_sculpt_radius, viewport.mesh_sculpt_amount);
+            self.note = format!("{moved} vertices moved under the brush");
+        }
         ui.horizontal(|ui| {
             if ui.button("Push").clicked() {
                 self.push();
@@ -231,5 +249,17 @@ mod tests {
         let file = std::fs::read(dir.join("sculpted.glb")).unwrap();
         assert_eq!(&file[0..4], b"glTF", "the file must be a .glb");
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn a_queued_drag_stroke_moves_vertices_and_reset_puts_them_back() {
+        let mut desk = desk();
+        let before = desk.working.clone().unwrap();
+        let centre = ferrum_core::Vec3::new(0.0, 0.0, 90.0);
+        let moved = desk.drain(&[centre, centre], 200.0, 10.0);
+        assert!(moved > 0, "the brush touched something: {moved}");
+        assert!(desk.working.as_ref().unwrap() != &before, "the vertices moved");
+        desk.reset();
+        assert!(desk.working.as_ref().unwrap() == &before, "reset restores the file");
     }
 }

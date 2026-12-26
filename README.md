@@ -267,14 +267,19 @@ có lock; squash 0.6 chạm scale; lock joint không tồn tại thì nothing.
 
 ## Sculpt Mesh (editor)
 
-Trang **Sculpt Mesh** trong editor đẩy vertex của mesh đã chọn: brush có tâm
-(x/y/z slider), bán kính và lượng đẩy; `Push` chạy một nhát `sculpt::stroke`
-với falloff `1 - (d/r)^2` theo normal riêng từng vertex, `Reset` trả về
-đúng file, `Export .glb` bake mesh đã sculpt (bounds tính lại, topology giữ
-nguyên). Working vertices nằm trong panel cho tới khi export. `sculpt::stroke`
-ở `ferrum_asset` có ba test: centre đẩy đầy đủ, rim không nhúc nhích, mỗi
-vertex đi theo normal của nó. Hai test panel: push move + reset restores,
-export magic `glTF`. Trang Sculpt cũ vẫn là terrain sculpt riêng.
+Trang **Sculpt Mesh** đẩy vertex bằng brush: toggle **Drag sculpt** bắt
+viewport raycast con trỏ vào mesh (`work.touch` → điểm chạm) và xếp trung
+tâm stroke vào hàng đợi; panel drain hàng đợi mỗi frame và gọi
+`sculpt::stroke` từng điểm — vertex đi theo normal riêng của nó với falloff
+`1 - (d/r)^2`, mượt như terrain sculpt. `sculpt::pick` (Möller–Trumbore,
+triangle gần nhất) là đường raycast riêng khi không cần scene touch. Reset
+trả đúng file, `Export .glb` bake mesh đã sculpt (bounds tính lại, topology
+giữ nguyên). Working vertices nằm trong panel cho tới khi export.
+
+`sculpt::stroke` ở `ferrum_asset` có bốn test: centre đẩy đầy đủ, rim không
+nhúc nhích, mỗi vertex đi theo normal của nó, và `pick` ray meet sheet. Ba
+test panel: push move + reset restores, export magic `glTF`, và drag queue
+drain move + reset. Trang Sculpt cũ vẫn là terrain sculpt riêng.
 
 ## Keys (editor)
 
