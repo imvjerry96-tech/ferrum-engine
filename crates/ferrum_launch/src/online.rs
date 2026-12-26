@@ -39,6 +39,13 @@ const WIDGET: &str = "engine/online.ron";
 const FAREWELL: &str = "the host has closed the game";
 
 impl Session {
+    /// Lets a relay know that the host is here, see [`Host::via`](ferrum_net::Host::via).
+    pub fn announce_via(&mut self, address: SocketAddr) {
+        if let Online::Host(hosting) = &mut self.online {
+            hosting.announce_via(address);
+        }
+    }
+
     /// Whether others take part, or this takes part in the game of another.
     pub fn is_online(&self) -> bool {
         !matches!(self.online, Online::Alone)

@@ -126,6 +126,10 @@ impl Session {
         session.port = options.port;
         if options.host || options.serve {
             session.host_at(options.port, options.serve)?;
+            if let Some(via) = &options.via {
+                let address = via.parse().map_err(|error| format!("--via {via}: {error}"))?;
+                session.announce_via(address);
+            }
         } else if let Some(address) = &options.join {
             session.join_at(address)?;
         }

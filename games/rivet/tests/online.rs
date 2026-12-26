@@ -73,6 +73,61 @@ fn seconds(text: &str) -> f32 {
 }
 
 #[test]
+#[ignore = "three programs over real sockets; run with --ignored on a quiet one"]
+fn a_relay_carries_a_handshake_between_two_programs() {
+    let relay_port = free_port();
+    let relay_address = format!("127.0.0.1:{relay_port}");
+    let relay = Command::new(program())
+        .args(["--headless", "--mute", "--relay", &relay_port.to_string()])
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .expect("the relay starts");
+    let _relay = HostGuard(relay);
+    thread::sleep(Duration::from_millis(300));
+    let host_port = free_port();
+    let host = Command::new(program())
+        .args([
+            "--headless",
+            "--mute",
+            "--host",
+            "--port",
+            &host_port.to_string(),
+            "--via",
+            &relay_address,
+            "--exit-after",
+            "45",
+        ])
+        .spawn()
+        .expect("the host starts");
+    let _host = HostGuard(host);
+    thread::sleep(Duration::from_millis(800));
+    let mut last = String::new();
+    let mut joined = None;
+    for attempt in 1..=5 {
+        last = run(
+            &[
+                "--headless",
+                "--mute",
+                "--join",
+                &relay_address,
+                "--exit-after",
+                "8",
+                "--dump-state",
+            ],
+            Duration::from_secs(60),
+        );
+        if robots(&last) >= 2 {
+            joined = Some(last.clone());
+            break;
+        }
+        eprintln!("guest attempt {attempt} did not join through the relay; trying again");
+    }
+    let guest = joined.unwrap_or_else(|| panic!("no guest joined through the relay:\n{last}"));
+    assert!(robots(&guest) >= 2, "the guest sees both robots:\n{guest}");
+}
+
+#[test]
 #[ignore = "rivet-to-rivet loopback drops packets on a busy machine; run with --ignored on a quiet one"]
 fn two_programs_share_one_game_over_real_sockets() {
     let port = free_port();

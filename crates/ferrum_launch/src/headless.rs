@@ -61,8 +61,23 @@ impl Party {
         scripts.extend(options.other_inputs.iter().cloned());
         scripts.resize(sessions.len(), Script::default());
         let mut party = Self { sessions, scripts, renderers: Vec::new() };
+        // A guest that waits for the others keeps real time too, for the same
+        // reason the frame loop below does: the handshake runs on game time, so
+        // a wait loop that races would spend the guest's patience before an
+        // answer that arrives in real time — through a relay perhaps — can be
+        // read. The anchor is taken once.
+        let paced = party.sessions[0].is_online() && options.players == 1;
+        let anchor = Instant::now();
         let mut left = LONGEST_WAIT;
+        let mut frame = 0u32;
         while !party.sessions.iter().all(Session::is_playing) {
+            if paced {
+                let target = Duration::from_secs_f64(f64::from(frame) * f64::from(STEP));
+                let spent = anchor.elapsed();
+                if spent < target {
+                    thread::sleep(target - spent);
+                }
+            }
             left -= STEP;
             if left < 0.0 {
                 return Err("some of the players do not get into the game".into());
@@ -70,6 +85,7 @@ impl Party {
             for session in &mut party.sessions {
                 session.tick(STEP, options.size);
             }
+            frame += 1;
         }
         Ok(party)
     }

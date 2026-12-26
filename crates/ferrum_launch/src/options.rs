@@ -40,6 +40,10 @@ Options:
 
 With others:
   --host              let others into this game
+  --relay PORT        forward packets between two computers that cannot reach
+                      each other; a room of its own
+  --via ADDRESS       the relay a host introduces itself to, for guests who
+                      cannot answer it directly
   --join ADDRESS      take part in the game of another computer, such as
                       192.168.1.20; `lan` looks for one in the local network
   --serve             run the game for others, without a window and a player
@@ -114,6 +118,10 @@ pub struct Options {
     pub host: bool,
     pub serve: bool,
     pub join: Option<String>,
+    /// A room the host and its guests meet in when they cannot reach each other.
+    pub relay: Option<u16>,
+    /// The relay a host introduces itself to.
+    pub via: Option<String>,
     pub port: u16,
     pub name: Option<String>,
     pub players: usize,
@@ -164,6 +172,8 @@ impl Default for Options {
             host: false,
             serve: false,
             join: None,
+            relay: None,
+            via: None,
             port: PORT,
             name: None,
             players: 1,
@@ -266,6 +276,8 @@ impl Options {
                 "--host" => options.host = true,
                 "--serve" => (options.serve, options.headless) = (true, true),
                 "--join" => options.join = Some(value()?),
+                "--relay" => options.relay = Some(number(&name, &value()?)?),
+                "--via" => options.via = Some(value()?),
                 "--port" => options.port = number(&name, &value()?)?,
                 "--name" => options.name = Some(value()?),
                 "--players" => {
@@ -285,6 +297,12 @@ impl Options {
             return Err(
                 "--players has everybody in one program, so it does not go with --host, --serve or --join".into()
             );
+        }
+        if options.relay.is_some() && (options.host || options.serve || options.join.is_some()) {
+            return Err("--relay is a room of its own: it does not go with --host, --serve or --join".into());
+        }
+        if options.via.is_some() && !(options.host || options.serve) {
+            return Err("--via names a relay for a host: put --host or --serve beside it".into());
         }
         if options.join.is_some() && (options.host || options.serve) {
             return Err("nobody can be host and guest at the same time".into());

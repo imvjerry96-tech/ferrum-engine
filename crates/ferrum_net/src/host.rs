@@ -31,6 +31,10 @@ pub struct Host {
     events: Vec<Event>,
     /// When it last looked.
     now: f64,
+    /// A relay guests behind a router can reach, if there is one.
+    via: Option<SocketAddr>,
+    /// When the relay last heard from us.
+    called: f64,
 }
 
 /// Nobody has to wait for a host that is gone.
@@ -53,7 +57,15 @@ impl Host {
             secret: RandomState::new(),
             events: Vec::new(),
             now: 0.0,
+            via: None,
+            called: 0.0,
         }
+    }
+
+    /// Introduces the host to a relay, so a guest behind a router that the
+    /// host cannot answer can still be reached through it.
+    pub fn via(&mut self, address: SocketAddr) {
+        self.via = Some(address);
     }
 
     pub fn address(&self) -> SocketAddr {
@@ -63,6 +75,12 @@ impl Host {
     /// Takes in what has arrived. Everything else is found at the connections.
     pub fn receive(&mut self, now: f64) -> Vec<Event> {
         self.now = now;
+        if let Some(via) = self.via {
+            if now - self.called >= 0.5 {
+                self.called = now;
+                self.wire.send(now, via, b"reg");
+            }
+        }
         while let Some((from, bytes)) = self.wire.receive(now) {
             // Whatever makes no sense was not meant for us.
             let _ = self.take(now, from, &bytes);

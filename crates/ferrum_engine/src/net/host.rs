@@ -143,6 +143,12 @@ const MOST_COMMANDS: usize = 240;
 const LOSE_SIGHT: f32 = 1.2;
 
 impl Hosting {
+    /// Lets a relay know that the host is here, so a guest behind a router
+    /// that the host cannot answer can still be reached through it.
+    pub fn announce_via(&mut self, address: SocketAddr) {
+        self.host.via(address);
+    }
+
     /// Waits for guests who run the same program, see [`protocol`](super::protocol).
     pub fn new(wire: impl Wire + 'static, protocol: u64, name: &str) -> Self {
         Self {

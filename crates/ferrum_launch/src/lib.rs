@@ -94,6 +94,9 @@ pub fn run_with_editor(game: Game, editor: Program) -> ExitCode {
     if options.help {
         return finish(writeln!(io::stdout(), "{}\n\n{}", game.title, options::HELP).map_err(Box::from));
     }
+    if let Some(port) = options.relay {
+        return finish(ferrum_net::relay(port).map_err(Box::from));
+    }
     if options.check {
         return finish(pack::content(&game, &options).map_err(Box::from).and_then(|assets| {
             match &check(&game, &assets.into())[..] {

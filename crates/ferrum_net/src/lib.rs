@@ -17,10 +17,12 @@
 
 mod connection;
 mod guest;
+mod relay;
 mod host;
 mod wire;
 
 pub use connection::{Connection, MAX_PAYLOAD};
+pub use relay::relay;
 pub use guest::{Guest, Stage};
 pub use host::{Event, GuestId, Host};
 pub use wire::{Air, AirWire, Rough, Socket, Weather, Wire, own_address, resolve};
