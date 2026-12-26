@@ -824,7 +824,7 @@ dependencies = [
 
 [[package]]
 name = "ferrum_asset"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "bytemuck",
  "ferrum_core",
@@ -843,7 +843,7 @@ dependencies = [
 
 [[package]]
 name = "ferrum_audio"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "cpal",
  "ferrum_asset",
@@ -852,14 +852,14 @@ dependencies = [
 
 [[package]]
 name = "ferrum_core"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "glam 0.33.12",
 ]
 
 [[package]]
 name = "ferrum_editor"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "bytemuck",
  "egui",
@@ -880,7 +880,7 @@ dependencies = [
 
 [[package]]
 name = "ferrum_engine"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "ferrum_asset",
  "ferrum_core",
@@ -896,7 +896,7 @@ dependencies = [
 
 [[package]]
 name = "ferrum_launch"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "ferrum_asset",
  "ferrum_audio",
@@ -917,7 +917,7 @@ dependencies = [
 
 [[package]]
 name = "ferrum_macros"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -926,7 +926,7 @@ dependencies = [
 
 [[package]]
 name = "ferrum_navigation"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "ferrum_core",
  "ferrum_physics",
@@ -935,14 +935,14 @@ dependencies = [
 
 [[package]]
 name = "ferrum_net"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "ferrum_core",
 ]
 
 [[package]]
 name = "ferrum_object"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "ferrum_core",
  "ferrum_macros",
@@ -950,7 +950,7 @@ dependencies = [
 
 [[package]]
 name = "ferrum_physics"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "ferrum_core",
  "rapier3d",
@@ -959,7 +959,7 @@ dependencies = [
 
 [[package]]
 name = "ferrum_render"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "bytemuck",
  "ferrum_asset",
@@ -972,7 +972,7 @@ dependencies = [
 
 [[package]]
 name = "ferrum_script"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "ferrum_asset",
  "ferrum_core",
@@ -984,7 +984,7 @@ dependencies = [
 
 [[package]]
 name = "ferrum_ui"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "bytemuck",
  "cosmic-text",
@@ -3003,7 +3003,7 @@ dependencies = [
 
 [[package]]
 name = "rivet"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "ferrum_asset",
  "ferrum_core",
