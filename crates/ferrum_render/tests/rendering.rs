@@ -72,7 +72,7 @@ fn a_still_camera_renders_its_shadows_once() {
     let mut scene = scene();
     image(&mut renderer, &scene, 2);
     let after_two = renderer.shadow_passes();
-    assert!(after_two > 0, "the first frames draw their shadows");
+    assert_eq!(after_two, 16, "the first frame pages every cascade");
     image(&mut renderer, &scene, 2);
     assert_eq!(renderer.shadow_passes(), after_two, "a still camera does not redraw its shadow maps");
     scene.view.location += vec3(1.0, 0.0, 0.0);
@@ -80,7 +80,8 @@ fn a_still_camera_renders_its_shadows_once() {
     assert_eq!(renderer.shadow_passes(), after_two, "a step inside a page keeps the pages");
     scene.view.location += vec3(3000.0, 0.0, 0.0);
     image(&mut renderer, &scene, 1);
-    assert_eq!(renderer.shadow_passes(), after_two + 4, "crossing a page redraws the cascades");
+    let moved = renderer.shadow_passes();
+    assert!(moved > after_two && moved <= after_two + 16, "crossing a page redraws its pages");
 }
 
 fn image(renderer: &mut Renderer, scene: &RenderScene, frames: u32) -> Capture {

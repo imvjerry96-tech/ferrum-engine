@@ -51,7 +51,7 @@ pub(crate) struct FrameUniform {
     pub outlines: u32,
     pub previous_up: Vec3,
     pub fog_reach: f32,
-    pub views: [CullView; 5],
+    pub views: [CullView; 17],
     pub pyramid_offsets: [u32; 16],
     pub pyramid_size: [u32; 2],
     pub sun_haze: f32,
@@ -290,7 +290,9 @@ pub(crate) struct Cascade {
 }
 
 impl Cascade {
-    /// Encloses everything that can cast a shadow into this cascade.
+    /// Encloses everything that can cast a shadow into this cascade.  The pages
+    /// of `page_views` subdivide it; tests still check the whole box.
+    #[cfg(test)]
     pub fn cull_view(&self, detail: f32) -> CullView {
         let side = |axis: Vec3, center: f32| axis.extend(self.radius - center);
         let [x, y, z] = self.axes;
@@ -304,12 +306,38 @@ impl Cascade {
             ],
             unused: 0.0,
             smallest: self.uniform.texel,
-            // Lookups keep half a texel away from surfaces, which is as much
-            // as a simpler version of them may stick out.
             nearest: self.near.max(self.uniform.texel * 0.5 * detail),
             detail,
         }
     }
+
+    /// One culling view per quarter of the cascade, so a page can be rendered
+    /// and cached on its own.
+    pub fn page_views(&self, detail: f32) -> [CullView; 4] {
+        let [x, y, z] = self.axes;
+        let half = self.radius / 2.0;
+        let page = |dx: f32, dy: f32| {
+            // `self.center` is already in the cascade's own basis, so a page
+            // centre sits `dx` along the first axis and `dy` along the second.
+            let center = Vec3::new(self.center.x + dx, self.center.y + dy, self.center.z);
+            let side = |axis: Vec3, off: f32| axis.extend(half - off);
+            CullView {
+                planes: [
+                    side(x, center.x),
+                    side(-x, -center.x),
+                    side(y, center.y),
+                    side(-y, -center.y),
+                    (-z).extend(center.z + self.radius),
+                ],
+                unused: 0.0,
+                smallest: self.uniform.texel,
+                nearest: self.near.max(self.uniform.texel * 0.5 * detail),
+                detail,
+            }
+        };
+        [page(-half, -half), page(half, -half), page(-half, half), page(half, half)]
+    }
+
 }
 
 /// Sub-pixel offset of a frame, in pixels: so many points spread over the pixel.

@@ -9,8 +9,8 @@ use crate::{
     culling::{Candidates, Culling, Pyramid, Raster, Resolve, SURFACE_FORMATS, VIEWS},
     fields::Instances,
     fog::{self, Fog},
-    frame::{self, Camera, CascadeUniform, FrameUniform, Instance, LampUniform, NEAR, Rows, SHADOW_SIZE},
-    scene::View,
+    frame::{self, Camera, CullView, FrameUniform, Instance, LampUniform, NEAR, Rows, SHADOW_SIZE},
+
     interface::Interface,
     outline::{Outline, chosen},
     particles::Particles,
@@ -78,8 +78,8 @@ pub struct Renderer {
     previous_rows: HashMap<u64, Rows>,
     previous_camera: Option<Camera>,
     previous_time: f32,
-    /// What each shadow map last saw; equal means nothing moved.
-    shadow_hashes: [u64; 4],
+    /// What each page of shadow last saw; equal means nothing moved.
+    page_hashes: [u64; 17],
     shadow_passes: u64,
     /// Frames since the last cut.
     age: u32,
@@ -120,34 +120,21 @@ struct Screen {
     pipelines: HashMap<TextureFormat, RenderPipeline>,
 }
 
-/// What a shadow map has to remember: everything that moves the light-space
-/// view volume, rounded so a still camera stops asking for new ones.
-fn shadow_hash(view: &View, sun: Vec3, cascade: &CascadeUniform) -> u64 {
+/// What a page of shadow has to remember: its own quarter of the light box,
+/// rounded so a still camera stops asking for new pages.
+fn page_hash(view: &CullView, radius: f32) -> u64 {
     let mut hash = 0xcbf2_9ce4_8422_2325u64;
     let mut feed = |value: f32, scale: f32| {
         for byte in (((value * scale).round() as i64) as u64).to_le_bytes() {
             hash = (hash ^ u64::from(byte)).wrapping_mul(0x1_0000_0001_b3);
         }
     };
-    // A page is an eighth of the cascade: moving inside one keeps its cache.
-    let page = 8.0 / cascade.far;
-    feed(view.location.x, page);
-    feed(view.location.y, page);
-    feed(view.location.z, page);
-    feed(view.rotation.pitch, 1_000.0);
-    feed(view.rotation.yaw, 1_000.0);
-    feed(view.rotation.roll, 1_000.0);
-    feed(view.field_of_view, 100.0);
-    feed(sun.x, 10_000.0);
-    feed(sun.y, 10_000.0);
-    feed(sun.z, 10_000.0);
-    feed(cascade.texel, 10_000.0);
-    feed(cascade.far, 10.0);
-    // One page of world is one step of the hash, so texel snapping inside a
-    // page does not invalidate it.
-    let step = 8192.0 * cascade.texel / cascade.far;
-    for value in cascade.view_proj.to_cols_array() {
-        feed(value, step);
+    let w = 4.0 / radius;
+    for plane in view.planes {
+        feed(plane.x, 10_000.0);
+        feed(plane.y, 10_000.0);
+        feed(plane.z, 10_000.0);
+        feed(plane.w, w);
     }
     hash
 }
@@ -254,7 +241,7 @@ impl Renderer {
             previous_rows: HashMap::new(),
             previous_camera: None,
             previous_time: 0.0,
-            shadow_hashes: [u64::MAX; 4],
+            page_hashes: [u64::MAX; 17],
             shadow_passes: 0,
             age: 0,
             index: 0,
@@ -414,17 +401,35 @@ impl Renderer {
         let views = if scene.sun.is_some() { VIEWS } else { 1 };
         let has_history = self.age > 0;
         self.culling.find(&mut recorder, queue, &candidates, &targets.pyramid, views, has_history);
-        // A shadow map only changes when the light-space view volume does; a
-        // still camera keeps what it already rendered, the first step of paging.
-        let sun_dir = scene.sun.map_or(Vec3::NEG_Z, |sun| sun.direction.normalize());
+        // A page only changes when its own quarter of the light box moves; a
+        // still camera keeps the pages it already rendered.
         for (layer, cascade) in tables.shadow_layers.iter().zip(0..) {
-            let hash = shadow_hash(&scene.view, sun_dir, &uniform.cascades[cascade as usize]);
-            if has_history && self.shadow_hashes[cascade as usize] == hash {
+            let radius = uniform.cascades[cascade as usize].texel * 1024.0;
+            let changed = (0..4u32).any(|page| {
+                let view = 1 + cascade * 4 + page;
+                self.page_hashes[view as usize] != page_hash(&uniform.views[view as usize], radius)
+            });
+            if has_history && !changed {
                 continue;
             }
-            self.shadow_hashes[cascade as usize] = hash;
-            self.shadow_passes += 1;
-            self.raster.draw_shadows(&mut recorder, &self.culling, cascade, layer);
+            // A cleared map loses every page of the cascade, so all four redraw.
+            for page in 0..4u32 {
+                let view = 1 + cascade * 4 + page;
+                self.page_hashes[view as usize] = page_hash(&uniform.views[view as usize], radius);
+                self.shadow_passes += 1;
+                let x = (page % 2) * SHADOW_SIZE / 2;
+                // Reading flips NDC y (`ndc_to_uv`), so the first pair of
+                // pages lands in the bottom half of the map.
+                let y = SHADOW_SIZE / 2 - (page / 2) * SHADOW_SIZE / 2;
+                self.raster.draw_shadows(
+                    &mut recorder,
+                    &self.culling,
+                    view,
+                    layer,
+                    page == 0,
+                    [x, y, SHADOW_SIZE / 2, SHADOW_SIZE / 2],
+                );
+            }
         }
         self.raster.draw(&mut recorder, &self.culling, &targets.triangles.view, &depth.view, 0);
         self.culling.build_pyramid(&mut recorder, &targets.pyramid, &depth.view);
@@ -613,7 +618,6 @@ impl Renderer {
         let previous = self.previous_camera.as_ref().filter(|_| self.age > 0).unwrap_or(camera);
         let detail = camera.detail(shown_size.y) / PIXEL_ERROR;
         let pyramid = &self.targets.pyramid;
-        let shadows = cascades.each_ref().map(|c| c.cull_view(detail));
         let foggy = sky.filter(|sky| sky.fog_density > 0.0);
         let fog_reach = foggy.and_then(|sky| sky.fog_reach).map_or(0.0, |reach| reach.max(100.0));
         FrameUniform {
@@ -653,7 +657,16 @@ impl Renderer {
             outlines: 0,
             previous_up: previous.up,
             fog_reach,
-            views: [camera.cull_view(detail), shadows[0], shadows[1], shadows[2], shadows[3]],
+            views: {
+                let mut views = [camera.cull_view(detail); 17];
+                for (i, cascade) in cascades.each_ref().iter().enumerate() {
+                    let pages = cascade.page_views(detail);
+                    for p in 0..4 {
+                        views[1 + i * 4 + p] = pages[p];
+                    }
+                }
+                views
+            },
             pyramid_offsets: pyramid.offsets,
             pyramid_size: pyramid.size,
             stars: sky.map_or(0.0, |sky| sky.stars.max(0.0)),

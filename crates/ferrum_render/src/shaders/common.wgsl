@@ -76,7 +76,7 @@ struct Frame {
     // How far the cells of fog reach, or zero without them.
     fog_reach: f32,
     // The camera and the four shadow maps.
-    views: array<CullView, 5>,
+    views: array<CullView, 17>,
     // Where the levels of the depth pyramid start.
     pyramid_offsets: array<vec4u, 4>,
     pyramid_size: vec2u,

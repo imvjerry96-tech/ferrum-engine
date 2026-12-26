@@ -17,8 +17,8 @@ use crate::{
 const REGION: u64 = 262_144;
 /// Two lists for the camera, two for what it finds in the second step, and two
 /// for each shadow map.
-const REGIONS: u64 = 12;
-pub(crate) const VIEWS: u32 = 5;
+const REGIONS: u64 = 36;
+pub(crate) const VIEWS: u32 = 17;
 /// Batches of each view that get a closer look. Also in cull.wgsl.
 const MOST_WORK: u32 = 1 << 20;
 /// No hardware has to run a shader more often than 65,535 times in one
@@ -315,13 +315,23 @@ impl Raster {
         let (color_op, depth_op) =
             if step == 0 { (LoadOp::Clear(nothing), LoadOp::Clear(0.0)) } else { (LoadOp::Load, LoadOp::Load) };
         let pipelines = [&self.solid, &self.special];
-        self.lists(recorder, culling, "geometry", &[(ids, color_op)], (depth, depth_op), 0, step * 2, pipelines);
+        self.lists(recorder, culling, [0, 0, 0, 0], "geometry", &[(ids, color_op)], (depth, depth_op), 0, step * 2, pipelines);
     }
 
-    pub fn draw_shadows(&self, recorder: &mut Recorder, culling: &Culling, cascade: u32, layer: &TextureView) {
+    pub fn draw_shadows(
+        &self,
+        recorder: &mut Recorder,
+        culling: &Culling,
+        view: u32,
+        layer: &TextureView,
+        first: bool,
+        rect: [u32; 4],
+    ) {
         let pipelines = [&self.solid_shadow, &self.special_shadow];
-        let depth = (layer, LoadOp::Clear(1.0));
-        self.lists(recorder, culling, "shadows", &[], depth, cascade + 1, 4 + cascade * 2, pipelines);
+        // The first page of a cascade clears the whole map; the rest load it and
+        // draw inside their own rectangle.
+        let depth = (layer, if first { LoadOp::Clear(1.0) } else { LoadOp::Load });
+        self.lists(recorder, culling, rect, "shadows", &[], depth, view, 2 + 2 * view, pipelines);
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -329,6 +339,7 @@ impl Raster {
         &self,
         recorder: &mut Recorder,
         culling: &Culling,
+        rect: [u32; 4],
         label: &'static str,
         colors: &[(&TextureView, LoadOp<Color>)],
         depth: (&TextureView, LoadOp<f32>),
@@ -339,6 +350,12 @@ impl Raster {
         let group = bind(recorder.device, &self.layout, &[culling.visible.as_entire_binding()]);
         let (scene, pictures) = (recorder.shared.scene, recorder.shared.pictures);
         let mut pass = recorder.draw(label, colors, Some((depth.0, Some(depth.1))));
+        if rect != [0, 0, 0, 0] {
+            let [x, y, w, h] = rect;
+            // NDC maps like the whole cascade; the scissor keeps only this
+            // page's quarter of the map, so lookups land where they should.
+            pass.set_scissor_rect(x, y, w, h);
+        }
         pass.set_bind_group(1, &group, &[]);
         pass.set_bind_group(2, scene, &[]);
         pass.set_bind_group(3, pictures, &[]);

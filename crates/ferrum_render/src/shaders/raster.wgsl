@@ -48,7 +48,9 @@ fn cluster_vertex(corner: u32, n: u32) -> Varyings {
     if order.view == 0u {
         out.clip = frame.view_proj * world;
     } else {
-        out.clip = frame.cascades[order.view - 1u].view_proj * world;
+        // Pages number views 1 + cascade * 4 + page, so the page divides out
+        // to find which cascade this view projects with.
+        out.clip = frame.cascades[(order.view - 1u) / 4u].view_proj * world;
     }
     out.id = index << 7u | triangle;
     out.material = material_index;
