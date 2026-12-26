@@ -159,15 +159,17 @@ impl Layer {
             return;
         }
         let delta = self.clip.sample(skeleton, time, true);
-        for (slot, joint) in self.mask.iter().enumerate() {
-            let Some(joint) = joint else { continue };
-            let d = &delta.0[*joint];
-            let rest = &skeleton.joints[*joint].rest;
+        for (slot, held) in self.mask.iter().enumerate() {
+            if held.is_none() {
+                continue;
+            }
+            let d = &delta.0[slot];
+            let rest = &skeleton.joints[slot].rest;
             // A sampled clip carries the joint's rest in it; the layer only
             // means to add what the rest does not already say.
             let turn = Quat::slerp(Quat::IDENTITY, rest.rotation.conjugate() * d.rotation, w);
-            pose.0[*joint].rotation = pose.0[*joint].rotation * turn;
-            pose.0[*joint].translation += (d.translation - rest.translation) * w;
+            pose.0[slot].rotation = pose.0[slot].rotation * turn;
+            pose.0[slot].translation += (d.translation - rest.translation) * w;
         }
     }
 }

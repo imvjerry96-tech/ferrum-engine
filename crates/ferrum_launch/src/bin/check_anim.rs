@@ -17,6 +17,7 @@ use ferrum_asset::animation::{Clip, ClipText};
 use ferrum_asset::from_ron;
 use ferrum_asset::model::ModelText;
 use ferrum_asset::skeleton::Skeleton;
+use ferrum_asset::{Pin, anchor_at, plant_runs};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -24,17 +25,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut content: Option<PathBuf> = None;
     let mut as_json = false;
     let mut strict = false;
+    let mut lock: Option<String> = None;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
             "--json" => as_json = true,
             "--strict" => strict = true,
+            "--lock" => {
+                i += 1;
+                lock = Some(args.get(i).ok_or("--lock needs a joint")?.clone());
+            }
             "--content" => {
                 i += 1;
                 content = Some(PathBuf::from(args.get(i).ok_or("--content needs a folder")?));
             }
             "--help" | "-h" => {
-                println!("check_anim FILE [--json] [--content DIR] [--strict]");
+                println!("check_anim FILE [--json] [--content DIR] [--strict] [--lock JOINT]");
                 println!("\nChecks the clips of a model against its skeleton, in words or numbers.");
                 println!("Exit 0 when clean, 1 with --strict and a problem, 2 on a load error.");
                 return Ok(());
@@ -52,7 +58,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let file = file.ok_or("usage: check_anim FILE [--json] [--content DIR] [--strict]")?;
 
-    match check(&file, content.as_deref()) {
+    match check(&file, content.as_deref(), lock.as_deref()) {
         Ok(report) => {
             if as_json {
                 println!("{}", serde_json::to_string_pretty(&report)?);
@@ -121,7 +127,7 @@ struct ClipReport {
     warnings: Vec<String>,
 }
 
-fn check(file: &Path, content: Option<&Path>) -> Result<Report, String> {
+fn check(file: &Path, content: Option<&Path>, lock: Option<&str>) -> Result<Report, String> {
     let abs = file.canonicalize().map_err(|_| format!("no such file {}", file.display()))?;
     let _root = match content {
         Some(c) => c.canonicalize().map_err(|e| format!("content folder {}: {e}", c.display()))?,
@@ -140,7 +146,7 @@ fn check(file: &Path, content: Option<&Path>) -> Result<Report, String> {
     names.sort();
     for name in names {
         let clip = &text.clips[name];
-        let report = check_clip(name, clip, &skeleton);
+        let report = check_clip(name, clip, &skeleton, lock);
         for joint in &report.joints {
             moved.insert(joint.clone());
         }
@@ -167,7 +173,7 @@ fn check(file: &Path, content: Option<&Path>) -> Result<Report, String> {
     })
 }
 
-fn check_clip(name: &str, clip: &ClipText, skeleton: &Skeleton) -> ClipReport {
+fn check_clip(name: &str, clip: &ClipText, skeleton: &Skeleton, lock: Option<&str>) -> ClipReport {
     let mut problems = Vec::new();
     let mut warnings = Vec::new();
     let mut joints: BTreeSet<String> = BTreeSet::new();
@@ -235,7 +241,7 @@ fn check_clip(name: &str, clip: &ClipText, skeleton: &Skeleton) -> ClipReport {
     // structural problems above; there is nothing to sample then.
     if clip.duration > 0.0 {
         if let Ok(built) = clip.build(name, skeleton) {
-            motion(&built, clip.looping, skeleton, &mut problems, &mut warnings);
+            motion(&built, clip.looping, skeleton, &mut problems, &mut warnings, lock);
         }
     }
 
@@ -254,7 +260,15 @@ fn check_clip(name: &str, clip: &ClipText, skeleton: &Skeleton) -> ClipReport {
 /// What the feet and the joints actually do over the clip: a foot under the
 /// floor, a foot sliding while it is marked in contact, and angular jumps far
 /// past the clip's own pace. Frame numbers are at 30 pictures a second.
-fn motion(clip: &Clip, looping: bool, skeleton: &Skeleton, problems: &mut Vec<String>, warnings: &mut Vec<String>) {
+fn motion(
+    clip: &Clip,
+    looping: bool,
+    skeleton: &Skeleton,
+    problems: &mut Vec<String>,
+    warnings: &mut Vec<String>,
+    lock: Option<&str>,
+) {
+    let lock = lock.and_then(|name| skeleton.find(name));
     let step = 1.0 / 30.0;
     let frames = ((clip.duration / step).ceil() as usize).max(1);
     let frame = |t: f32| (t * 30.0).round() as i64;
@@ -301,13 +315,34 @@ fn motion(clip: &Clip, looping: bool, skeleton: &Skeleton, problems: &mut Vec<St
     // planting. A foot in the air is a swing foot and exempt: only a run of
     // at least three pictures on the floor counts as a plant.
     for (name, index) in &feet {
+        // Where the foot actually is every picture, and where it landed: the
+        // lock holds it to the landing and the slide is measured after that.
+        let raw: Vec<_> = (0..=frames)
+            .map(|s| at(skeleton, clip, *index, (s as f32) * step).w_axis.truncate())
+            .collect();
+        let runs = if lock == Some(*index) { plant_runs(&raw, 1.0, 3) } else { Vec::new() };
+        let raw_worst = runs
+            .iter()
+            .map(|(first, last, anchor)| {
+                raw[*first..=*last]
+                    .iter()
+                    .map(|p| (*p - *anchor).length())
+                    .fold(0.0f32, f32::max)
+            })
+            .fold(0.0f32, f32::max);
         let mut start: Option<(i64, f32, f32)> = None;
         let mut last = 0i64;
         let mut worst = 0.0f32;
         let mut worst_frame = 0i64;
         for s in 0..=frames {
             let t = (s as f32) * step;
-            let m = at(skeleton, clip, *index, t);
+            let mut pose = clip.sample(skeleton, t.min(clip.duration), looping);
+            if let Some((anchor, weight)) = anchor_at(&runs, s, frames + 1) {
+                if let Some(chain) = skeleton.chain_to(*index) {
+                    skeleton.pin(&mut pose, &Pin { chain, anchor, weight });
+                }
+            }
+            let m = skeleton.global(&pose)[*index];
             let (x, y, z) = (m.w_axis.x, m.w_axis.y, m.w_axis.z);
             if z < 1.0 {
                 let (x0, y0) = match start {
@@ -338,6 +373,11 @@ fn motion(clip: &Clip, looping: bool, skeleton: &Skeleton, problems: &mut Vec<St
                     "{name} slides {worst:.1} cm across the floor at frames {f0}..{last} (worst at frame {worst_frame})"
                 ));
             }
+        }
+        if lock == Some(*index) {
+            warnings.push(format!(
+                "{name} locked to its landing: {worst:.1} cm of slide left (was {raw_worst:.1} cm)"
+            ));
         }
     }
 
@@ -436,7 +476,7 @@ mod tests {
         let report = check_clip(
             "Walk",
             &clip("(duration: 1.0, looping: true, turn: {\"root\": [(0, (0, 0, 0)), (1.0, (0, 0, 90))]})"),
-            &skeleton,
+            &skeleton, None
         );
         assert!(report.problems.is_empty(), "{:?}", report.problems);
         assert!(report.joints.contains(&"root".to_string()));
@@ -448,7 +488,7 @@ mod tests {
         let report = check_clip(
             "Walk",
             &clip("(duration: 1.0, turn: {\"knee\": [(0, (0, 0, 0))]})"),
-            &skeleton,
+            &skeleton, None
         );
         assert_eq!(report.problems.len(), 1);
         assert!(report.problems[0].contains("no joint knee"), "{}", report.problems[0]);
@@ -460,7 +500,7 @@ mod tests {
         let report = check_clip(
             "Walk",
             &clip("(duration: 2.0, turn: {\"root\": [(0, (0, 0, 0)), (1.0, (0, 0, 0)), (0.5, (0, 0, 0))]})"),
-            &skeleton,
+            &skeleton, None
         );
         assert!(
             report.problems.iter().any(|p| p.contains("times must go up")),
@@ -475,7 +515,7 @@ mod tests {
         let report = check_clip(
             "Walk",
             &clip("(duration: 1.0, turn: {\"root\": [(0, (0, 0, 0)), (2.0, (0, 0, 0))]})"),
-            &skeleton,
+            &skeleton, None
         );
         assert!(report.problems.is_empty(), "{:?}", report.problems);
         assert!(
@@ -491,7 +531,7 @@ mod tests {
         let report = check_clip(
             "Dip",
             &clip("(duration: 1.0, shift: {\"left_foot\": [(0, (0, 0, 0)), (0.5, (0, 0, -5)), (1.0, (0, 0, 0))]})"),
-            &skeleton,
+            &skeleton, None
         );
         assert!(
             report.problems.iter().any(|p| p.contains("below the floor")),
@@ -506,7 +546,7 @@ mod tests {
         let report = check_clip(
             "Slide",
             &clip("(duration: 1.0, shift: {\"left_foot\": [(0, (0, 0, 0)), (0.25, (6, 0, 0)), (0.5, (0, 0, 0))]}, events: [(0.0, \"step\"), (0.5, \"step\")])"),
-            &skeleton,
+            &skeleton, None
         );
         assert!(report.problems.iter().any(|p| p.contains("slides")), "{:?}", report.problems);
     }
@@ -517,7 +557,7 @@ mod tests {
         let report = check_clip(
             "Snap",
             &clip("(duration: 1.0, turn: {\"root\": [(0, (0, 0, 0)), (0.5, (0, 0, 0)), (0.55, (0, 0, 180))]})"),
-            &skeleton,
+            &skeleton, None
         );
         assert!(report.warnings.iter().any(|w| w.contains("pop")), "{:?}", report.warnings);
     }
@@ -528,10 +568,35 @@ mod tests {
         if !root.is_file() {
             return;
         }
-        let report = check(&root, None).unwrap();
+        let report = check(&root, None, None).unwrap();
         // The robot's clips move its legs and head; the key joint spins but is
         // moved, so at least the fingers (there are none) — check the shape:
         assert!(!report.clips.is_empty());
         assert!(report.problems == 0, "the rivet robot should be clean: {:?}", report.clips.iter().flat_map(|c| &c.problems).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn a_lock_holds_the_foot_to_its_landing() {
+        // A skater: the hip travels while the foot track stays put, so the
+        // foot slides across the floor. The lock pins it to where it landed.
+        let skeleton = Skeleton::new(vec![
+            ("hip".into(), None, ferrum_core::Transform::at(ferrum_core::Vec3::new(0.0, 0.0, 60.0))),
+            ("knee".into(), Some(0), ferrum_core::Transform::at(ferrum_core::Vec3::new(15.0, 0.0, -20.0))),
+            ("left_foot".into(), Some(1), ferrum_core::Transform::at(ferrum_core::Vec3::new(5.0, 0.0, -39.5))),
+        ]);
+        let built = clip("(duration: 1, looping: true, shift: {\"hip\": [(0, (0, 0, 0)), (1, (20, 0, 0))]})")
+            .build("Skater", &skeleton)
+            .expect("the fixture builds");
+
+        let mut problems = Vec::new();
+        let mut warnings = Vec::new();
+        motion(&built, true, &skeleton, &mut problems, &mut warnings, None);
+        assert!(problems.iter().any(|p| p.contains("slides")), "{problems:?}");
+
+        let mut locked = Vec::new();
+        let mut notes = Vec::new();
+        motion(&built, true, &skeleton, &mut locked, &mut notes, Some("left_foot"));
+        assert!(locked.is_empty(), "{locked:?}");
+        assert!(notes.iter().any(|w| w.contains("locked")), "{notes:?}");
     }
 }
