@@ -5,7 +5,7 @@ use std::f32::consts::TAU;
 use ferrum_core::math::damp;
 use ferrum_engine::{
     Actor, ActorId, Ctx, Handle, LinearColor, Name, Object, Rotator, TickGroup, Transform, Vec3, World,
-    components::{BoxTrigger, Cloth, Label, Particles, PointLightComponent, SceneComponent, Speaker, StaticMesh},
+    components::{BoxTrigger, Cloth, Label, Particles, PointLightComponent, SceneComponent, Speaker, StaticMesh, WaterSurface},
 };
 
 const GATE_HEIGHT: f32 = 250.0;
@@ -493,5 +493,25 @@ impl Actor for Sheet {
         cloth.sheet = "ClothSheet".into();
         ctx.add("Cloth", cloth);
         ctx.add("Look", StaticMesh { mesh: "Plane".into(), collision: false, ..StaticMesh::default() });
+    }
+}
+
+/// The pool's water: a sheet of waves drawn over the pool.
+#[derive(Default, Object)]
+pub struct PondWater;
+
+impl Actor for PondWater {
+    fn construct(&mut self, ctx: &mut Ctx) {
+        if ctx.world.assets().mesh("WaterSheet").is_err() {
+            let plane = ctx.world.assets().mesh("Plane").expect("planes are built in");
+            ctx.world.assets().remember_mesh("WaterSheet", plane);
+        }
+        let mut surface = WaterSurface::default();
+        surface.span_x = 800.0;
+        surface.span_y = 600.0;
+        surface.amp = 3.0;
+        surface.sheet = "WaterSheet".into();
+        ctx.add("WaterSurface", surface);
+        ctx.add("Look", StaticMesh { mesh: "WaterSheet".into(), collision: false, ..StaticMesh::default() });
     }
 }

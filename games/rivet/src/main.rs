@@ -39,6 +39,7 @@ fn register(classes: &mut ClassRegistry) {
     classes.register::<props::Breakable>();
     classes.register::<props::Car>();
     classes.register::<props::Sheet>();
+    classes.register::<props::PondWater>();
 }
 
 fn bind_input(input: &mut PlayerInput) {

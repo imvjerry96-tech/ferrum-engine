@@ -48,6 +48,7 @@ impl Default for ClassRegistry {
         registry.register_component::<components::Cloth>();
         registry.register_component::<components::Decal>();
         registry.register_component::<components::WaterZone>();
+        registry.register_component::<components::WaterSurface>();
         registry.register_component::<components::BoxTrigger>();
         registry.register_component::<components::CharacterMovement>();
         registry.register_component::<components::SpringArm>();

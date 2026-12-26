@@ -46,6 +46,7 @@
 
         // ---- Shallow pool with the beacon in the middle ----
         (class: "StaticMeshActor", name: "PoolFloor", location: (200, 0, -90), scale: (9, 7, 1), properties: {"Mesh.material": "materials/mosaic.ron"}),
+        (class: "PondWater", name: "PondWater", location: (200, 0, -20)),
         (class: "StaticMeshActor", name: "PoolRimNorth", location: (200, -335, -22), scale: (9, 0.3, 0.5), properties: {"Mesh.material": "materials/blocks.ron", "Mesh.tint": (1.5, 1.4, 1.25)}),
         (class: "StaticMeshActor", name: "PoolRimSouth", location: (200, 335, -22), scale: (9, 0.3, 0.5), properties: {"Mesh.material": "materials/blocks.ron", "Mesh.tint": (1.5, 1.4, 1.25)}),
         (class: "StaticMeshActor", name: "PoolRimWest", location: (-235, 0, -22), scale: (0.3, 6.4, 0.5), properties: {"Mesh.material": "materials/blocks.ron", "Mesh.tint": (1.5, 1.4, 1.25)}),

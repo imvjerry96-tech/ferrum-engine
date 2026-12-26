@@ -18,6 +18,7 @@ mod water;
 pub use camera::{Camera, SpringArm};
 pub use character_movement::{CharacterMovement, MovementMode};
 pub use cloth::Cloth;
+pub use water::WaterSurface;
 pub use decal::Decal;
 pub use collision::{BoxTrigger, Capsule};
 pub use water::WaterZone;
