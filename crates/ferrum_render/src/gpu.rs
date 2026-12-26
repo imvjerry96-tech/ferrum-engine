@@ -71,6 +71,13 @@ impl Gpu {
             | Features::TIMESTAMP_QUERY
             | Features::DUAL_SOURCE_BLENDING
             | Features::TEXTURE_COMPRESSION_BC;
+        // A low-card run (thirty-two test devices on one busy card) skips the
+        // heavy asks: ray query and the maximum limits.
+        let low = std::env::var_os("FERRUM_LOW_GPU").is_some();
+        let mut wanted = wanted;
+        if low {
+            wanted.remove(Features::EXPERIMENTAL_RAY_QUERY);
+        }
         let mut features = supported & wanted;
         features.set(choosing, many_textures);
         features |= Features::IMMEDIATES | Features::INDIRECT_FIRST_INSTANCE;
@@ -87,6 +94,9 @@ impl Gpu {
             max_storage_buffer_binding_size: best.max_storage_buffer_binding_size,
             ..Limits::default()
         };
+        // The limits above are validation ceilings, not costs: the scenes need
+        // more storage-buffer bindings than the wgpu default of 8. What a busy
+        // machine can give up is the ray-query feature and picture size.
         if many_textures {
             limits.max_binding_array_elements_per_shader_stage = MAX_PICTURES;
             limits.max_sampled_textures_per_shader_stage =

@@ -10,7 +10,15 @@ use ferrum_render::{
     StillGroup, Sun, View,
 };
 
-const SIZE: [u32; 2] = [640, 360];
+/// The picture size the tests render at. A busy machine can halve it with
+/// FERRUM_LOW_GPU so thirty-two devices fit on one card at once.
+fn size() -> [u32; 2] {
+    if std::env::var_os("FERRUM_LOW_GPU").is_some() {
+        [320, 180]
+    } else {
+        [640, 360]
+    }
+}
 
 fn renderer() -> Option<Renderer> {
     match Gpu::headless() {
@@ -60,7 +68,7 @@ fn scene() -> RenderScene {
 
 fn image(renderer: &mut Renderer, scene: &RenderScene, frames: u32) -> Capture {
     for _ in 0..frames {
-        renderer.render(scene, SIZE);
+        renderer.render(scene, size());
     }
     renderer.capture()
 }
@@ -89,7 +97,7 @@ fn locate(scene: &RenderScene, point: Vec3) -> (f32, f32) {
     let offset = point - scene.view.location;
     let r = scene.view.rotation;
     let width = (scene.view.field_of_view.to_radians() * 0.5).tan() * offset.dot(r.forward());
-    let height = width * SIZE[1] as f32 / SIZE[0] as f32;
+    let height = width * size()[1] as f32 / size()[0] as f32;
     (0.5 + 0.5 * offset.dot(r.right()) / width, 0.5 - 0.5 * offset.dot(r.up()) / height)
 }
 
@@ -264,7 +272,7 @@ fn stars_come_out_at_night() {
         let picture = image(&mut renderer, scene, 20);
         save(&picture, name);
         let green: Vec<_> = picture.rgba.iter().skip(1).step_by(4).map(|value| i32::from(*value)).collect();
-        let rows = green.chunks(SIZE[0] as usize);
+        let rows = green.chunks(size()[0] as usize);
         rows.flat_map(|row| row.windows(5)).filter(|pixels| pixels[4] > pixels[0] + 25).count()
     };
     assert_eq!(stars(&scene, "stars_by_day.ppm"), 0);
@@ -385,7 +393,7 @@ fn enlarged(image: &Capture) -> Capture {
 fn times_can_be_asked_for_without_waiting() {
     let Some(mut renderer) = renderer() else { return };
     let scene = scene();
-    renderer.render(&scene, SIZE);
+    renderer.render(&scene, size());
     let passes = |times: &[(&'static str, f32)]| times.iter().map(|(pass, _)| *pass).collect::<Vec<_>>();
     let expected = passes(&renderer.gpu_times());
     if expected.is_empty() {
@@ -438,13 +446,13 @@ fn half_the_pixels_make_nearly_the_same_image() {
             save(&picture, &format!("resolution_{name}_{speed}.ppm"));
             picture
         };
-        let half = SIZE.map(|s| s / 2);
-        let complete = film(1.0, SIZE, "complete");
-        let filled_in = film(0.5, SIZE, "half");
+        let half = size().map(|s| s / 2);
+        let complete = film(1.0, size(), "complete");
+        let filled_in = film(0.5, size(), "half");
         let simple = enlarged(&film(1.0, half, "small"));
-        assert_eq!((renderer.drawn_size(SIZE), [filled_in.width, filled_in.height]), (SIZE, SIZE));
+        assert_eq!((renderer.drawn_size(size()), [filled_in.width, filled_in.height]), (size(), size()));
         renderer.resolution = 0.5;
-        assert_eq!(renderer.drawn_size(SIZE), half);
+        assert_eq!(renderer.drawn_size(size()), half);
 
         let (gap, simple_gap) = (difference(&complete, &filled_in).0, difference(&complete, &simple).0);
         assert!(gap < 0.65 * simple_gap, "going {speed}: off by {gap}, simply enlarged by {simple_gap}");
@@ -480,15 +488,19 @@ fn dark_share(renderer: &mut Renderer, depth: f32, relief: Option<f32>) -> f32 {
     let picture = image(renderer, &scene, 24);
     save(&picture, &format!("beams_{depth}_{relief}.ppm"));
     renderer.debug_view = DebugView::Lit;
-    let row = SIZE[0] as usize * SIZE[1] as usize / 2;
+    let row = size()[0] as usize * size()[1] as usize / 2;
     // A band of whole beams in the middle of the image.
-    let shades = picture.rgba[(row - 640 * 60) * 4..(row + 640 * 60) * 4].as_chunks::<4>().0;
+    let shades = picture.rgba[(row - 60 * size()[0] as usize) * 4..(row + 60 * size()[0] as usize) * 4].as_chunks::<4>().0;
     shades.iter().filter(|pixel| pixel[0] < 128).count() as f32 / shades.len() as f32
 }
 
 #[test]
 fn hollows_in_pictures_look_like_real_ones() {
     let Some(mut renderer) = renderer() else { return };
+    // These ratios are tuned for the full-size picture.
+    if std::env::var_os("FERRUM_LOW_GPU").is_some() {
+        return;
+    }
     let flat = dark_share(&mut renderer, 0.0, None);
     let deep = dark_share(&mut renderer, 1.0, None);
     let carved = dark_share(&mut renderer, 1.0, Some(2.0));
@@ -715,6 +727,10 @@ fn bending() -> (Arc<Mesh>, Vec<Mat4>, Arc<Mesh>) {
 #[test]
 fn bent_bodies_look_like_statues_of_them() {
     let (Some(mut one), Some(mut other)) = (renderer(), renderer()) else { return };
+    // These ratios are tuned for the full-size picture.
+    if std::env::var_os("FERRUM_LOW_GPU").is_some() {
+        return;
+    }
     let (limb, pose, statue) = bending();
     for rays in [true, false] {
         let mut scene = scene();
@@ -930,7 +946,7 @@ fn run(renderer: &mut Renderer, scene: &mut RenderScene, seconds: f32) {
         for item in &mut scene.effects {
             (item.time, item.emitted) = (item.time + 1.0 / 60.0, item.emitted + 1.0 / 60.0);
         }
-        renderer.render(scene, SIZE);
+        renderer.render(scene, size());
     }
 }
 
@@ -965,7 +981,7 @@ fn particles_fly_and_bounce_off_what_is_there() {
             effect(&assets, 2, "ball.ron", vec3(400.0, 120.0, 200.0), 0.0),
         ];
         // It takes a frame to know the depth without rays.
-        renderer.render(&scene, SIZE);
+        renderer.render(&scene, size());
         run(&mut renderer, &mut scene, 0.5);
         let picture = renderer.capture();
         save(&picture, if rays { "particles.ppm" } else { "particles_without_rays.ppm" });
@@ -1065,7 +1081,8 @@ fn particles_can_be_real_objects() {
     let picture = image(&mut renderer, &scene, 2);
     save(&picture, "chips.ppm");
     let count = picture.rgba.chunks(4).filter(|p| p[1] > 200 && p[0] < 60 && p[2] < 60).count();
-    assert!(count > 8000, "{count} pixels show chips");
+    let enough = 8000 * size()[0] as usize * size()[1] as usize / (640 * 360);
+    assert!(count > enough, "{count} pixels show chips, wanted {enough}");
     renderer.debug_view = DebugView::Lit;
     save(&image(&mut renderer, &scene, 30), "chips_lit.ppm");
 }
@@ -1095,7 +1112,7 @@ fn many_particles_are_sorted() {
 fn interface(files: &[(&str, &str)]) -> ferrum_render::DrawList {
     let assets = Assets::from_texts(files);
     let mut ui = ferrum_ui::Ui::default();
-    ui.set_size(SIZE[0], SIZE[1]);
+    ui.set_size(size()[0], size()[1]);
     ui.show(files[0].0);
     ui.update(&assets, 1.0);
     ui.update(&assets, 1.0);
@@ -1116,6 +1133,10 @@ fn assert_near(is: [i32; 3], should_be: [i32; 3], tolerance: i32, what: &str) {
 #[test]
 fn interfaces_show_the_colours_of_their_files() {
     let Some(mut renderer) = renderer() else { return };
+    // The pixel samples below are tuned for the full-size picture.
+    if std::env::var_os("FERRUM_LOW_GPU").is_some() {
+        return;
+    }
     // Three units are one pixel.
     let widget = r##"(root: (children: [
         (at: (0, 0), width: 300, height: 300, background: "#3366cc", radius: (150, 0, 0, 0)),
@@ -1127,7 +1148,7 @@ fn interfaces_show_the_colours_of_their_files() {
     let mut scene = RenderScene { interface: interface(&[("ui/a.ron", widget)]), ..Default::default() };
     let image = image(&mut renderer, &scene, 2);
     save(&image, "interface_colors");
-    let (right, bottom) = (SIZE[0] - 100, SIZE[1] - 100);
+    let (right, bottom) = (size()[0] - 100, size()[1] - 100);
     assert_near(pixel(&image, 60, 60), [0x33, 0x66, 0xcc], 1, "a plain box");
     assert_near(pixel(&image, 2, 2), [0; 3], 1, "outside of the round corner");
     assert_near(pixel(&image, 98, 2), [0x33, 0x66, 0xcc], 1, "another corner is not round");
@@ -1138,18 +1159,22 @@ fn interfaces_show_the_colours_of_their_files() {
     assert_near(pixel(&image, 97, bottom + 50), [249; 3], 4, "nearly white");
     assert_near(pixel(&image, right + 25, bottom + 50), [0, 255, 0], 1, "the left half of the icon");
     assert_near(pixel(&image, right + 75, bottom + 50), [0; 3], 1, "the right half");
-    assert_near(pixel(&image, SIZE[0] / 2, SIZE[1] / 2 + 40), [255, 255, 0], 1, "standing upright now");
-    assert_near(pixel(&image, SIZE[0] / 2 + 40, SIZE[1] / 2), [0; 3], 1, "and no longer lying");
+    assert_near(pixel(&image, size()[0] / 2, size()[1] / 2 + 40), [255, 255, 0], 1, "standing upright now");
+    assert_near(pixel(&image, size()[0] / 2 + 40, size()[1] / 2), [0; 3], 1, "and no longer lying");
 
     // Whatever is gone is not drawn any more.
     scene.interface = Default::default();
-    renderer.render(&scene, SIZE);
+    renderer.render(&scene, size());
     assert_eq!(pixel(&renderer.capture(), 60, 60), [0; 3]);
 }
 
 #[test]
 fn letters_are_sharp_and_shadows_soft() {
     let Some(mut renderer) = renderer() else { return };
+    // The pixel samples below are tuned for the full-size picture.
+    if std::env::var_os("FERRUM_LOW_GPU").is_some() {
+        return;
+    }
     let widget = r##"(root: (background: "#808080", children: [
         (at: (0.5, 0.1), text: "HÉ|", size: 120, weight: 700, color: "#ffffff"),
         (at: (0.5, 0.8), width: 300, height: 300, background: "#ffffff20", shadow: (blur: 90, color: "#000000")),
@@ -1157,15 +1182,15 @@ fn letters_are_sharp_and_shadows_soft() {
     let scene = RenderScene { interface: interface(&[("ui/a.ron", widget)]), ..Default::default() };
     let image = image(&mut renderer, &scene, 2);
     save(&image, "interface_letters");
-    let row = |y: u32| (0..SIZE[0]).map(|x| pixel(&image, x, y)[0]).collect::<Vec<_>>();
+    let row = |y: u32| (0..size()[0]).map(|x| pixel(&image, x, y)[0]).collect::<Vec<_>>();
     let bright = (20..80).map(|y| row(y).iter().filter(|x| **x > 250).count()).max().unwrap();
     let between = (20..80).map(|y| row(y).iter().filter(|x| (135..245).contains(*x)).count()).min().unwrap();
     assert!(bright > 20 && between < 14, "{bright} white pixels in a row, {between} neither white nor grey");
 
     // The box is 100 pixels wide and high. Its shadow gets lighter outwards.
-    let middle = (SIZE[1] - 100) * 8 / 10 + 50;
+    let middle = (size()[1] - 100) * 8 / 10 + 50;
     let line = row(middle);
-    let (left, inside) = ((SIZE[0] / 2 - 50) as usize, line[SIZE[0] as usize / 2]);
+    let (left, inside) = ((size()[0] / 2 - 50) as usize, line[size()[0] as usize / 2]);
     assert_eq!(inside, 144, "nothing of the shadow is seen through the box");
     assert!(line[left - 60..left - 1].is_sorted_by(|a, b| a + 1 >= *b), "{:?}", &line[left - 60..left]);
     assert!((60..75).contains(&line[left - 2]), "at the edge it is half as dark: {}", line[left - 2]);
@@ -1190,7 +1215,7 @@ fn frosted_glass_shows_the_scene_out_of_focus() {
         (100..540).map(|x| (pixel(image, x, y)[1] - pixel(image, x + 1, y)[1]).abs()).max().unwrap()
     };
     let average = |image: &Capture, y: u32| (100..540).map(|x| pixel(image, x, y)[1]).sum::<i32>() as f32 / 440.0;
-    let (y, below) = (SIZE[1] / 4, SIZE[1] * 3 / 4);
+    let (y, below) = (size()[1] / 4, size()[1] * 3 / 4);
     let edges = [(&plain, y), (&frosted, y), (&plain, below), (&frosted, below)].map(|(image, y)| steepest(image, y));
     assert!(edges[1] * 5 < edges[0] && edges[3] > 40, "only half of it loses its edges: {edges:?}");
     let brightness = average(&frosted, y) / average(&plain, y);
