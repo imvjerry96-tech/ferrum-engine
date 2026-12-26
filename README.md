@@ -308,8 +308,11 @@ Thêm hoặc xoá cả track: `addtrack actors PoolFloor 1.0 [300,0,-200]` tạo
   đánh nhanh và xe arcade: lại gần xe thì cần Walk lái nó. Vải đã có dạng mass-spring rủ xuống sàn
   và render thành mesh dựng lại mười lần mỗi giây. Chưa có xe có bánh thật.
 - **Mạng:** đã mã hóa, và có bù trễ: mỗi actor giữ vài giây vị trí (`position_at`) nên
-  cú bắn soi lại đúng chỗ mục tiêu đứng lúc bóp cò. Mới thử giữa các world giả lập cùng
-  một máy, kể cả với mạng xấu; chưa thử giữa hai máy thật.
+  cú bắn soi lại đúng chỗ mục tiêu đứng lúc bóp cò. Đã thử giữa các world giả lập cùng
+  một máy, kể cả với mạng xấu, và giữa hai program thật qua UDP loopback
+  (`games/rivet/tests/online.rs`: một program host, một guest join và chơi chung,
+  chạy bằng `--ignored` vì loopback rớt gói khi máy bận — máy quiet thì pass trong
+  ~10 giây).
 - **Công cụ:** đã có cửa sổ chỉnh sửa mức (`rivet --edit`: menu, outliner, viewport 3D, panel Details, content browser),
   tab **Sequencer** kéo-thả cho cinematic (scrub, play, kéo key/event/sound theo thời gian, lưu lại file), tab
   **Sculpt** nặn địa hình bằng chuột (kéo trong viewport để nâng hoặc hạ đất, chỉnh bán kính và lực) và tab
