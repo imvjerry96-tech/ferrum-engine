@@ -502,8 +502,14 @@ impl Viewport {
             name = Some(terrain.terrain.as_str().to_owned());
         }
         if let Some(name) = name {
+            let began = std::time::Instant::now();
             let made = work.assets().terrain_painted(&name, &self.paints);
-            eprintln!("[SCULPT] {name} paints={} point={point:?} ok={}", self.paints.len(), made.is_ok());
+            eprintln!(
+                "[SCULPT] {name} paints={} point={point:?} ok={} ms={:.1}",
+                self.paints.len(),
+                made.is_ok(),
+                began.elapsed().as_secs_f32() * 1000.0
+            );
         } else {
             eprintln!("[SCULPT] no Terrain component in the level");
         }
