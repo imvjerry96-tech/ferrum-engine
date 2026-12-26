@@ -3,7 +3,7 @@ use std::{
     sync::Arc,
 };
 
-use ferrum_asset::{Animator, Assets, Mesh, Pose, Skeleton};
+use ferrum_asset::{Animator, Assets, Mesh, Pose, Skeleton, apply_delta, parent_chain, pin_chain};
 use ferrum_core::{LinearColor, Mat4, Name, Quat, Reader, Rotator, Transform, Vec3, Writer, math::damp};
 use ferrum_object::{Handle, Object, Pack};
 use crate::{ActorId, World};
@@ -40,6 +40,13 @@ pub struct SkeletalMesh {
     /// How much feet adapt to uneven ground. Needs `legs` in the motion file.
     #[property(category = "Animation", min = 0.0, max = 1.0)]
     pub feet_on_ground: f32,
+    /// The joint whose chain is pinned to where it stood when the lock caught
+    /// it. Empty leaves the path alone, which is the default and costs nothing.
+    #[property(category = "Animation")]
+    pub lock: Name,
+    /// The cartoon pull on top of the motion, 0 to 1. 0 leaves the path alone.
+    #[property(category = "Animation", min = 0.0, max = 1.0)]
+    pub squash: f32,
     #[doc(hidden)]
     #[state]
     pub numbers: BTreeMap<String, f32>,
@@ -112,6 +119,12 @@ pub struct Inner {
     skinning: Vec<Mat4>,
     complained: bool,
     ragdoll: Option<Ragdoll>,
+    /// The pose the last tick actually posed with, lock and squash included.
+    posed: Option<Pose>,
+    /// The pose before the squash of the last tick, for delta speeds.
+    prev: Option<Pose>,
+    /// Where a spot lock caught its joint: state, joint, anchor, chain.
+    spot: Option<(String, usize, Vec3, Vec<usize>)>,
 }
 
 #[derive(Clone, Copy)]
@@ -137,6 +150,8 @@ impl Default for SkeletalMesh {
             visible: true,
             cast_shadow: true,
             feet_on_ground: 0.0,
+            lock: Name::new(""),
+            squash: 0.0,
             numbers: BTreeMap::new(),
             turns: BTreeMap::new(),
             shots: Shots::default(),
@@ -387,6 +402,11 @@ impl SkeletalMesh {
         &self.inner.skinning
     }
 
+    /// The pose the last tick posed with, lock and squash included.
+    pub fn posed(&self) -> Option<&Pose> {
+        self.inner.posed.as_ref()
+    }
+
     fn complain(&mut self, error: &str) {
         if !std::mem::replace(&mut self.inner.complained, true) {
             ferrum_core::warn!("{error}");
@@ -518,12 +538,35 @@ impl Component for SkeletalMesh {
 
         let Some(animator) = &self.inner.animator else { return };
         let skeleton = animator.skeleton();
-        self.inner.skinning = skeleton.skinning(animator.pose());
+        let mut posed = animator.pose().clone();
+        let lock = self.lock.as_str();
+        if !lock.is_empty() {
+            let state = animator.state().to_string();
+            let stale = self.inner.spot.as_ref().map_or(true, |(seen, ..)| *seen != state);
+            if stale {
+                if let Some(joint) = skeleton.find(lock) {
+                    let anchor = skeleton.global(&posed)[joint].w_axis.truncate();
+                    let chain = parent_chain(skeleton, joint);
+                    self.inner.spot = Some((state, joint, anchor, chain));
+                }
+            }
+            if let Some((_, _, anchor, chain)) = &self.inner.spot {
+                pin_chain(skeleton, &mut posed, chain, *anchor, 1.0);
+            }
+        }
+        if self.squash > 0.0 {
+            if let Some(prev) = &self.inner.prev {
+                apply_delta(&mut posed, prev, skeleton, dt.max(1e-4), self.squash);
+            }
+        }
+        self.inner.prev = Some(posed.clone());
+        self.inner.skinning = skeleton.skinning(&posed);
+        self.inner.posed = Some(posed.clone());
         let mut global = None;
         for child in ctx.world.component_children(this).to_vec() {
             let Some(joint) = ctx.world.component::<Socket>(child.cast()).map(|socket| socket.joint) else { continue };
             let Some(joint) = skeleton.find(joint.as_str()) else { continue };
-            let global = global.get_or_insert_with(|| skeleton.global(animator.pose()));
+            let global = global.get_or_insert_with(|| skeleton.global(&posed));
             let (scale, rotation, translation) = global[joint].to_scale_rotation_translation();
             ctx.world.set_relative_transform(child, Transform { translation, rotation, scale });
         }
@@ -620,5 +663,91 @@ impl World {
         for body in bodies {
             self.physics.remove_body(body);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    use crate::actors::SkeletalMeshActor;
+
+    fn world() -> World {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../games/rivet/content");
+        World::with_assets(Default::default(), Arc::new(Assets::from_folder(root)))
+    }
+
+    /// A robot actor in play, with the pose FX set the way the test wants them.
+    fn robot(world: &mut World, lock: &str, squash: f32) -> ComponentId {
+        world.begin_play();
+        let actor = world.spawn(SkeletalMeshActor::default(), Transform::default());
+        let comp = world.components_of(actor)[0];
+        let part = world.component_mut::<SkeletalMesh>(comp.cast()).expect("the actor carries a mesh");
+        part.mesh = Name::new("models/robot.ron");
+        part.motion = Name::new("motions/robot.ron");
+        part.lock = Name::new(lock);
+        part.squash = squash;
+        comp
+    }
+
+    fn skeleton(world: &World) -> Arc<Skeleton> {
+        world.assets().mesh("models/robot.ron").unwrap().skeleton.clone().expect("the robot has joints")
+    }
+
+    fn foot(world: &World, world_id: ComponentId) -> Vec3 {
+        let part = world.component::<SkeletalMesh>(world_id.cast()).expect("the mesh");
+        let posed = part.posed().expect("the mesh posed");
+        let sk = skeleton(world);
+        let joint = sk.find("left_foot").expect("the foot");
+        sk.global(posed)[joint].w_axis.truncate()
+    }
+
+    #[test]
+    fn a_spot_lock_holds_the_foot_where_the_lock_caught_it() {
+        let mut world = world();
+        let comp = robot(&mut world, "left_foot", 0.0);
+        world.tick(1.0 / 30.0);
+        let anchor = foot(&world, comp);
+        for _ in 0..20 {
+            world.tick(1.0 / 30.0);
+            let now = foot(&world, comp);
+            assert!((now - anchor).length() < 0.5, "the foot slid to {now:?} from {anchor:?}");
+        }
+    }
+
+    #[test]
+    fn squash_touches_the_scales_and_a_lockless_mesh_keeps_its_scales() {
+        let mut squashed = world();
+        let comp = robot(&mut squashed, "", 0.6);
+        for _ in 0..6 {
+            squashed.tick(1.0 / 30.0);
+        }
+        let part = squashed.component::<SkeletalMesh>(comp.cast()).unwrap();
+        let posed = part.posed().unwrap();
+        assert!(posed.0.iter().any(|own| (own.scale - ferrum_core::Vec3::ONE).length() > 1e-4),
+            "a moving robot under squash must show some scale");
+
+        let mut plain = world();
+        let comp = robot(&mut plain, "", 0.0);
+        for _ in 0..6 {
+            plain.tick(1.0 / 30.0);
+        }
+        let part = plain.component::<SkeletalMesh>(comp.cast()).unwrap();
+        assert!(part.posed().unwrap().0.iter().all(|own| (own.scale - ferrum_core::Vec3::ONE).length() < 1e-6),
+            "with the FX off the scales stay untouched");
+        assert!(part.inner.spot.is_none(), "no lock, no spot");
+    }
+
+    #[test]
+    fn a_lock_on_a_joint_that_is_not_there_costs_nothing() {
+        let mut world = world();
+        let comp = robot(&mut world, "nowhere", 0.0);
+        for _ in 0..6 {
+            world.tick(1.0 / 30.0);
+        }
+        let part = world.component::<SkeletalMesh>(comp.cast()).unwrap();
+        assert!(part.posed().is_some(), "the mesh still poses");
+        assert!(part.inner.spot.is_none(), "a missing joint never catches a spot");
     }
 }

@@ -69,6 +69,52 @@ pub fn apply(clip: &Clip, skeleton: &Skeleton, pose: &mut Pose, time: f32, amoun
     }
 }
 
+/// The same cartoon pull, driven by how far each joint moved between two
+/// poses instead of by a clip: what the engine's tick has in hand. `prev` is
+/// the last posed pose, `dt` the seconds between them; a fast joint stretches
+/// along its bone and a falling joint near the floor squashes, both keeping
+/// their volume exactly as `apply` does.
+pub fn apply_delta(pose: &mut Pose, prev: &Pose, skeleton: &Skeleton, dt: f32, amount: f32) {
+    let a = amount.clamp(0.0, 1.0);
+    if a <= 0.0 || dt <= 0.0 {
+        return;
+    }
+    let now = skeleton.global(pose);
+    let was = skeleton.global(prev);
+    for (joint, _) in skeleton.joints.iter().enumerate() {
+        let before = was[joint].w_axis.truncate();
+        let here = now[joint].w_axis.truncate();
+        let speed = (here - before).length() / dt;
+        let falling = here.z < before.z;
+        let contact = here.z < 1.0 && falling;
+        let drive = (speed / 60.0).min(1.0);
+        let s = if contact {
+            1.0 - 0.3 * a * drive
+        } else {
+            1.0 + 0.3 * a * drive
+        };
+        let perp = (1.0 / s).sqrt();
+        let own = &mut pose.0[joint].scale;
+        match bone_axis(skeleton, joint) {
+            0 => {
+                own.x *= s;
+                own.y *= perp;
+                own.z *= perp;
+            }
+            1 => {
+                own.x *= perp;
+                own.y *= s;
+                own.z *= perp;
+            }
+            _ => {
+                own.x *= perp;
+                own.y *= perp;
+                own.z *= s;
+            }
+        }
+    }
+}
+
 /// The volume one joint takes up: the product of its three scale axes.
 pub fn volume(scale: &Transform) -> f32 {
     scale.scale.x * scale.scale.y * scale.scale.z
@@ -141,5 +187,28 @@ mod tests {
         apply(&clip, &sk, &mut held, 0.0, 1.0);
         // At the very first picture the foot has nowhere to fall to yet.
         assert!(volume(&held.0[0]).abs() > 0.0);
+    }
+
+    #[test]
+    fn a_delta_push_stretches_the_moving_joint_and_keeps_volume() {
+        let sk = leg();
+        let mut now = sk.rest_pose();
+        let mut prev = sk.rest_pose();
+        prev.0[1].translation = Vec3::new(0.0, 0.0, -20.0);
+        now.0[1].translation = Vec3::new(0.0, 0.0, -10.0);
+        apply_delta(&mut now, &prev, &sk, 1.0 / 30.0, 1.0);
+        let scale = now.0[1].scale;
+        let volume = scale.x * scale.y * scale.z;
+        assert!(scale.z > 1.0, "the moving joint stretches: {scale:?}");
+        assert!((volume - 1.0).abs() < 1e-4, "volume holds: {volume}");
+    }
+
+    #[test]
+    fn a_still_pair_of_poses_leaves_the_scales_alone() {
+        let sk = leg();
+        let mut now = sk.rest_pose();
+        let prev = sk.rest_pose();
+        apply_delta(&mut now, &prev, &sk, 1.0 / 30.0, 1.0);
+        assert!(now.0.iter().all(|own| (own.scale - ferrum_core::Vec3::ONE).length() < 1e-6));
     }
 }

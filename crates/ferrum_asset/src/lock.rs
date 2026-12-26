@@ -161,6 +161,19 @@ pub fn pin_chain(skeleton: &Skeleton, pose: &mut Pose, chain: &[usize], anchor: 
     reached
 }
 
+/// The joint and every parent above it, outermost first: the chain FABRIK
+/// and the spot lock walk over.
+pub fn parent_chain(skeleton: &Skeleton, joint: usize) -> Vec<usize> {
+    let mut chain = vec![joint];
+    let mut above = skeleton.joints[joint].parent;
+    while let Some(parent) = above {
+        chain.push(parent);
+        above = skeleton.joints[parent].parent;
+    }
+    chain.reverse();
+    chain
+}
+
 #[cfg(test)]
 mod tests {
     use ferrum_core::{Transform, Vec3};

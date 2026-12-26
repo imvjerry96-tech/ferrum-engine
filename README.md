@@ -242,6 +242,17 @@ layers: [(name: "Wave", weight: 0.5, joints: ["left_arm"],
 
 Chi dài hơn ba joint thì dùng `Skeleton`'s FABRIK: `fabrik(skeleton, pose, chain, target, iterations)` giải không gian world cho chain bất kỳ độ dài — pass lùi trải chain từ target, pass trước trải từ root, giữ nguyên độ dài xương — rồi ghi về local translation; `pin_chain` giải trên bản copy rồi cho chain đi một phần đường tới nghiệm theo weight. Chain không phải parent chain thì từ chối, không chạm pose.
 
+## Lock & squash trong render path
+
+`SkeletalMesh` component nhận hai property mới: `lock` (tên joint — chain
+parent-to-joint của nó bị pin vào chỗ joint đứng khi lock catch, anchor bắt
+một lần và invalidate theo trạng thái clip) và `squash` (0–1, cartoon pull
+trên delta pose giữa hai tick qua `squash::apply_delta`, giữ volume
+`1/sqrt(s)`). Cả hai mặc định off: đường off không gọi solver nào, không tốn
+perf màn không dùng. Pose cuối (lock + squash) nằm ở `posed()` và đi vào
+skinning + socket children. Test engine: foot đứng yên ≤0.5 cm qua 20 tick
+có lock; squash 0.6 chạm scale; lock joint không tồn tại thì nothing.
+
 ## Sculpt Mesh (editor)
 
 Trang **Sculpt Mesh** trong editor đẩy vertex của mesh đã chọn: brush có tâm
