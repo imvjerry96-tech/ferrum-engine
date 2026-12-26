@@ -175,6 +175,12 @@ Chụp ảnh model từ sáu góc rồi ghép thành một tấm, để proporti
 ```bash
 cargo run --release -p ferrum_launch --bin turntable -- games/rivet/content/models/robot.ron
 cargo run --release -p ferrum_launch --bin turntable -- models/robot.ron --clip Walk --out walk.png
+
+`--anim-sheet` biến filmstrip thành sheet cho người làm hoạt hình: mỗi frame hai góc camera, nhãn `f{k} {t:.2}s` dưới từng tile, và panel cuối vẽ motion arc — quỹ đạo root nhìn từ trên; clip đi tại chỗ thì panel tự đổi sang đường cao độ của joint dao động mạnh nhất:
+
+```bash
+cargo run --release -p ferrum_launch --bin turntable -- models/robot.ron --clip Walk --anim-sheet --out sheet.png
+```
 ```
 
 Sáu góc: front, back, left, right, three-quarter, và một tile normal-shading để soi shading. `--clip` chuyển sang dải ảnh theo thời gian của clip (mặc định 8 frame, `--frames` để đổi). `--size W,H` đổi kích thước từng tile, `--json` in metadata. Cần một GPU headless; thoát mã 2 nếu không load được.

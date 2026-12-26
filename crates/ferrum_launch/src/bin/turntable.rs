@@ -60,6 +60,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut tile = [320u32, 240u32];
     let mut out: Option<PathBuf> = None;
     let mut as_json = false;
+    let mut anim_sheet = false;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -96,8 +97,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 i += 1;
                 content = Some(PathBuf::from(args.get(i).ok_or("--content needs a folder")?));
             }
+            "--anim-sheet" => anim_sheet = true,
             "--help" | "-h" => {
                 println!("turntable FILE [--clip NAME] [--frames N] [--size W,H] [--out PATH]");
+                println!("              [--anim-sheet]");
                 println!("              [--content DIR] [--settle N] [--json]");
                 println!("\nA contact sheet of a model from six angles, or a filmstrip of a clip.");
                 println!("Six angles: front, back, left, right, three-quarter, and a normal view.");
@@ -124,6 +127,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         settle,
         tile,
         out: out.as_deref(),
+        anim_sheet,
     }) {
         Ok(sheet) => {
             if as_json {
@@ -147,6 +151,8 @@ struct Options<'a> {
     settle: u32,
     tile: [u32; 2],
     out: Option<&'a Path>,
+    /// Two camera rows per frame plus a top-view arc of the root's path.
+    anim_sheet: bool,
 }
 
 /// Where the content folder is: given, or the parent of a `models/` folder,
@@ -236,14 +242,31 @@ fn turntable(file: &Path, opts: &Options) -> Result<Sheet, String> {
             let times: Vec<f32> = (0..opts.frames)
                 .map(|i| clip.duration * (i as f32) / (opts.frames.max(1) as f32))
                 .collect();
-            let shots: Vec<Shot> = times
-                .iter()
-                .map(|t| Shot {
-                    name: format!("t={:.2}s", t),
-                    direction: Vec3::new(1.0, -1.0, 0.55).normalize(),
-                    view: DebugView::Lit,
-                })
-                .collect();
+            let shots: Vec<Shot> = if opts.anim_sheet {
+                let mut two = Vec::with_capacity(times.len() * 2);
+                for direction in [
+                    Vec3::new(1.0, -1.0, 0.55).normalize(),
+                    Vec3::new(-1.0, -1.0, 0.55).normalize(),
+                ] {
+                    for t in &times {
+                        two.push(Shot {
+                            name: format!("t={:.2}s", t),
+                            direction,
+                            view: DebugView::Lit,
+                        });
+                    }
+                }
+                two
+            } else {
+                times
+                    .iter()
+                    .map(|t| Shot {
+                        name: format!("t={:.2}s", t),
+                        direction: Vec3::new(1.0, -1.0, 0.55).normalize(),
+                        view: DebugView::Lit,
+                    })
+                    .collect()
+            };
             let _ = skeleton;
             (shots, times, POSE_MARGIN)
         }
@@ -276,20 +299,23 @@ fn turntable(file: &Path, opts: &Options) -> Result<Sheet, String> {
     };
 
     let distance = fit_distance(bounds.radius, margin);
-    let columns = if opts.clip.is_some() {
+    let columns = if opts.anim_sheet {
+        times.len().min(8).max(1) as u32
+    } else if opts.clip.is_some() {
         opts.frames.min(MAX_COLUMNS).max(1)
     } else {
         3
     };
     let rows = shots.len().div_ceil(columns as usize) as u32;
     let [tw, th] = opts.tile;
-    let mut sheet = RgbaImage::new(columns * tw, rows * th);
+    let arc = opts.anim_sheet as u32;
+    let mut sheet = RgbaImage::new(columns * tw, (rows + arc) * th);
 
     for (index, shot) in shots.iter().enumerate() {
         // Pose the skeleton for a filmstrip frame; the bind pose for an orbit.
         if let (Some(name), Some(skeleton)) = (opts.clip, mesh.skeleton.as_ref()) {
             let clip = model.clip(name).ok_or("the clip went missing")?.clone();
-            let time = times[index];
+            let time = times[index % times.len().max(1)];
             let pose = clip.sample(skeleton, time, true);
             scene.meshes[0].pose = skeleton.skinning(&pose);
         }
@@ -307,6 +333,96 @@ fn turntable(file: &Path, opts: &Options) -> Result<Sheet, String> {
         }
         let capture = renderer.capture();
         blit(&mut sheet, &capture, (index as u32 % columns) * tw, (index as u32 / columns) * th);
+        if opts.anim_sheet {
+            let k = index as u32 % columns;
+            let x0 = k * tw;
+            let y0 = (index as u32 / columns) * th;
+            draw_text(
+                &mut sheet,
+                x0 + 6,
+                y0 + th.saturating_sub(20),
+                &format!("f{k} {:.2}s", times[index % times.len().max(1)]),
+                [240, 240, 240, 255],
+            );
+        }
+    }
+
+    if opts.anim_sheet {
+        if let (Some(name), Some(skeleton)) = (opts.clip, mesh.skeleton.as_ref()) {
+            let clip = model.clip(name).ok_or("the clip went missing")?.clone();
+            let root = skeleton
+                .joints
+                .iter()
+                .position(|j| {
+                    let n = j.name.to_ascii_lowercase();
+                    n.contains("hips") || n.contains("root")
+                })
+                .unwrap_or(0);
+            let roots: Vec<Vec3> = times
+                .iter()
+                .map(|t| {
+                    let pose = clip.sample(skeleton, *t, true);
+                    skeleton.global(&pose)[root].w_axis.truncate()
+                })
+                .collect();
+            let spread_x = roots.iter().map(|r| r.x).fold(f32::MIN, f32::max)
+                - roots.iter().map(|r| r.x).fold(f32::MAX, f32::min);
+            let spread_y = roots.iter().map(|r| r.y).fold(f32::MIN, f32::max)
+                - roots.iter().map(|r| r.y).fold(f32::MAX, f32::min);
+            let spread_z = roots.iter().map(|r| r.z).fold(f32::MIN, f32::max)
+                - roots.iter().map(|r| r.z).fold(f32::MAX, f32::min);
+            // An in-place walk leaves the root over one spot and at one
+            // height: fall back to whichever joint actually bobs, so the
+            // panel never shows a dot with nothing around it.
+            let (pts, title) = if spread_x < 0.5 || spread_y < 0.5 && spread_z < 0.5 {
+                if spread_x >= 0.5 || spread_y >= 0.5 {
+                    (
+                        roots
+                            .iter()
+                            .enumerate()
+                            .map(|(i, r)| (i as f32, r.z))
+                            .collect::<Vec<(f32, f32)>>(),
+                        "root height (side)",
+                    )
+                } else {
+                    let mut best = (root, spread_z);
+                    for ji in 0..skeleton.joints.len() {
+                        let zs: Vec<f32> = times
+                            .iter()
+                            .map(|t| {
+                                let pose = clip.sample(skeleton, *t, true);
+                                skeleton.global(&pose)[ji].w_axis.z
+                            })
+                            .collect();
+                        let spread = zs.iter().copied().fold(f32::MIN, f32::max)
+                            - zs.iter().copied().fold(f32::MAX, f32::min);
+                        if spread > best.1 {
+                            best = (ji, spread);
+                        }
+                    }
+                    let zs: Vec<f32> = times
+                        .iter()
+                        .map(|t| {
+                            let pose = clip.sample(skeleton, *t, true);
+                            skeleton.global(&pose)[best.0].w_axis.z
+                        })
+                        .collect();
+                    (
+                        zs.iter()
+                            .enumerate()
+                            .map(|(i, z)| (i as f32, *z))
+                            .collect::<Vec<(f32, f32)>>(),
+                        &format!("height j{} (side)", best.0)[..],
+                    )
+                }
+            } else {
+                (
+                    roots.iter().map(|r| (r.x, r.y)).collect::<Vec<(f32, f32)>>(),
+                    "root path (top)",
+                )
+            };
+            plot_arc(&mut sheet, 0, rows * th, columns * tw, th, &pts, title);
+        }
     }
 
     let stem = abs
@@ -325,13 +441,19 @@ fn turntable(file: &Path, opts: &Options) -> Result<Sheet, String> {
 
     Ok(Sheet {
         file: rel,
-        mode: if opts.clip.is_some() { "filmstrip".into() } else { "turntable".into() },
+        mode: if opts.anim_sheet {
+            "anim-sheet".into()
+        } else if opts.clip.is_some() {
+            "filmstrip".into()
+        } else {
+            "turntable".into()
+        },
         clip: opts.clip.map(|s| s.to_string()),
         times,
         tile: opts.tile,
         columns,
-        rows,
-        sheet: [columns * tw, rows * th],
+        rows: rows + arc,
+        sheet: [columns * tw, (rows + arc) * th],
         shots: shots.iter().map(|s| s.name.clone()).collect(),
         out: out.to_string_lossy().to_string(),
     })
@@ -366,13 +488,172 @@ fn describe(sheet: &Sheet) -> String {
         sheet.sheet[1],
         sheet.out,
     );
-    if sheet.mode == "filmstrip" {
+    if sheet.mode == "filmstrip" || sheet.mode == "anim-sheet" {
         let times: Vec<String> = sheet.times.iter().map(|t| format!("{t:.2}s")).collect();
         out.push_str(&format!("  frames   {}\n", times.join(" · ")));
     } else {
         out.push_str(&format!("  angles   {} (row-major)\n", sheet.shots.join(" · ")));
     }
     out
+}
+
+/// A 5×7 bitmap font, enough for frame labels and the arc panel title.
+const FONT: [(&str, [&str; 7]); 31] = [
+    ("0", [".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###."]),
+    ("1", ["..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###."]),
+    ("2", [".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####"]),
+    ("3", [".###.", "#...#", "....#", ".###.", "....#", "#...#", ".###."]),
+    ("4", ["...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#."]),
+    ("5", ["#####", "#....", "####.", "....#", "....#", "#...#", ".###."]),
+    ("6", [".###.", "#....", "#....", "####.", "#...#", "#...#", ".###."]),
+    ("7", ["#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..."]),
+    ("8", [".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."]),
+    ("9", [".###.", "#...#", "#...#", ".####", "....#", "....#", ".###."]),
+    (".", [".....", ".....", ".....", ".....", ".....", ".##..", ".##.."]),
+    ("=", [".....", ".....", "#####", ".....", "#####", ".....", "....."]),
+    ("f", ["..##.", ".##..", ".#...", "###..", ".#...", ".#...", ".#..."]),
+    ("s", [".####", "#....", "#....", ".###.", "....#", "....#", "####."]),
+    ("r", ["#.##.", "##..#", "#....", "#....", "#....", "#....", "#...."]),
+    ("t", [".#...", ".#...", "###..", ".#...", ".#...", ".#..#", ".##.."]),
+    ("o", [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."]),
+    ("p", ["####.", "#...#", "#...#", "####.", "#....", "#....", "#...."]),
+    ("a", [".###.", "....#", ".####", "#...#", "#...#", "#...#", ".####"]),
+    ("h", ["#....", "#....", "#.##.", "##..#", "#...#", "#...#", "#...#"]),
+    ("(", ["..##.", ".#...", ".#...", ".#...", ".#...", ".#...", "..##."]),
+    (")", [".##..", "...#.", "...#.", "...#.", "...#.", "...#.", ".##.."]),
+    ("x", ["#...#", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "#...#"]),
+    ("y", ["#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.."]),
+    ("/", ["....#", "....#", "...#.", "..#..", ".#...", "#....", "#...."]),
+    ("j", ["..#..", ".....", "..#..", "..#..", "..#..", ".#...", ".##.."]),
+    ("e", [".###.", "#...#", "#...#", "#####", "#....", "#...#", ".###."]),
+    ("i", ["..#..", ".....", "..#..", "..#..", "..#..", "..#..", "..#.."]),
+    ("g", [".####", "#...#", "#...#", ".####", "....#", "#...#", ".###."]),
+    ("d", ["....#", "....#", ".####", "#...#", "#...#", "#...#", ".####"]),
+    (" ", [".....", ".....", ".....", ".....", ".....", ".....", "....."]),
+];
+
+/// Stamp `text` into the sheet at 2× the font's own size.
+fn draw_text(sheet: &mut RgbaImage, x0: u32, y0: u32, text: &str, color: [u8; 4]) {
+    const SCALE: u32 = 2;
+    for (i, ch) in text.chars().enumerate() {
+        let Some((_, rows)) = FONT.iter().find(|(c, _)| c.starts_with(ch)) else {
+            continue;
+        };
+        for (r, row) in rows.iter().enumerate() {
+            for (c, bit) in row.chars().enumerate() {
+                if bit != '#' {
+                    continue;
+                }
+                for dy in 0..SCALE {
+                    for dx in 0..SCALE {
+                        let x = x0 + (i as u32) * 6 * SCALE + (c as u32) * SCALE + dx;
+                        let y = y0 + (r as u32) * SCALE + dy;
+                        if x < sheet.width() && y < sheet.height() {
+                            sheet.put_pixel(x, y, image::Rgba(color));
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// One line between two points, Bresenham-style.
+fn line(sheet: &mut RgbaImage, a: (u32, u32), b: (u32, u32), color: [u8; 4]) {
+    let (dx, dy) = (
+        (b.0 as i64 - a.0 as i64).abs(),
+        (b.1 as i64 - a.1 as i64).abs(),
+    );
+    let sx = if b.0 >= a.0 { 1i64 } else { -1 };
+    let sy = if b.1 >= a.1 { 1i64 } else { -1 };
+    let (mut x, mut y) = (a.0 as i64, a.1 as i64);
+    let mut err = dx - dy;
+    for _ in 0..=(dx + dy).max(1) {
+        if x >= 0 && y >= 0 && (x as u32) < sheet.width() && (y as u32) < sheet.height() {
+            sheet.put_pixel(x as u32, y as u32, image::Rgba(color));
+        }
+        let e2 = err * 2;
+        if e2 > -dy {
+            err -= dy;
+            x += sx;
+        }
+        if e2 < dx {
+            err += dx;
+            y += sy;
+        }
+    }
+}
+
+/// A 4×4 block of colour, clamped to the sheet.
+fn dot(sheet: &mut RgbaImage, x: u32, y: u32, color: [u8; 4]) {
+    for dy in 0..4u32 {
+        for dx in 0..4u32 {
+            if x + dx < sheet.width() && y + dy < sheet.height() {
+                sheet.put_pixel(x + dx, y + dy, image::Rgba(color));
+            }
+        }
+    }
+}
+
+/// The bottom panel: the root joint's path seen from above, one dot per frame.
+fn plot_arc(sheet: &mut RgbaImage, x0: u32, y0: u32, w: u32, h: u32, pts: &[(f32, f32)], title: &str) {
+    let bg = [18u8, 20, 26, 255];
+    let edge = [70u8, 74, 86, 255];
+    for y in y0..(y0 + h).min(sheet.height()) {
+        for x in x0..(x0 + w).min(sheet.width()) {
+            sheet.put_pixel(x, y, image::Rgba(bg));
+        }
+    }
+    for x in x0..(x0 + w).min(sheet.width()) {
+        for y in [y0, (y0 + h - 1).min(sheet.height() - 1)] {
+            if y < sheet.height() {
+                sheet.put_pixel(x, y, image::Rgba(edge));
+            }
+        }
+    }
+    for y in y0..(y0 + h).min(sheet.height()) {
+        for x in [x0, (x0 + w - 1).min(sheet.width() - 1)] {
+            if x < sheet.width() {
+                sheet.put_pixel(x, y, image::Rgba(edge));
+            }
+        }
+    }
+    if pts.is_empty() {
+        draw_text(sheet, x0 + 8, y0 + 6, title, [240, 240, 240, 255]);
+        return;
+    }
+    let pad = 16.0f32;
+    let (mut minx, mut maxx, mut miny, mut maxy) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);
+    for (x, y) in pts {
+        minx = minx.min(*x);
+        maxx = maxx.max(*x);
+        miny = miny.min(*y);
+        maxy = maxy.max(*y);
+    }
+    let sx = if maxx - minx > 1e-4 {
+        (w as f32 - 2.0 * pad) / (maxx - minx)
+    } else {
+        0.0
+    };
+    let sy = if maxy - miny > 1e-4 {
+        (h as f32 - 2.0 * pad) / (maxy - miny)
+    } else {
+        0.0
+    };
+    let map = |p: (f32, f32)| {
+        (
+            (x0 as f32 + pad + (p.0 - minx) * sx) as u32,
+            (y0 as f32 + h as f32 - pad - (p.1 - miny) * sy) as u32,
+        )
+    };
+    for pair in pts.windows(2) {
+        line(sheet, map(pair[0]), map(pair[1]), [90, 200, 255, 255]);
+    }
+    for pt in pts {
+        let (x, y) = map(*pt);
+        dot(sheet, x.saturating_sub(2), y.saturating_sub(2), [255, 220, 90, 255]);
+    }
+    draw_text(sheet, x0 + 8, y0 + 6, title, [240, 240, 240, 255]);
 }
 
 #[cfg(test)]
@@ -418,6 +699,56 @@ mod tests {
         assert_eq!(8u32.min(MAX_COLUMNS), 4);
         assert_eq!(8usize.div_ceil(4), 2);
         assert_eq!(3usize.div_ceil(4), 1);
+    }
+
+    #[test]
+    fn the_font_covers_the_labels() {
+        for (_, rows) in FONT {
+            assert_eq!(rows.len(), 7);
+            for row in rows {
+                assert_eq!(row.chars().count(), 5);
+            }
+        }
+        let f = FONT.iter().find(|(c, _)| *c == "f").unwrap();
+        assert!(f.1.iter().any(|r| r.contains('#')));
+    }
+
+    #[test]
+    fn the_arc_panel_stays_inside_its_box() {
+        let mut sheet = RgbaImage::new(100, 40);
+        plot_arc(&mut sheet, 0, 0, 100, 40, &[(0.0, 0.0), (3.0, 1.0), (7.0, 4.0)], "root path (top)");
+        assert_eq!(sheet.get_pixel(0, 0), &image::Rgba([70, 74, 86, 255]));
+        let lit = sheet
+            .pixels()
+            .filter(|p| p.0 == [255, 220, 90, 255])
+            .count();
+        assert!(lit >= 3 * 16, "only {lit} dot pixels for 3 samples");
+    }
+
+    #[test]
+    fn an_anim_sheet_renders_two_rows_plus_the_arc() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../games/rivet/content");
+        if !root.is_dir() {
+            return;
+        }
+        let out = std::env::temp_dir().join("anim_sheet_test.png");
+        let sheet = turntable(
+            &root.join("models/robot.ron"),
+            &Options {
+                content: Some(&root),
+                clip: Some("Walk"),
+                frames: 4,
+                settle: 2,
+                tile: [160, 120],
+                out: Some(&out),
+                anim_sheet: true,
+            },
+        )
+        .unwrap();
+        assert_eq!(sheet.mode, "anim-sheet");
+        assert_eq!(sheet.columns, 4);
+        assert_eq!(sheet.rows, 3, "two camera rows plus the arc panel");
+        assert!(out.exists());
     }
 
     #[test]
