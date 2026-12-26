@@ -5,7 +5,7 @@ use std::f32::consts::TAU;
 use ferrum_core::math::damp;
 use ferrum_engine::{
     Actor, ActorId, Ctx, Handle, LinearColor, Name, Object, Rotator, TickGroup, Transform, Vec3, World,
-    components::{BoxTrigger, Label, Particles, PointLightComponent, SceneComponent, Speaker, StaticMesh},
+    components::{BoxTrigger, Cloth, Label, Particles, PointLightComponent, SceneComponent, Speaker, StaticMesh},
 };
 
 const GATE_HEIGHT: f32 = 250.0;
@@ -474,5 +474,24 @@ impl Actor for Car {
         vel.y = vy;
         ctx.world.physics.set_velocity(body, vel);
         ctx.world.physics.set_rotation(body, Rotator::from_yaw(Rotator::from_quat(ctx.transform().rotation).yaw + turn).to_quat());
+    }
+}
+
+/// A banner of cloth hanging in the courtyard, rebuilt into a mesh every tick.
+#[derive(Default, Object)]
+pub struct Sheet;
+
+impl Actor for Sheet {
+    fn construct(&mut self, ctx: &mut Ctx) {
+        // The sheet is drawn under a name the cloth fills in; a plane stands in
+        // until the first tick has something to show.
+        if ctx.world.assets().mesh("ClothSheet").is_err() {
+            let plane = ctx.world.assets().mesh("Plane").expect("planes are built in");
+            ctx.world.assets().remember_mesh("ClothSheet", plane);
+        }
+        let mut cloth = Cloth::default();
+        cloth.sheet = "ClothSheet".into();
+        ctx.add("Cloth", cloth);
+        ctx.add("Look", StaticMesh { mesh: "Plane".into(), collision: false, ..StaticMesh::default() });
     }
 }

@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use ferrum_object::Value;
 use ferrum_engine::{
     Actor, ActorId, Assets, ClassRegistry, Ctx, LevelAsset, Object, Vec3, World, components::Cloth,
 };
@@ -49,4 +50,18 @@ fn a_cloth_hangs_down_and_lands_on_the_floor() {
     assert!(bottom.z >= floor - 1.0, "the sheet rests at {} above the floor {}", bottom.z, floor);
     let span = points[7] - points[0];
     assert!(span.length() > 100.0, "the sheet keeps its width: {span}");
+}
+
+#[test]
+fn a_sheet_with_a_name_builds_a_mesh_the_renderer_can_ask_for() {
+    let (mut world, frame) = load();
+    world.set_property(frame, "Cloth.sheet", &Value::Text("ClothSheet".into())).expect("the sheet has a name");
+    for _ in 0..(1.0 / DT) as usize {
+        world.tick(DT);
+    }
+    let mesh = world.assets().mesh("ClothSheet").expect("the renderer can ask for it");
+    assert_eq!(mesh.triangle_count(), 98, "eight by eight cells of quads are 98 triangles twice");
+    let handle = world.find_component::<Cloth>(frame).expect("the cloth is there");
+    let cloth = world.component::<Cloth>(handle.cast::<Cloth>()).expect("the cloth is there");
+    assert_eq!(cloth.points().len(), 64, "one point per corner");
 }

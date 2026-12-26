@@ -1,6 +1,9 @@
 //! A sheet of cloth hung from its top row: springs, gravity and a floor.
 
-use ferrum_core::Vec3;
+use std::sync::Arc;
+
+use ferrum_asset::{Geometry, Material, Mesh, Point};
+use ferrum_core::{Name, Vec2, Vec3};
 use ferrum_object::Object;
 
 use crate::{Component, Ctx, TickGroup};
@@ -23,6 +26,10 @@ pub struct Cloth {
     /// How much motion the sheet keeps.
     #[property(category = "Cloth", min = 0.0)]
     pub damping: f32,
+    /// The name to draw the sheet under; empty keeps it invisible.
+    #[property(category = "Cloth")]
+    pub sheet: Name,
+    pulse: u32,
     points: Vec<Vec3>,
     before: Vec<Vec3>,
     pinned: Vec<Vec3>,
@@ -30,7 +37,7 @@ pub struct Cloth {
 
 impl Default for Cloth {
     fn default() -> Self {
-        Self { cols: 8, rows: 8, spacing: 20.0, stiffness: 240.0, damping: 0.98, points: Vec::new(), before: Vec::new(), pinned: Vec::new() }
+        Self { cols: 8, rows: 8, spacing: 20.0, stiffness: 240.0, damping: 0.98, sheet: Name::default(), pulse: 0, points: Vec::new(), before: Vec::new(), pinned: Vec::new() }
     }
 }
 
@@ -104,10 +111,37 @@ impl Component for Cloth {
             }
         }
         // The floor stops the sheet from sinking through it.
+        let here = ctx.location();
         for i in 0..self.points.len() {
             let floor = ctx.world.ground_at(self.points[i].x, self.points[i].y).map_or(0.0, |(h, _)| h);
             if self.points[i].z < floor {
                 self.points[i].z = floor;
+            }
+        }
+        // Draw it: a sheet rebuilt from where its points are now.
+        if !self.sheet.as_str().is_empty() {
+            let cols = self.cols.max(2) as usize;
+            let mut geometry = Geometry {
+                points: self.points.iter().map(|p| Point { position: *p - here, uv: Vec2::ZERO, ..Point::default() }).collect(),
+                indices: (0..self.rows.max(2) as usize - 1)
+                    .flat_map(|row| {
+                        (0..cols - 1).flat_map(move |col| {
+                            let a = row * cols + col;
+                            [[a, a + 1, a + cols], [a + 1, a + cols + 1, a + cols]]
+                        })
+                    })
+                    .map(|tri| [tri[0] as u32, tri[1] as u32, tri[2] as u32])
+                    .flatten()
+                    .collect(),
+                ..Geometry { points: Vec::new(), skin: Vec::new(), indices: Vec::new(), material: 0, passable: true, relief: None }
+            };
+            geometry.points.shrink_to_fit();
+            let mesh = Mesh::build(self.sheet.as_str(), vec![geometry], vec![Arc::new(Material::default())], None);
+            // Re-drawing the sheet every tick is wasted work; a few times a
+            // second is already smoother than the eye.
+            self.pulse = (self.pulse + 1) % 6;
+            if self.pulse == 0 {
+                ctx.world.assets().remember_mesh(self.sheet.as_str(), Arc::new(mesh));
             }
         }
     }

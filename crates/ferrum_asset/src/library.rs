@@ -218,6 +218,8 @@ impl<T: ?Sized> Cache<T> {
 pub struct Assets {
     source: Box<dyn Source>,
     models: Cache<Model>,
+    /// Meshes made at runtime, like a cloth sheet rebuilding itself.
+    sheets: Cache<Mesh>,
     sizes: Cache<Bounds>,
     motions: Cache<Motion>,
     materials: Cache<Material>,
@@ -271,6 +273,7 @@ impl Assets {
         Self {
             source: Box::new(source),
             models: Cache::default(),
+            sheets: Cache::default(),
             sizes: Cache::default(),
             motions: Cache::default(),
             materials: Cache::default(),
@@ -383,8 +386,14 @@ impl Assets {
         }
     }
 
-    /// A built-in shape, or a model from a file. `file.glb#Name` is one object of many.
+    /// A built-in shape, a model from a file, or a mesh made at runtime.
     pub fn mesh(&self, name: &str) -> Result<Arc<Mesh>, String> {
+        if self.sheets.has(name) {
+            let found = self.sheets.0.lock().unwrap().get(name).and_then(|slot| slot.get()).and_then(|entry| entry.value.clone().ok());
+            if let Some(mesh) = found {
+                return Ok(mesh);
+            }
+        }
         match shape(name) {
             Some(mesh) => Ok(mesh),
             None => self.model(name).map(|model| model.mesh.clone()),
@@ -558,6 +567,13 @@ impl Assets {
         // Let the editor know the content moved, so its caches let go of the old one.
         self.changes.fetch_add(1, Ordering::Relaxed);
         Ok(arc)
+    }
+
+    /// Puts a mesh made at runtime under a name, so the next ask gets it.
+    pub fn remember_mesh(&self, name: &str, mesh: Arc<Mesh>) {
+        self.sheets.replace(name, Ok(mesh));
+        // Let the editor know the content moved, so its caches let go of the old one.
+        self.changes.fetch_add(1, Ordering::Relaxed);
     }
 
     /// A wave (.txt with formulas, .wav, .ogg, .flac or .mp3), a file that says

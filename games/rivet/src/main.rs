@@ -38,6 +38,7 @@ fn register(classes: &mut ClassRegistry) {
     classes.register::<props::Treasure>();
     classes.register::<props::Breakable>();
     classes.register::<props::Car>();
+    classes.register::<props::Sheet>();
 }
 
 fn bind_input(input: &mut PlayerInput) {
