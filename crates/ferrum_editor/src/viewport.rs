@@ -489,7 +489,10 @@ impl Viewport {
             return;
         }
         let ray = self.image().ray(self.inside(at));
-        let Some((_, touch)) = work.touch(&ray, &[]) else { return };
+        let Some((_, touch)) = work.touch(&ray, &[]) else {
+            eprintln!("[SCULPT] on down hover but the ray touched nothing");
+            return;
+        };
         let point = ray.at(touch.distance);
         let world = &work.stage.world;
         let mut name = None;
@@ -499,7 +502,10 @@ impl Viewport {
             name = Some(terrain.terrain.as_str().to_owned());
         }
         if let Some(name) = name {
-            let _ = work.assets().terrain_painted(&name, &self.paints);
+            let made = work.assets().terrain_painted(&name, &self.paints);
+            eprintln!("[SCULPT] {name} paints={} point={point:?} ok={}", self.paints.len(), made.is_ok());
+        } else {
+            eprintln!("[SCULPT] no Terrain component in the level");
         }
     }
 

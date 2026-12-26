@@ -555,6 +555,8 @@ impl Assets {
             .map_err(|e| if e.starts_with(name) { e } else { format!("{name}: {e}") })?;
         let arc = Arc::new(built);
         self.terrains.replace(name, Ok(arc.clone()));
+        // Let the editor know the content moved, so its caches let go of the old one.
+        self.changes.fetch_add(1, Ordering::Relaxed);
         Ok(arc)
     }
 
