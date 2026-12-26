@@ -141,6 +141,82 @@ pub struct ClipText {
     pub other_side: Option<f32>,
 }
 
+/// One additive pose layer: a clip folded into a base pose, joint by joint.
+pub struct Layer {
+    pub name: String,
+    pub weight: f32,
+    /// Which joint each slot of the pose belongs to; None means untouched.
+    pub mask: Vec<Option<usize>>,
+    pub clip: Clip,
+}
+
+impl Layer {
+    /// Folds the layer into `pose`: rotations multiply (the layer's turn in
+    /// the base's own space), translations add, both scaled by the weight.
+    pub fn fold(&self, pose: &mut Pose, skeleton: &Skeleton, time: f32, weight: f32) {
+        let w = (self.weight * weight).clamp(0.0, 1.0);
+        if w <= 0.0 {
+            return;
+        }
+        let delta = self.clip.sample(skeleton, time, true);
+        for (slot, joint) in self.mask.iter().enumerate() {
+            let Some(joint) = joint else { continue };
+            let d = &delta.0[*joint];
+            let rest = &skeleton.joints[*joint].rest;
+            // A sampled clip carries the joint's rest in it; the layer only
+            // means to add what the rest does not already say.
+            let turn = Quat::slerp(Quat::IDENTITY, rest.rotation.conjugate() * d.rotation, w);
+            pose.0[*joint].rotation = pose.0[*joint].rotation * turn;
+            pose.0[*joint].translation += (d.translation - rest.translation) * w;
+        }
+    }
+}
+
+/// A layer as written in a model file.
+#[derive(Clone, Debug, Deserialize)]
+pub struct LayerText {
+    pub name: String,
+    #[serde(default = "layer_weight")]
+    pub weight: f32,
+    /// Joint names the layer touches; empty means every joint.
+    #[serde(default)]
+    pub joints: Vec<String>,
+    pub clip: ClipText,
+}
+
+fn layer_weight() -> f32 {
+    1.0
+}
+
+impl LayerText {
+    pub fn build(&self, skeleton: &Skeleton) -> Result<Layer, String> {
+        for name in &self.joints {
+            if skeleton.find(name).is_none() {
+                return Err(format!("layer {}: there is no joint {name}", self.name));
+            }
+        }
+        let mask: Vec<Option<usize>> = skeleton
+            .joints
+            .iter()
+            .enumerate()
+            .map(|(i, joint)| {
+                if self.joints.is_empty() || self.joints.iter().any(|n| n == &joint.name) {
+                    Some(i)
+                } else {
+                    None
+                }
+            })
+            .collect();
+        let clip = self.clip.build(&self.name, skeleton)?;
+        Ok(Layer {
+            name: self.name.clone(),
+            weight: self.weight,
+            mask,
+            clip,
+        })
+    }
+}
+
 /// Pictures per second that curves are turned into.
 const RATE: f32 = 30.0;
 

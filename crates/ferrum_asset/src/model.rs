@@ -40,11 +40,40 @@ use crate::{
 pub struct Model {
     pub mesh: Arc<Mesh>,
     pub clips: Vec<Arc<Clip>>,
+    /// The additive pose layers of `layers:` in the model file.
+    pub layers: Vec<crate::animation::Layer>,
 }
 
 impl Model {
     pub fn clip(&self, name: &str) -> Option<&Arc<Clip>> {
         self.clips.iter().find(|clip| clip.name.eq_ignore_ascii_case(name))
+    }
+
+    /// The base clip's pose with the named layers folded in, in order.
+    pub fn posed(
+        &self,
+        base: &str,
+        time: f32,
+        layers: &[(&str, f32)],
+    ) -> Result<crate::Pose, String> {
+        let skeleton = self
+            .mesh
+            .skeleton
+            .as_ref()
+            .ok_or("the model has no skeleton")?;
+        let clip = self
+            .clip(base)
+            .ok_or_else(|| format!("the model has no clip {base}"))?;
+        let mut pose = clip.sample(skeleton, time, true);
+        for (name, weight) in layers {
+            let layer = self
+                .layers
+                .iter()
+                .find(|l| l.name.eq_ignore_ascii_case(name))
+                .ok_or_else(|| format!("the model has no layer {name}"))?;
+            layer.fold(&mut pose, skeleton, time, *weight);
+        }
+        Ok(pose)
     }
 }
 
@@ -419,6 +448,9 @@ pub struct ModelText {
     pub joints: Vec<JointText>,
     pub parts: Vec<Part>,
     pub clips: BTreeMap<String, ClipText>,
+    /// Additive pose layers, folded into a clip on demand.
+    #[serde(default)]
+    pub layers: Vec<crate::animation::LayerText>,
 }
 
 impl ModelText {
@@ -439,6 +471,7 @@ impl ModelText {
         all.joints.extend(self.joints);
         all.parts.extend(self.parts);
         all.clips.extend(self.clips);
+        all.layers.extend(self.layers);
         Ok(all)
     }
 
@@ -557,8 +590,13 @@ impl ModelText {
             .iter()
             .map(|(name, clip)| clip.build(name, &skeleton).map(Arc::new))
             .collect::<Result<Vec<_>, _>>()?;
+        let layers = self
+            .layers
+            .iter()
+            .map(|layer| layer.build(&skeleton))
+            .collect::<Result<Vec<_>, _>>()?;
         let skeleton = (!skeleton.joints.is_empty()).then(|| Arc::new(skeleton));
-        Ok(Model { mesh: Arc::new(Mesh::build(name, sections, materials, skeleton)), clips })
+        Ok(Model { mesh: Arc::new(Mesh::build(name, sections, materials, skeleton)), clips, layers })
     }
 
     /// The skeleton the clips and parts are posed against, without building
@@ -1351,6 +1389,68 @@ mod tests {
         ],
         clips: {"Wave": (duration: 1, looping: true, turn: {"right_arm": [(0, (0, 0, 0)), (0.5, (0, 0, -90))]})},
     )"##;
+
+    const LAYERED: &str = r##"(
+        joints: [
+            (name: "body", at: (0, 0, 50)),
+            (name: "left_arm", parent: "body", at: (0, -20, 10)),
+        ],
+        parts: [(shape: Box(size: (10, 10, 10), bevel: 1), joint: "body")],
+        clips: {"Walk": (duration: 1, looping: true)},
+        layers: [(name: "Wave", weight: 1.0, joints: ["left_arm"],
+                   clip: (duration: 1,
+                          turn: {"left_arm": [(0, (0, 0, 90))]},
+                          shift: {"left_arm": [(0, (0, 8, 0))]}))],
+    )"##;
+
+    #[test]
+    fn a_layer_folds_into_the_pose_at_its_weight() {
+        let robot = build(LAYERED).unwrap();
+        let plain = robot.posed("Walk", 0.0, &[]).expect("a pose");
+        let waved = robot.posed("Walk", 0.0, &[("Wave", 1.0)]).expect("a pose");
+        let half = robot.posed("Walk", 0.0, &[("Wave", 0.5)]).expect("a pose");
+        // The turn one pose adds on top of another, in radians. The fixture's
+        // third turn slot spins around X, so read the angle off that axis.
+        let turn = |over: &crate::Pose, base: &crate::Pose| {
+            let q = base.0[1].rotation.conjugate() * over.0[1].rotation;
+            let mut a = 2.0 * q.x.atan2(q.w);
+            if a > std::f32::consts::PI {
+                a -= std::f32::consts::TAU;
+            }
+            if a < -std::f32::consts::PI {
+                a += std::f32::consts::TAU;
+            }
+            a
+        };
+        assert!(turn(&plain, &plain).abs() < 1e-4);
+        assert!((turn(&waved, &plain) + 1.5708).abs() < 1e-3, "{:?}", turn(&waved, &plain));
+        assert!((turn(&half, &plain) + 0.7854).abs() < 1e-3, "{:?}", turn(&half, &plain));
+        assert!(
+            (waved.0[1].translation.y - plain.0[1].translation.y - 8.0).abs() < 1e-3,
+            "{:?}",
+            waved.0[1].translation
+        );
+        assert!(
+            (half.0[1].translation.y - plain.0[1].translation.y - 4.0).abs() < 1e-3,
+            "{:?}",
+            half.0[1].translation
+        );
+    }
+
+    #[test]
+    fn a_layer_names_its_joints_or_stays_out() {
+        let text = r##"(
+            joints: [(name: "body", at: (0, 0, 50))],
+            parts: [(shape: Box(size: (10, 10, 10), bevel: 1), joint: "body")],
+            clips: {"Walk": (duration: 1)},
+            layers: [(name: "Ghost", clip: (duration: 1, turn: {"nowhere": [(0, (0, 0, 0))]}))],
+        )"##;
+        let err = match build(&text) {
+            Ok(_) => panic!("a layer naming a missing joint should fail"),
+            Err(problem) => problem,
+        };
+        assert!(err.contains("nowhere"), "{err}");
+    }
 
     #[test]
     fn mirrored_parts_are_true_mirror_images() {

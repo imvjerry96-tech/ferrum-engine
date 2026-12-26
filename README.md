@@ -181,7 +181,6 @@ cargo run --release -p ferrum_launch --bin turntable -- models/robot.ron --clip 
 ```bash
 cargo run --release -p ferrum_launch --bin turntable -- models/robot.ron --clip Walk --anim-sheet --out sheet.png
 ```
-```
 
 Sáu góc: front, back, left, right, three-quarter, và một tile normal-shading để soi shading. `--clip` chuyển sang dải ảnh theo thời gian của clip (mặc định 8 frame, `--frames` để đổi). `--size W,H` đổi kích thước từng tile, `--json` in metadata. Cần một GPU headless; thoát mã 2 nếu không load được.
 
@@ -231,6 +230,15 @@ Boolean CSG chạy ngay trong modifier stack: `Carve(op: Subtract | Union | Inte
 ```
 
 Ngay sau mỗi lần cut, `gate()` chạy trước khi modifier nào khác chạm vào mesh: hàn các điểm trùng (0.001 cm), bỏ tam giác sliver ≤ 1e-6 cm², tam giác trùng và điểm chết — để `Subdivide` hay auto-skin sau này không nuốt phải mesh hỏng. Skin của part đi theo: weight nội suy tại điểm cut mới, và tường cap của cutter mượn skin của điểm gần nhất.
+
+Pose layers chồng clip lên clip: `layers` của model là danh sách clip cộng dồn, mỗi layer có weight riêng và mask joint riêng (`joints: ["left_arm"]`, rỗng = mọi joint). `Model::posed(base, time, &[("Wave", 1.0)])` fold từng layer lên base clip: rotation của layer nhân vào base, translation cộng vào, cả hai scale theo weight layer × weight pose — weight 0 trả về đúng base pose. Layer gọi tên joint skeleton không có thì fail lúc load kèm tên joint đó, cùng luật clip tracks đang dùng:
+
+```ron
+layers: [(name: "Wave", weight: 0.5, joints: ["left_arm"],
+          clip: (duration: 1,
+                 turn: {"left_arm": [(0, (0, 0, 90))]},
+                 shift: {"left_arm": [(0, (0, 8, 0))]}))]
+```
 
 | Tùy chọn | Để làm gì |
 |---|---|

@@ -193,7 +193,7 @@ pub fn import(
 ) -> Result<Model, String> {
     let found = parts(name, file, node, read)?;
     let mesh = Mesh::build(name, found.parts, found.materials, found.skeleton);
-    Ok(Model { mesh: Arc::new(mesh), clips: found.clips })
+    Ok(Model { mesh: Arc::new(mesh), clips: found.clips, layers: Vec::new() })
 }
 
 /// Lists objects with their parents first. A picked object is moved to the origin.
