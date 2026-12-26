@@ -173,6 +173,15 @@ cargo run --release -p rivet -- --check
 
 Soi một file model: chiều cao, tâm khối, slot vật liệu, xương, clip, và lỗi lưới — tam giác suy biến, mặt lộn chiều, cạnh hở, đỉnh trùng — in ra chữ hoặc JSON để AI đọc số rồi sửa model:
 
+Soi surface của chính game — class nào, part nào, property nào đọc được hay
+ghi được, script gọi được những hàm gì — không cần đọc source:
+
+```bash
+cargo run -p rivet -- --describe classes --describe-md > SURFACE.md
+cargo run -p rivet -- --describe functions --describe-md
+cargo run -p rivet -- --describe Health
+```
+
 ```bash
 cargo run --release -p ferrum_launch --bin inspect_model -- games/rivet/content/models/robot.ron
 cargo run --release -p ferrum_launch --bin inspect_model -- models/t.ron --json --strict

@@ -118,7 +118,9 @@ pub fn run_with_editor(game: Game, editor: Program) -> ExitCode {
         return finish(headless::hear(game, sound, &options));
     }
     if let Some(name) = &options.describe {
-        let text = pack::content(&game, &options).and_then(|assets| describe::describe(game, &assets.into(), name));
+        let text = pack::content(&game, &options)
+            .and_then(|assets| describe::describe(game, &assets.into(), name))
+            .map(|text| if options.describe_md { describe::markdown(&text) } else { text });
         return finish(text.map_err(Box::from).and_then(|text| write!(io::stdout(), "{text}").map_err(Box::from)));
     }
     finish(if options.headless { headless::run(game, &options) } else { window::run(game, options) })

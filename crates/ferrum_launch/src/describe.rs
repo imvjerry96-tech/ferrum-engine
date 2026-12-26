@@ -33,6 +33,31 @@ pub fn describe(game: Game, assets: &Arc<Assets>, name: &str) -> Result<String, 
     Ok(out)
 }
 
+/// The same dump with markdown headings, so a saved file can be grepped.
+pub fn markdown(text: &str) -> String {
+    let mut out = String::new();
+    let mut headers = 0;
+    for line in text.lines() {
+        let trimmed = line.trim_end();
+        if trimmed.ends_with(':') && trimmed.chars().all(|c| c.is_alphanumeric() || c.is_whitespace() || c == ':') {
+            headers += 1;
+            out.push_str(&format!("## {}\n", &trimmed[..trimmed.len() - 1]));
+        } else {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    if headers == 0 {
+        // The functions dump: bare signatures, one per line.
+        let mut wrapped = String::from("## Script functions\n\n```\n");
+        wrapped.push_str(text);
+        wrapped.push_str("```\n");
+        wrapped
+    } else {
+        out
+    }
+}
+
 fn list(classes: &ClassRegistry, assets: &Arc<Assets>) -> String {
     let mut out = "Actors:\n".to_owned();
     let mut add = |class: &Class| {
@@ -94,4 +119,26 @@ fn about(object: &(impl Object + ?Sized)) -> String {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_dump_becomes_markdown_with_headings() {
+        let text = "Actors:\n  Robot   a robot\nParts:\n  Health: f32\n";
+        let md = markdown(text);
+        assert!(md.starts_with("## Actors\n"), "{md}");
+        assert!(md.contains("## Parts\n"), "{md}");
+        assert!(md.contains("  Robot   a robot"), "{md}");
+    }
+
+    #[test]
+    fn bare_signatures_get_a_heading_and_a_fence() {
+        let md = markdown("Actor.location: Vec3\nnearest(any, Vec3) -> any\n");
+        assert!(md.starts_with("## Script functions\n\n```\n"), "{md}");
+        assert!(md.ends_with("```\n"), "{md}");
+        assert!(md.contains("nearest(any, Vec3) -> any"), "{md}");
+    }
 }

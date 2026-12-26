@@ -76,6 +76,8 @@ Without a window:
   --describe NAME     instead of playing, describe a class, a part or a script
                       with its properties; `classes` lists them all, `functions`
                       lists what scripts can call
+  --describe-md       with --describe: the dump as markdown headings, so a
+                      file of it can be grepped without reading source
 
 With --pack:
   --small             leave out what can be calculated again: a much smaller file,
@@ -137,6 +139,7 @@ pub struct Options {
     pub sound: Option<PathBuf>,
     pub hear: Option<String>,
     pub describe: Option<String>,
+    pub describe_md: bool,
     pub dump_state: bool,
     pub map: Option<Area>,
     pub bench: bool,
@@ -188,6 +191,7 @@ impl Default for Options {
             sound: None,
             hear: None,
             describe: None,
+            describe_md: false,
             dump_state: false,
             map: None,
             bench: false,
@@ -237,6 +241,7 @@ impl Options {
                 "--sound" => options.sound = Some(value()?.into()),
                 "--hear" => options.hear = Some(value()?),
                 "--describe" => options.describe = Some(value()?),
+                "--describe-md" => options.describe_md = true,
                 "--scale" => options.scale = number::<f32>(&name, &value()?)?.clamp(0.5, 4.0),
                 "--frames" => options.frames = number(&name, &value()?)?,
                 "--exit-after" => options.exit_after = Some(number(&name, &value()?)?),
