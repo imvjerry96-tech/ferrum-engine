@@ -384,7 +384,9 @@ impl ModelText {
         Ok(Model { mesh: Arc::new(Mesh::build(name, sections, materials, skeleton)), clips })
     }
 
-    fn skeleton(&self) -> Result<Skeleton, String> {
+    /// The skeleton the clips and parts are posed against, without building
+    /// the mesh — what a checking tool needs.
+    pub fn skeleton(&self) -> Result<Skeleton, String> {
         let mut joints: Vec<(String, Option<usize>, Transform)> = Vec::new();
         for text in &self.joints {
             for mirrored in [false, true] {

@@ -179,6 +179,15 @@ cargo run --release -p ferrum_launch --bin turntable -- models/robot.ron --clip 
 
 Sáu góc: front, back, left, right, three-quarter, và một tile normal-shading để soi shading. `--clip` chuyển sang dải ảnh theo thời gian của clip (mặc định 8 frame, `--frames` để đổi). `--size W,H` đổi kích thước từng tile, `--json` in metadata. Cần một GPU headless; thoát mã 2 nếu không load được.
 
+Soi các clip của một model với xương của nó: mọi joint tên thật có, thời gian mỗi track đi lên, mọi key và event nằm trong clip, và joint nào không clip nào động tới — không cần card đồ hoạ:
+
+```bash
+cargo run --release -p ferrum_launch --bin check_anim -- games/rivet/content/models/robot.ron
+cargo run --release -p ferrum_launch --bin check_anim -- models/robot.ron --json --strict
+```
+
+`--strict` thoát mã 1 khi có problem (joint lạ, thời gian không đi lên, duration âm); warning (key đơn lẻ, key hay event nằm ngoài khoảng clip) chỉ báo cáo.
+
 | Tùy chọn | Để làm gì |
 |---|---|
 | `--input` | Bấm phím, bấm nút, gõ chữ, chụp ảnh giữa chừng |
