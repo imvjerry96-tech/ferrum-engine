@@ -75,9 +75,12 @@ fn a_still_camera_renders_its_shadows_once() {
     assert!(after_two > 0, "the first frames draw their shadows");
     image(&mut renderer, &scene, 2);
     assert_eq!(renderer.shadow_passes(), after_two, "a still camera does not redraw its shadow maps");
-    scene.view.location += vec3(120.0, 0.0, 0.0);
+    scene.view.location += vec3(1.0, 0.0, 0.0);
     image(&mut renderer, &scene, 1);
-    assert_eq!(renderer.shadow_passes(), after_two + 4, "a moved camera redraws all four cascades");
+    assert_eq!(renderer.shadow_passes(), after_two, "a step inside a page keeps the pages");
+    scene.view.location += vec3(3000.0, 0.0, 0.0);
+    image(&mut renderer, &scene, 1);
+    assert_eq!(renderer.shadow_passes(), after_two + 4, "crossing a page redraws the cascades");
 }
 
 fn image(renderer: &mut Renderer, scene: &RenderScene, frames: u32) -> Capture {

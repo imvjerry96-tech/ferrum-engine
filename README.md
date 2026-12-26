@@ -302,9 +302,10 @@ Thêm hoặc xoá cả track: `addtrack actors PoolFloor 1.0 [300,0,-200]` tạo
 - **Đồ họa:** hình học đến từng phần: mesh thiếu được xếp hàng và pump vài cái mỗi khung hình
   (placeholder Cube đến khi về). Nước động đã có: sheet sóng dựng lại mười lần mỗi giây trên hồ.
   Da đã có: material mang `wrap`, light vòng qua mép terminator thay vì cắt
-  phẳng — mặt robot trong courtyard dùng thử. Tóc đã có: card treo theo joint đầu của robot, dựng lại mười lần mỗi giây (`HairCap`); banner vải cũng đã vẽ đúng sheet vải nó dệt. Bóng đổ có cache rồi: mỗi cascade nhớ nó nhìn thấy gì, camera và nắng
-đứng yên thì không vẽ lại — bước đầu của virtual shadow maps (paging để sau).
-Chưa có VSM đầy đủ.
+  phẳng — mặt robot trong courtyard dùng thử. Tóc đã có: card treo theo joint đầu của robot, dựng lại mười lần mỗi giây (`HairCap`); banner vải cũng đã vẽ đúng sheet vải nó dệt. Bóng đổ có cache theo page rồi: mỗi page (một phần tám cascade) nhớ nó nhìn
+thấy gì, camera dịch trong một page thì giữ nguyên, qua page mới vẽ lại —
+invalidation theo page của virtual shadow maps. Render từng page riêng vào
+atlas là bước cuối, để sau.
   Đèn không đổ bóng nếu card không có ray tracing. Decal đã có: `World::stamp_decal` pin một mark
   vào surface, co lại rồi rời đi; crate vỡ để lại vệt cháy dưới chân.
 - **Vật lý:** đã có ragdoll (bấm Ragdoll để ngã, đứng dậy lại), nước cho vật nổi, crate vỡ khi bị

@@ -129,9 +129,11 @@ fn shadow_hash(view: &View, sun: Vec3, cascade: &CascadeUniform) -> u64 {
             hash = (hash ^ u64::from(byte)).wrapping_mul(0x1_0000_0001_b3);
         }
     };
-    feed(view.location.x, 200.0);
-    feed(view.location.y, 200.0);
-    feed(view.location.z, 200.0);
+    // A page is an eighth of the cascade: moving inside one keeps its cache.
+    let page = 8.0 / cascade.far;
+    feed(view.location.x, page);
+    feed(view.location.y, page);
+    feed(view.location.z, page);
     feed(view.rotation.pitch, 1_000.0);
     feed(view.rotation.yaw, 1_000.0);
     feed(view.rotation.roll, 1_000.0);
@@ -141,8 +143,11 @@ fn shadow_hash(view: &View, sun: Vec3, cascade: &CascadeUniform) -> u64 {
     feed(sun.z, 10_000.0);
     feed(cascade.texel, 10_000.0);
     feed(cascade.far, 10.0);
+    // One page of world is one step of the hash, so texel snapping inside a
+    // page does not invalidate it.
+    let step = 8192.0 * cascade.texel / cascade.far;
     for value in cascade.view_proj.to_cols_array() {
-        feed(value, 100.0);
+        feed(value, step);
     }
     hash
 }
