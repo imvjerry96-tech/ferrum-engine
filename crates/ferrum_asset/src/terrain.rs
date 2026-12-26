@@ -750,7 +750,7 @@ mod tests {
         ],
     )"#;
 
-    fn load(files: &[(&str, &str)]) -> Result<Arc<Terrain>, String> {
+    fn load_assets(files: &[(&str, &str)]) -> crate::Assets {
         let mut all = vec![
             ("valley.ron", VALLEY),
             ("valley.txt", FORMULAS),
@@ -760,7 +760,11 @@ mod tests {
         ];
         all.retain(|(name, _)| !files.iter().any(|(other, _)| other == name));
         all.extend(files);
-        crate::Assets::from_texts(&all).terrain("valley.ron")
+        crate::Assets::from_texts(&all)
+    }
+
+    fn load(files: &[(&str, &str)]) -> Result<Arc<Terrain>, String> {
+        load_assets(files).terrain("valley.ron")
     }
 
     #[test]
@@ -793,6 +797,19 @@ mod tests {
             on_seam.push(points);
         }
         assert!(on_seam[0].len() == 121 && on_seam[0] == on_seam[1]);
+    }
+
+    #[test]
+    fn paint_raises_the_ground_under_the_brush() {
+        let assets = load_assets(&[]);
+        let plain = assets.terrain("valley.ron").unwrap();
+        let before = plain.ground.surface(0.0, 0.0).unwrap().0;
+        let painted = assets.terrain_painted("valley.ron", &[(vec2(0.0, 0.0), 500.0, 100.0)]).unwrap();
+        let after = painted.ground.surface(0.0, 0.0).unwrap().0;
+        assert!(after > before + 50.0, "the brush lifted the middle: {before} -> {after}");
+        let far = painted.ground.surface(4500.0, -2900.0).unwrap().0;
+        let plain_far = plain.ground.surface(4500.0, -2900.0).unwrap().0;
+        assert!((far - plain_far).abs() < 0.01, "far away the ground is untouched: {far} vs {plain_far}");
     }
 
     #[test]

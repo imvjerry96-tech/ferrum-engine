@@ -304,10 +304,11 @@ Thêm hoặc xoá cả track: `addtrack actors PoolFloor 1.0 [300,0,-200]` tạo
 - **Vật lý:** đã có ragdoll (bấm Ragdoll để ngã, đứng dậy lại). Chưa có vải, phá hủy, xe, vật nổi trên nước.
 - **Mạng:** chưa mã hóa, chưa bù trễ khi ngắm bắn. Mới thử trên một máy, kể cả với mạng xấu giả lập, chưa thử giữa hai máy
   thật.
-- **Công cụ:** đã có cửa sổ chỉnh sửa mức (`rivet --edit`: menu, outliner, viewport 3D, panel Details, content browser)
-  và một tab **Sequencer** kéo-thả cho cinematic (scrub, play, kéo key/event/sound theo thời gian, lưu lại file).
+- **Công cụ:** đã có cửa sổ chỉnh sửa mức (`rivet --edit`: menu, outliner, viewport 3D, panel Details, content browser),
+  tab **Sequencer** kéo-thả cho cinematic (scrub, play, kéo key/event/sound theo thời gian, lưu lại file) và tab
+  **Sculpt** nặn địa hình bằng chuột (kéo trong viewport để nâng hoặc hạ đất, chỉnh bán kính và lực).
   Engine đã có track camera, nhân vật, event và sound cho một cảnh, và `cinematic_edit` ở terminal để thêm, bỏ, đổi
-  event/sound/key và cả track; còn thiếu trình vẽ địa hình bằng chuột và trình nối nút như Blueprint.
+  event/sound/key và cả track; còn thiếu trình nối nút như Blueprint.
 - **Nền tảng:** mới chạy thử trên Linux, với card NVIDIA và AMD. Mã dùng được trên Windows và macOS về nguyên tắc, nhưng
   chưa thử. Chưa hỗ trợ điện thoại và máy console.
 - **Game đã lưu:** vị trí, thuộc tính, vận tốc, hẹn giờ và biến của script đều còn. Hiệu ứng và âm thanh ngắn đang dở thì
