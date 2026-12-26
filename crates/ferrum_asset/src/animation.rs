@@ -25,6 +25,7 @@ pub struct JointTrack {
     pub scale: Track<Vec3>,
 }
 
+#[derive(Clone)]
 pub struct Clip {
     pub id: AssetId,
     pub name: String,
@@ -142,6 +143,7 @@ pub struct ClipText {
 }
 
 /// One additive pose layer: a clip folded into a base pose, joint by joint.
+#[derive(Clone)]
 pub struct Layer {
     pub name: String,
     pub weight: f32,

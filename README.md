@@ -276,6 +276,12 @@ triangle gần nhất) là đường raycast riêng khi không cần scene touch
 trả đúng file, `Export .glb` bake mesh đã sculpt (bounds tính lại, topology
 giữ nguyên). Working vertices nằm trong panel cho tới khi export.
 
+**Live feedback:** mỗi nhát stroke (drag lẫn Push) gọi
+`Assets::model_sculpted` — `Mesh::with_vertices` giữ nguyên topology, tính lại
+bounds, rồi `Cache::replace` đặt model mới vào cache và bump `Assets::changes`
+để extract của viewport bỏ bake cũ và vẽ lại ngay. Viewport thấy mesh biến
+dạng tức thì như terrain paint.
+
 `sculpt::stroke` ở `ferrum_asset` có bốn test: centre đẩy đầy đủ, rim không
 nhúc nhích, mỗi vertex đi theo normal của nó, và `pick` ray meet sheet. Ba
 test panel: push move + reset restores, export magic `glTF`, và drag queue

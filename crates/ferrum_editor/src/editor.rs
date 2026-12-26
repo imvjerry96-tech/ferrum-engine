@@ -637,7 +637,7 @@ impl Editor {
             Page::Sequencer => self.sequencer.show(ui, dt),
             Page::Keys => self.keyframes.show(ui),
             Page::Sculpt => self.sculpt_ui(ui),
-            Page::MeshSculpt => self.mesh_sculpt.show(ui, &mut self.viewport),
+            Page::MeshSculpt => self.mesh_sculpt.show(ui, &mut self.viewport, &self.work.assets()),
             Page::Blueprint => self.blueprint.show(ui, dt),
         }
     }

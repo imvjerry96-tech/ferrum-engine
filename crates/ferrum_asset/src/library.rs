@@ -572,6 +572,19 @@ impl Assets {
         Ok(arc)
     }
 
+    /// A model whose mesh carries the sculpted vertices, replacing what was
+    /// cached under this name so the viewport redraws the new shape at once.
+    pub fn model_sculpted(&self, name: &str, vertices: &[crate::mesh::Vertex]) -> Result<Arc<Model>, String> {
+        let base = self.model(name)?;
+        let mesh = base.mesh.with_vertices(vertices.to_vec());
+        let made = Model { mesh: Arc::new(mesh), clips: base.clips.clone(), layers: base.layers.clone() };
+        let arc = Arc::new(made);
+        self.models.replace(name, Ok(arc.clone()));
+        // Let the editor know the content moved, so its caches let go of the old one.
+        self.changes.fetch_add(1, Ordering::Relaxed);
+        Ok(arc)
+    }
+
     /// Asks for a mesh without waiting for it; pumps bring it in.
     pub fn request_mesh(&self, name: &str) {
         let mut queue = self.queue.lock().unwrap();

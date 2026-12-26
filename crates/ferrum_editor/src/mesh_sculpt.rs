@@ -7,7 +7,7 @@ use crate::texts::tr;
 
 use egui::{Slider, Ui};
 use ferrum_asset::{
-    Bounds, Mesh, Model, gltf_export, library::Assets, mesh::Vertex, sculpt::stroke,
+    Mesh, Model, gltf_export, library::Assets, mesh::Vertex, sculpt::stroke,
 };
 
 /// The panel state: what is loaded, the brush, and the working vertices.
@@ -16,6 +16,8 @@ pub struct MeshSculpt {
     path: String,
     model: Option<Arc<Model>>,
     working: Option<Vec<Vertex>>,
+    /// The cache name the model was loaded under, for publishing.
+    rel: String,
     original: Option<Vec<Vertex>>,
     center: [f32; 3],
     radius: f32,
@@ -27,7 +29,7 @@ pub struct MeshSculpt {
 impl MeshSculpt {
     /// A desk pointed at the bundled robot, nothing loaded yet.
     pub fn new() -> Self {
-        Self { path: "games/rivet/content/models/robot.ron".into(), radius: 30.0, amount: 10.0, out: "sculpted.glb".into(), ..Default::default() }
+        Self { path: "games/rivet/content/models/robot.ron".into(), rel: String::new(), radius: 30.0, amount: 10.0, out: "sculpted.glb".into(), ..Default::default() }
     }
 
     /// Load the model and keep a working copy of its vertices.
@@ -45,6 +47,7 @@ impl MeshSculpt {
         let assets = Assets::from_folder(&root);
         match assets.model(&rel) {
             Ok(model) => {
+                self.rel = rel.clone();
                 let center = model.mesh.bounds.center;
                 self.center = [center.x, center.y, center.z];
                 self.working = Some(model.mesh.vertices.clone());
@@ -113,23 +116,16 @@ impl MeshSculpt {
     fn sculpted_mesh(&self) -> Result<Mesh, String> {
         let model = self.model.as_ref().ok_or("load a model first")?;
         let working = self.working.as_ref().ok_or("no vertices loaded")?;
-        let source = &model.mesh;
-        Ok(Mesh {
-            id: source.id,
-            name: source.name.clone(),
-            vertices: working.clone(),
-            skin: source.skin.clone(),
-            clusters: source.clusters.clone(),
-            batches: source.batches.clone(),
-            cluster_vertices: source.cluster_vertices.clone(),
-            cluster_triangles: source.cluster_triangles.clone(),
-            sections: source.sections.clone(),
-            indices: source.indices.clone(),
-            proxy_error: source.proxy_error,
-            materials: source.materials.clone(),
-            bounds: Bounds::of(working.iter().map(|v| v.position)),
-            skeleton: source.skeleton.clone(),
-        })
+        Ok(model.mesh.with_vertices(working.clone()))
+    }
+
+    /// Put the sculpted vertices back into the asset cache so the viewport
+    /// redraws the new shape at once, the way terrain paint swaps the ground.
+    pub fn publish(&mut self, assets: &Assets) -> Result<(), String> {
+        let Some(working) = self.working.as_ref() else { return Ok(()) };
+        let made = assets.model_sculpted(&self.rel, working)?;
+        self.note = format!("{} · {} vertices published", self.rel, made.mesh.vertices.len());
+        Ok(())
     }
 
     /// Write the sculpted mesh out as a .glb.
@@ -166,7 +162,7 @@ impl MeshSculpt {
         points.iter().map(|p| self.push_at(*p, radius, amount)).sum()
     }
 
-    pub fn show(&mut self, ui: &mut Ui, viewport: &mut crate::viewport::Viewport) {
+    pub fn show(&mut self, ui: &mut Ui, viewport: &mut crate::viewport::Viewport, assets: &Assets) {
         ui.horizontal(|ui| {
             ui.label("model");
             ui.text_edit_singleline(&mut self.path);
@@ -189,11 +185,18 @@ impl MeshSculpt {
         if !viewport.mesh_sculpt_points.is_empty() {
             let queued = viewport.mesh_sculpt_points.drain(..).collect::<Vec<_>>();
             let moved = self.drain(&queued, viewport.mesh_sculpt_radius, viewport.mesh_sculpt_amount);
-            self.note = format!("{moved} vertices moved under the brush");
+            if let Err(error) = self.publish(assets) {
+                self.note = error;
+            } else {
+                self.note = format!("{moved} vertices moved under the brush");
+            }
         }
         ui.horizontal(|ui| {
             if ui.button("Push").clicked() {
                 self.push();
+                if let Err(error) = self.publish(assets) {
+                    self.note = error;
+                }
             }
             if ui.button("Reset").clicked() {
                 self.reset();
@@ -261,5 +264,21 @@ mod tests {
         assert!(desk.working.as_ref().unwrap() != &before, "the vertices moved");
         desk.reset();
         assert!(desk.working.as_ref().unwrap() == &before, "reset restores the file");
+    }
+
+    #[test]
+    fn publishing_puts_the_sculpted_vertices_back_into_the_cache() {
+        let mut desk = desk();
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join("games/rivet/content");
+        let assets = Assets::from_folder(&root);
+        let before = assets.changes();
+        let centre = ferrum_core::Vec3::new(0.0, 0.0, 90.0);
+        let moved = desk.drain(&[centre], 200.0, 10.0);
+        assert!(moved > 0, "the brush touched something: {moved}");
+        desk.publish(&assets).expect("the swap goes through");
+        assert!(assets.changes() > before, "the editor hears about the swap");
+        let after = assets.model("models/robot.ron").expect("the cached model");
+        let original = desk.original.as_ref().unwrap();
+        assert!(after.mesh.vertices != *original, "the cache carries the sculpt");
     }
 }

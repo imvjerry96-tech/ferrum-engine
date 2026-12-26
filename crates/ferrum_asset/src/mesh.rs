@@ -206,6 +206,29 @@ impl fmt::Debug for Mesh {
 }
 
 impl Mesh {
+    /// The same mesh with a new vertex list: clusters, batches, sections and
+    /// indices stay put, the bounds are recomputed. What the sculpt brush
+    /// publishes back into the asset cache.
+    pub fn with_vertices(&self, vertices: Vec<Vertex>) -> Mesh {
+        let bounds = Bounds::of(vertices.iter().map(|v| v.position));
+        Mesh {
+            id: self.id,
+            name: self.name.clone(),
+            vertices,
+            skin: self.skin.clone(),
+            clusters: self.clusters.clone(),
+            batches: self.batches.clone(),
+            cluster_vertices: self.cluster_vertices.clone(),
+            cluster_triangles: self.cluster_triangles.clone(),
+            sections: self.sections.clone(),
+            indices: self.indices.clone(),
+            proxy_error: self.proxy_error,
+            materials: self.materials.clone(),
+            bounds,
+            skeleton: self.skeleton.clone(),
+        }
+    }
+
     pub fn build(
         name: impl Into<String>,
         parts: Vec<Geometry>,
@@ -914,5 +937,18 @@ mod tests {
             assert!(t.x > 0.7 && t.dot(n).abs() < 0.1, "along u: {t}");
         }
         assert_eq!(mesh.vertices.len(), 25, "smooth surfaces share their points");
+    }
+
+    #[test]
+    fn with_vertices_keeps_the_topology_and_recomputes_the_bounds() {
+        let mesh = Mesh::build("sheet", vec![sheet(2)], Vec::new(), None);
+        let before = mesh.bounds.max.z;
+        let mut moved = mesh.vertices.clone();
+        moved[0].position += ferrum_core::Vec3::Z * 50.0;
+        let again = mesh.with_vertices(moved);
+        assert_eq!(again.indices, mesh.indices, "the topology stays");
+        assert_eq!(again.vertices.len(), mesh.vertices.len());
+        assert!(again.bounds.max.z > before, "the bounds follow the push");
+        assert_eq!(mesh.bounds.max.z, before, "the old mesh is untouched");
     }
 }
