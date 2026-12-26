@@ -11,6 +11,7 @@ default = ["editor"]
 editor = ["dep:ferrum_editor"]
 
 [dependencies]
+ferrum_asset.workspace = true
 ferrum_core.workspace = true
 ferrum_object.workspace = true
 ferrum_editor = { workspace = true, optional = true }

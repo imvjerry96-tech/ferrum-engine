@@ -302,7 +302,7 @@ Thêm hoặc xoá cả track: `addtrack actors PoolFloor 1.0 [300,0,-200]` tạo
 - **Đồ họa:** hình học đến từng phần: mesh thiếu được xếp hàng và pump vài cái mỗi khung hình
   (placeholder Cube đến khi về). Nước động đã có: sheet sóng dựng lại mười lần mỗi giây trên hồ.
   Da đã có: material mang `wrap`, light vòng qua mép terminator thay vì cắt
-  phẳng — mặt robot trong courtyard dùng thử. Chưa có Virtual Shadow Maps, tóc.
+  phẳng — mặt robot trong courtyard dùng thử. Tóc đã có: card treo theo joint đầu của robot, dựng lại mười lần mỗi giây (`HairCap`); banner vải cũng đã vẽ đúng sheet vải nó dệt. Chưa có Virtual Shadow Maps.
   Đèn không đổ bóng nếu card không có ray tracing. Decal đã có: `World::stamp_decal` pin một mark
   vào surface, co lại rồi rời đi; crate vỡ để lại vệt cháy dưới chân.
 - **Vật lý:** đã có ragdoll (bấm Ragdoll để ngã, đứng dậy lại), nước cho vật nổi, crate vỡ khi bị

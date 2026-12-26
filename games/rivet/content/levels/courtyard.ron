@@ -129,6 +129,9 @@
         // ---- A banner of cloth hanging over the courtyard ----
         (class: "Sheet", name: "Banner", location: (-300, -300, 500)),
 
+        // ---- Hair that follows the robot's head ----
+        (class: "HairCap", name: "Hair1", location: (300, 300, 60)),
+
         // ---- A car to drive: walk up to it and use Move ----
         (class: "Car", name: "Car1", location: (400, 400, 60), properties: {"accel": 900.0, "steer_rate": 2.0, "top_speed": 900.0}),
 

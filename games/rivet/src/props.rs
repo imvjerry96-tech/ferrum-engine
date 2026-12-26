@@ -1,11 +1,14 @@
 //! The things that move, glow and open.
 
 use std::f32::consts::TAU;
+use std::sync::Arc;
 
+use ferrum_asset::{Geometry, Material, Mesh, Point};
 use ferrum_core::math::damp;
+use ferrum_core::Vec2;
 use ferrum_engine::{
-    Actor, ActorId, Ctx, Handle, LinearColor, Name, Object, Rotator, TickGroup, Transform, Vec3, World,
-    components::{BoxTrigger, Cloth, Label, Particles, PointLightComponent, SceneComponent, Speaker, StaticMesh, WaterSurface},
+    Actor, ActorId, Component, ComponentId, Ctx, Handle, LinearColor, Name, Object, Rotator, TickGroup, Transform, Vec3, World,
+    components::{BoxTrigger, Cloth, Label, Particles, PointLightComponent, SceneComponent, SkeletalMesh, Speaker, StaticMesh, WaterSurface},
 };
 
 const GATE_HEIGHT: f32 = 250.0;
@@ -492,7 +495,7 @@ impl Actor for Sheet {
         let mut cloth = Cloth::default();
         cloth.sheet = "ClothSheet".into();
         ctx.add("Cloth", cloth);
-        ctx.add("Look", StaticMesh { mesh: "Plane".into(), collision: false, ..StaticMesh::default() });
+        ctx.add("Look", StaticMesh { mesh: "ClothSheet".into(), collision: false, ..StaticMesh::default() });
     }
 }
 
@@ -513,5 +516,97 @@ impl Actor for PondWater {
         surface.sheet = "WaterSheet".into();
         ctx.add("WaterSurface", surface);
         ctx.add("Look", StaticMesh { mesh: "WaterSheet".into(), collision: false, ..StaticMesh::default() });
+    }
+}
+
+/// Hair that hangs from a robot's head: cards rebuilt as the head moves.
+#[derive(Object)]
+pub struct Hair {
+    /// The robot the hair follows; the first robot when empty.
+    #[property(category = "Hair")]
+    pub target: Name,
+    /// The joint on the robot the hair hangs from.
+    #[property(category = "Hair")]
+    pub head: Name,
+    /// How many cards of hair there are.
+    #[property(category = "Hair", min = 2)]
+    pub strands: i32,
+    /// How long each card is, in cm.
+    #[property(category = "Hair", min = 1.0)]
+    pub length: f32,
+    pulse: u8,
+}
+
+impl Default for Hair {
+    fn default() -> Self {
+        Self { target: Name::default(), head: "head".into(), strands: 14, length: 60.0, pulse: 0 }
+    }
+}
+
+impl Component for Hair {
+    fn tick_group(&self) -> Option<TickGroup> {
+        Some(TickGroup::PostPhysics)
+    }
+
+    fn tick(&mut self, ctx: &mut Ctx, _this: ComponentId, _dt: f32) {
+        // Rebuilding the cards every tick is wasted work; ten times a second is
+        // already smoother than the eye.
+        self.pulse = (self.pulse + 1) % 6;
+        if self.pulse != 0 {
+            return;
+        }
+        let Some(head) = self.head_here(ctx.world) else { return; };
+        let strands = self.strands.max(2) as usize;
+        let mut points = Vec::with_capacity(strands * 4);
+        let mut indices = Vec::with_capacity(strands * 6);
+        for card in 0..strands {
+            let angle = card as f32 * TAU / strands as f32;
+            let dir = Vec3::new(angle.cos(), angle.sin(), -0.35).normalize();
+            let side = dir.cross(Vec3::Z).normalize() * 4.0;
+            let end = head.translation + dir * self.length + Vec3::new(0.0, 0.0, -self.length * 0.25);
+            let base = points.len() as u32;
+            points.push(Point { position: head.translation + side, uv: Vec2::ZERO, ..Point::default() });
+            points.push(Point { position: head.translation - side, uv: Vec2::ZERO, ..Point::default() });
+            points.push(Point { position: end + side * 0.6, uv: Vec2::ZERO, ..Point::default() });
+            points.push(Point { position: end - side * 0.6, uv: Vec2::ZERO, ..Point::default() });
+            indices.extend_from_slice(&[[base, base + 1, base + 3], [base, base + 3, base + 2]].concat());
+        }
+        let geometry = Geometry {
+            points,
+            indices,
+            ..Geometry { points: Vec::new(), skin: Vec::new(), indices: Vec::new(), material: 0, passable: true, relief: None }
+        };
+        let mesh = Mesh::build("HairSheet", vec![geometry], vec![Arc::new(Material::default())], None);
+        ctx.world.assets().remember_mesh("HairSheet", Arc::new(mesh));
+    }
+}
+
+impl Hair {
+    /// Where the head the hair follows is, in the world.
+    fn head_here(&self, world: &World) -> Option<Transform> {
+        let id = if self.target.as_str().is_empty() {
+            *world.actors_of_class("Robot").first()?
+        } else {
+            world.actor_ids().into_iter().find(|id| world.actor_name(*id) == self.target.as_str())?
+        };
+        let body = world.find_component::<SkeletalMesh>(id)?;
+        world.component::<SkeletalMesh>(body)?.joint(self.head.as_str())
+    }
+}
+
+/// An actor wearing hair: a sheet of cards the renderer can see.
+#[derive(Default, Object)]
+pub struct HairCap;
+
+impl Actor for HairCap {
+    fn construct(&mut self, ctx: &mut Ctx) {
+        // The cards are drawn under a name the component fills in; a plane stands
+        // in until the first tick has something to show.
+        if ctx.world.assets().mesh("HairSheet").is_err() {
+            let plane = ctx.world.assets().mesh("Plane").expect("planes are built in");
+            ctx.world.assets().remember_mesh("HairSheet", plane);
+        }
+        ctx.add("Hair", Hair::default());
+        ctx.add("Look", StaticMesh { mesh: "HairSheet".into(), collision: false, ..StaticMesh::default() });
     }
 }

@@ -40,6 +40,8 @@ fn register(classes: &mut ClassRegistry) {
     classes.register::<props::Car>();
     classes.register::<props::Sheet>();
     classes.register::<props::PondWater>();
+    classes.register::<props::HairCap>();
+    classes.register_component::<props::Hair>();
 }
 
 fn bind_input(input: &mut PlayerInput) {
@@ -122,6 +124,22 @@ mod tests {
 
     fn place(session: &Session, id: ActorId) -> Vec3 {
         session.world.actor_transform(id).translation
+    }
+
+    #[test]
+    fn a_robot_wears_hair_that_follows_its_head() {
+        let (mut session, pawn) = play();
+        session
+            .world
+            .spawn_class("HairCap", "Hair1", Transform::at(Vec3::new(300.0, 300.0, 60.0)), &[])
+            .expect("the hair spawns");
+        run(&mut session, 0.5);
+        let mesh = session.world.assets().mesh("HairSheet").expect("the renderer can ask for it");
+        assert_eq!(mesh.vertices.len(), 14 * 4, "every card has four points");
+        let body = session.world.find_component::<SkeletalMesh>(pawn).expect("the robot has a body");
+        let head = session.world.component::<SkeletalMesh>(body).unwrap().joint("head").expect("the robot has a head");
+        let top = mesh.vertices.iter().map(|v| v.position.z).fold(f32::NEG_INFINITY, f32::max);
+        assert!((top - head.translation.z).abs() < 80.0, "hair hangs from the head, not the floor");
     }
 
     #[test]

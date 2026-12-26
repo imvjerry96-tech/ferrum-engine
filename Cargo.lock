@@ -3005,6 +3005,7 @@ dependencies = [
 name = "rivet"
 version = "0.1.0"
 dependencies = [
+ "ferrum_asset",
  "ferrum_core",
  "ferrum_editor",
  "ferrum_engine",
