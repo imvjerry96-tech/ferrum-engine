@@ -460,6 +460,32 @@ impl PhysicsScene {
         }
     }
 
+    /// Which way a body points.
+    pub fn rotation(&self, id: BodyId) -> Quat {
+        self.world.bodies.get(id.0).map_or(Quat::IDENTITY, |body| *body.rotation())
+    }
+
+    /// Points a body, the way a steering wheel would.
+    pub fn set_rotation(&mut self, id: BodyId, rotation: Quat) {
+        if let Some(body) = self.world.bodies.get_mut(id.0) {
+            body.set_rotation(rotation, true);
+        }
+    }
+
+    /// How fast a body turns around its up axis.
+    pub fn spin(&self, id: BodyId) -> f32 {
+        self.world.bodies.get(id.0).map_or(0.0, |body| body.angvel().z)
+    }
+
+    /// Turns a body around its up axis, the way a steering wheel would.
+    pub fn set_spin(&mut self, id: BodyId, spin: f32) {
+        if let Some(body) = self.world.bodies.get_mut(id.0) {
+            let mut ang = body.angvel();
+            ang.z = spin;
+            body.set_angvel(ang, true);
+        }
+    }
+
     /// Slows a dynamic body the way water drags.
     pub fn set_linear_damping(&mut self, id: BodyId, damping: f32) {
         if let Some(body) = self.world.bodies.get_mut(id.0) {

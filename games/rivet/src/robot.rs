@@ -1,5 +1,5 @@
 use ferrum_core::math::{damp, wrap_degrees};
-use ferrum_engine::{
+use ferrum_engine::{Value, 
     Actor, Ctx, Handle, LinearColor, Name, Object, Part, Rotator, Transform, Vec3,
     components::{
         Camera, Capsule, CharacterMovement, Label, PointLightComponent, SkeletalMesh, Socket, Speaker, SpringArm,
@@ -162,6 +162,21 @@ impl Actor for Robot {
             return;
         }
         self.jump_pressed = if jump { JUMP_MEMORY } else { self.jump_pressed - dt };
+
+        // Near a car, the Move stick drives the car and the robot stands by.
+        let me = ctx.location();
+        let nearest = ctx
+            .world
+            .actors_of_class("Car")
+            .into_iter()
+            .map(|id| (id, ctx.world.actor_transform(id).translation.distance(me)))
+            .filter(|(_, far)| *far < 250.0)
+            .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
+        if let Some((car, _)) = nearest {
+            ctx.world.set_property(car, "throttle", &Value::Float(f64::from(steer.y))).ok();
+            ctx.world.set_property(car, "steer", &Value::Float(f64::from(steer.x))).ok();
+            return;
+        }
 
         ctx.world.player.add_look(look.x * self.look_sensitivity, -look.y * self.look_sensitivity);
         // A stick says how fast to turn, a mouse how far.

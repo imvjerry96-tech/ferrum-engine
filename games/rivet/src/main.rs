@@ -37,6 +37,7 @@ fn register(classes: &mut ClassRegistry) {
     classes.register::<props::Beacon>();
     classes.register::<props::Treasure>();
     classes.register::<props::Breakable>();
+    classes.register::<props::Car>();
 }
 
 fn bind_input(input: &mut PlayerInput) {
@@ -85,6 +86,29 @@ mod tests {
         let session = Session::start(GAME, None).expect("the level loads");
         let pawn = session.world.player.pawn.expect("the player has a robot");
         (session, pawn)
+    }
+
+    #[test]
+    fn a_car_drives_along_its_nose_and_turns_when_steered() {
+        let (mut session, _pawn) = play();
+        let car = session
+            .world
+            .spawn_class(
+                "Car",
+                "",
+                Transform::at(Vec3::new(700.0, 700.0, 120.0)),
+                &[("throttle".to_owned(), Value::Float(1.0)), ("steer".to_owned(), Value::Float(0.0))],
+            )
+            .expect("the car spawns");
+        let start = session.world.actor_transform(car).translation;
+        run(&mut session, 2.0);
+        let driven = session.world.actor_transform(car).translation;
+        assert!(driven.distance(start) > 200.0, "the car moved {} after two seconds", driven.distance(start));
+        session.world.set_property(car, "steer", &Value::Float(1.0)).unwrap();
+        let yaw = Rotator::from_quat(session.world.actor_transform(car).rotation).yaw;
+        run(&mut session, 1.0);
+        let turned = Rotator::from_quat(session.world.actor_transform(car).rotation).yaw - yaw;
+        assert!(turned.abs() > 0.3, "the car turned {turned} rad while steered");
     }
 
     fn run(session: &mut Session, seconds: f32) {

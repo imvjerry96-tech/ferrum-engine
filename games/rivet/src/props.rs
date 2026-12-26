@@ -402,3 +402,63 @@ impl Actor for Breakable {
         }
     }
 }
+
+/// An arcade car: throttle pushes it along its nose, steer turns it.
+#[derive(Default, Object)]
+pub struct Car {
+    #[property(category = "Driving", min = 0.0)]
+    pub accel: f32,
+    /// How hard the nose swings per second at full steer.
+    #[property(category = "Driving", min = 0.0)]
+    pub steer_rate: f32,
+    /// No faster than this, in cm per second.
+    #[property(category = "Driving", min = 0.0)]
+    pub top_speed: f32,
+    #[property(category = "Driving")]
+    pub throttle: f32,
+    #[property(category = "Driving")]
+    pub steer: f32,
+    mesh: Handle<StaticMesh>,
+}
+
+impl Actor for Car {
+    fn construct(&mut self, ctx: &mut Ctx) {
+        if self.accel <= 0.0 {
+            self.accel = 900.0;
+        }
+        if self.steer_rate <= 0.0 {
+            self.steer_rate = 2.0;
+        }
+        if self.top_speed <= 0.0 {
+            self.top_speed = 900.0;
+        }
+        self.mesh = ctx.add("Mesh", StaticMesh { simulate_physics: true, mass_kg: 400.0, ..StaticMesh::default() });
+    }
+
+    fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
+        let (body, _) = match ctx.world.body_of(self.mesh.cast()) {
+            Some(found) => found,
+            None => return,
+        };
+        let forward = Rotator::from_quat(ctx.transform().rotation).forward();
+        let mut vel = ctx.world.physics.velocity(body);
+        let along = vel.dot(forward);
+        if self.throttle.abs() > 0.0 && along.abs() < self.top_speed {
+            vel += forward * (self.throttle * self.accel * dt);
+            let over = vel.dot(forward);
+            if over.abs() > self.top_speed {
+                vel += forward * (self.top_speed - over.abs()) * over.signum();
+            }
+        }
+        let grip = (along / (self.top_speed * 0.4)).clamp(-1.0, 1.0);
+        let turn = -self.steer * self.steer_rate * grip * dt;
+        let cos = turn.cos();
+        let sin = turn.sin();
+        let vx = vel.x * cos - vel.y * sin;
+        let vy = vel.x * sin + vel.y * cos;
+        vel.x = vx;
+        vel.y = vy;
+        ctx.world.physics.set_velocity(body, vel);
+        ctx.world.physics.set_rotation(body, Rotator::from_yaw(Rotator::from_quat(ctx.transform().rotation).yaw + turn).to_quat());
+    }
+}
