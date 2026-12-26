@@ -2,6 +2,7 @@
 
 mod camera;
 mod character_movement;
+mod cloth;
 mod collision;
 mod constraint;
 mod label;
@@ -15,6 +16,7 @@ mod water;
 
 pub use camera::{Camera, SpringArm};
 pub use character_movement::{CharacterMovement, MovementMode};
+pub use cloth::Cloth;
 pub use collision::{BoxTrigger, Capsule};
 pub use water::WaterZone;
 pub use constraint::PhysicsConstraintComponent;
