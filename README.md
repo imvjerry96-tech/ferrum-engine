@@ -240,6 +240,8 @@ layers: [(name: "Wave", weight: 0.5, joints: ["left_arm"],
                  shift: {"left_arm": [(0, (0, 8, 0))]}))]
 ```
 
+Squash & stretch là lớp cartoon trên pose đã fold layer: `Model::posed_squashed(base, time, layers, squash)` giãn joint chuyển động nhanh dọc trục xương của nó (tối đa +30% ở `squash = 1`), dẹt joint đang rơi mà chạm sàn, hai trục còn lại co `1/sqrt(s)` nên volume từng joint không đổi — test đo product ba scale axis trước sau, lệch < 1e-4. Trục xương lấy từ chỗ joint con nằm trong rest pose, không cần cấu hình.
+
 | Tùy chọn | Để làm gì |
 |---|---|
 | `--input` | Bấm phím, bấm nút, gõ chữ, chụp ảnh giữa chừng |

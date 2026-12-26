@@ -28,6 +28,7 @@ mod relief;
 pub mod reverb;
 pub mod ron_text;
 pub mod shapes;
+pub mod squash;
 pub mod skeleton;
 pub mod song;
 pub mod sound;

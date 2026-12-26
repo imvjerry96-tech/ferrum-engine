@@ -75,6 +75,37 @@ impl Model {
         }
         Ok(pose)
     }
+
+    /// The posed clip with the layers folded in, then squashed and stretched
+    /// by how fast the joints move: the cartoon pull on top of everything
+    /// else. `squash` 0 returns the plain posed clip.
+    pub fn posed_squashed(
+        &self,
+        base: &str,
+        time: f32,
+        layers: &[(&str, f32)],
+        squash: f32,
+    ) -> Result<crate::Pose, String> {
+        let skeleton = self
+            .mesh
+            .skeleton
+            .as_ref()
+            .ok_or("the model has no skeleton")?;
+        let clip = self
+            .clip(base)
+            .ok_or_else(|| format!("the model has no clip {base}"))?;
+        let mut pose = clip.sample(skeleton, time, true);
+        for (name, weight) in layers {
+            let layer = self
+                .layers
+                .iter()
+                .find(|l| l.name.eq_ignore_ascii_case(name))
+                .ok_or_else(|| format!("the model has no layer {name}"))?;
+            layer.fold(&mut pose, skeleton, time, *weight);
+        }
+        crate::squash::apply(clip, skeleton, &mut pose, time, squash);
+        Ok(pose)
+    }
 }
 
 type Triple = (f32, f32, f32);
@@ -1402,6 +1433,24 @@ mod tests {
                           turn: {"left_arm": [(0, (0, 0, 90))]},
                           shift: {"left_arm": [(0, (0, 8, 0))]}))],
     )"##;
+
+    #[test]
+    fn squashing_changes_the_scale_and_keeps_the_volume() {
+        let robot = build(ROBOT).unwrap();
+        let plain = robot.posed_squashed("Wave", 0.3, &[], 0.0).expect("a pose");
+        let squashed = robot.posed_squashed("Wave", 0.3, &[], 1.0).expect("a pose");
+        let moved = (0..robot.mesh.skeleton.as_ref().unwrap().joints.len())
+            .filter(|j| plain.0[*j].scale != squashed.0[*j].scale)
+            .count();
+        assert!(moved > 0, "a walking robot should squash somewhere");
+        for j in 0..plain.0.len() {
+            let before = plain.0[j].scale;
+            let after = squashed.0[j].scale;
+            let vol_b = before.x * before.y * before.z;
+            let vol_a = after.x * after.y * after.z;
+            assert!((vol_a - vol_b).abs() < 1e-4, "joint {j} volume {vol_b} -> {vol_a}");
+        }
+    }
 
     #[test]
     fn a_layer_folds_into_the_pose_at_its_weight() {
