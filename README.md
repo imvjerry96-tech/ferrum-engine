@@ -309,8 +309,9 @@ atlas là bước cuối, để sau.
   Đèn không đổ bóng nếu card không có ray tracing. Decal đã có: `World::stamp_decal` pin một mark
   vào surface, co lại rồi rời đi; crate vỡ để lại vệt cháy dưới chân.
 - **Vật lý:** đã có ragdoll (bấm Ragdoll để ngã, đứng dậy lại), nước cho vật nổi, crate vỡ khi bị
-  đánh nhanh và xe arcade: lại gần xe thì cần Walk lái nó. Vải đã có dạng mass-spring rủ xuống sàn
-  và render thành mesh dựng lại mười lần mỗi giây. Chưa có xe có bánh thật.
+  đánh nhanh và xe arcade: lại gần xe thì cần Walk lái nó, và bốn cái bánh roll theo tốc độ,
+  steer thì xoay bánh trước. Vải đã có dạng mass-spring rủ xuống sàn
+  và render thành mesh dựng lại mười lần mỗi giây.
 - **Mạng:** đã mã hóa, và có bù trễ: mỗi actor giữ vài giây vị trí (`position_at`) nên
   cú bắn soi lại đúng chỗ mục tiêu đứng lúc bóp cò. Đã thử giữa các world giả lập cùng
   một máy, kể cả với mạng xấu, và giữa hai program thật qua UDP loopback

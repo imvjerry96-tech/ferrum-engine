@@ -7,7 +7,7 @@ use ferrum_asset::{Geometry, Material, Mesh, Point};
 use ferrum_core::math::damp;
 use ferrum_core::Vec2;
 use ferrum_engine::{
-    Actor, ActorId, Component, ComponentId, Ctx, Handle, LinearColor, Name, Object, Rotator, TickGroup, Transform, Vec3, World,
+    Actor, ActorId, Component, ComponentId, Ctx, Handle, LinearColor, Name, Object, Quat, Rotator, TickGroup, Transform, Vec3, World,
     components::{BoxTrigger, Cloth, Label, Particles, PointLightComponent, SceneComponent, SkeletalMesh, Speaker, StaticMesh, WaterSurface},
 };
 
@@ -435,6 +435,22 @@ pub struct Car {
     pub throttle: f32,
     #[property(category = "Driving")]
     pub steer: f32,
+    /// One wheel's radius, in cm.
+    #[property(category = "Driving", min = 1.0)]
+    pub wheel_radius: f32,
+    /// Distance between the left and right wheels, in cm.
+    #[property(category = "Driving", min = 1.0)]
+    pub track: f32,
+    /// Distance between the front and rear axles, in cm.
+    #[property(category = "Driving", min = 1.0)]
+    pub wheelbase: f32,
+    /// How far the wheels have rolled, in radians.
+    #[property(category = "Driving")]
+    pub spin: f32,
+    pulse: u8,
+    last_spin: f32,
+    last_place: Vec3,
+    steer_angle: f32,
     mesh: Handle<StaticMesh>,
 }
 
@@ -449,7 +465,23 @@ impl Actor for Car {
         if self.top_speed <= 0.0 {
             self.top_speed = 900.0;
         }
+        if self.wheel_radius <= 0.0 {
+            self.wheel_radius = 30.0;
+        }
+        if self.track <= 0.0 {
+            self.track = 120.0;
+        }
+        if self.wheelbase <= 0.0 {
+            self.wheelbase = 160.0;
+        }
+        // The wheels are drawn under a name this car fills in; a plane stands in
+        // until the first tick has something to show.
+        if ctx.world.assets().mesh("CarWheels").is_err() {
+            let plane = ctx.world.assets().mesh("Plane").expect("planes are built in");
+            ctx.world.assets().remember_mesh("CarWheels", plane);
+        }
         self.mesh = ctx.add("Mesh", StaticMesh { simulate_physics: true, mass_kg: 400.0, ..StaticMesh::default() });
+        ctx.add("Look", StaticMesh { mesh: "CarWheels".into(), collision: false, ..StaticMesh::default() });
     }
 
     fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
@@ -477,6 +509,91 @@ impl Actor for Car {
         vel.y = vy;
         ctx.world.physics.set_velocity(body, vel);
         ctx.world.physics.set_rotation(body, Rotator::from_yaw(Rotator::from_quat(ctx.transform().rotation).yaw + turn).to_quat());
+        let radius = self.wheel_radius.max(1.0);
+        self.spin += along * dt / radius;
+        self.steer_angle += (self.steer * 0.5 - self.steer_angle) * (dt * 10.0).min(1.0);
+        self.wheel_pulse(ctx);
+    }
+}
+
+/// The car's body box and four wheels, rebuilt so they roll.
+impl Car {
+    /// Ten times a second, and only while the car actually moves: swapping a
+    /// cached mesh sixty times a second shakes the caches the footsteps read.
+    fn wheel_pulse(&mut self, ctx: &mut Ctx) {
+        let here = ctx.transform();
+        let moving = (self.spin - self.last_spin).abs() > 1e-4
+            || here.translation.distance_squared(self.last_place) > 1e-2;
+        self.pulse = (self.pulse + 1) % 6;
+        if !moving || self.pulse != 0 {
+            return;
+        }
+        self.last_spin = self.spin;
+        self.last_place = here.translation;
+        self.draw_wheels(ctx);
+    }
+
+    fn draw_wheels(&mut self, ctx: &mut Ctx) {
+        const SEGMENTS: u32 = 10;
+        let here = ctx.transform();
+        let rotation = here.rotation;
+        let radius = self.wheel_radius.max(1.0);
+        let half_track = self.track * 0.5;
+        let half_base = self.wheelbase * 0.5;
+        // The wheels touch the floor under the car, wherever that is.
+        let drop = -(here.translation.z - radius);
+        let width = radius * 0.6;
+        let mut points = Vec::with_capacity(8 + 4 * (SEGMENTS as usize * 2 + 2));
+        let mut indices = Vec::with_capacity(12 + 4 * (SEGMENTS as usize * 4));
+        let box_center = here.translation + rotation * Vec3::new(0.0, 0.0, drop * 0.5 + 10.0);
+        let box_size = Vec3::new(self.wheelbase + 40.0, self.track + 10.0, (-drop + 20.0).max(30.0));
+        let base = points.len() as u32;
+        for sz in [-1.0, 1.0] {
+            for sy in [-1.0, 1.0] {
+                for sx in [-1.0, 1.0] {
+                    let local = Vec3::new(sx * box_size.x * 0.5, sy * box_size.y * 0.5, sz * box_size.z * 0.5);
+                    points.push(Point { position: box_center + rotation * local, uv: Vec2::ZERO, ..Point::default() });
+                }
+            }
+        }
+        indices.extend_from_slice(&[
+            [base + 0, base + 1, base + 3], [base + 0, base + 3, base + 2],
+            [base + 4, base + 6, base + 7], [base + 4, base + 7, base + 5],
+            [base + 0, base + 4, base + 5], [base + 0, base + 5, base + 1],
+            [base + 2, base + 3, base + 7], [base + 2, base + 7, base + 6],
+            [base + 0, base + 2, base + 6], [base + 0, base + 6, base + 4],
+            [base + 1, base + 5, base + 7], [base + 1, base + 7, base + 3],
+        ].concat());
+        for (front, side) in [(true, -1.0), (true, 1.0), (false, -1.0), (false, 1.0)] {
+            let steer = Quat::from_axis_angle(Vec3::Z, if front { self.steer_angle } else { 0.0 });
+            let axle = rotation * steer;
+            let center = here.translation
+                + rotation * Vec3::new(if front { half_base } else { -half_base }, side * half_track, drop);
+            let inner = points.len() as u32;
+            for k in 0..SEGMENTS {
+                let angle = k as f32 * TAU / SEGMENTS as f32 + self.spin;
+                for edge in [-1.0, 1.0] {
+                    let local = Vec3::new(edge * width * 0.5, radius * angle.cos(), radius * angle.sin());
+                    points.push(Point { position: center + axle * local, uv: Vec2::ZERO, ..Point::default() });
+                }
+            }
+            let cap_a = points.len() as u32;
+            points.push(Point { position: center + axle * Vec3::new(-width * 0.5, 0.0, 0.0), uv: Vec2::ZERO, ..Point::default() });
+            let cap_b = points.len() as u32;
+            points.push(Point { position: center + axle * Vec3::new(width * 0.5, 0.0, 0.0), uv: Vec2::ZERO, ..Point::default() });
+            for k in 0..SEGMENTS {
+                let a = inner + k * 2;
+                let b = inner + ((k + 1) % SEGMENTS) * 2;
+                indices.extend_from_slice(&[[a, b, b + 1], [a, b + 1, a + 1], [cap_a, b, a], [cap_b, a + 1, b + 1]].concat());
+            }
+        }
+        let geometry = Geometry {
+            points,
+            indices,
+            ..Geometry { points: Vec::new(), skin: Vec::new(), indices: Vec::new(), material: 0, passable: true, relief: None }
+        };
+        let mesh = Mesh::build("CarWheels", vec![geometry], vec![Arc::new(Material::default())], None);
+        ctx.world.assets().remember_mesh("CarWheels", Arc::new(mesh));
     }
 }
 

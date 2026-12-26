@@ -115,6 +115,34 @@ mod tests {
         assert!(turned.abs() > 0.3, "the car turned {turned} rad while steered");
     }
 
+    #[test]
+    fn a_car_rolls_on_wheels_that_turn_with_it() {
+        let (mut session, _pawn) = play();
+        let car = session
+            .world
+            .spawn_class(
+                "Car",
+                "",
+                Transform::at(Vec3::new(700.0, 700.0, 120.0)),
+                &[("throttle".to_owned(), Value::Float(1.0))],
+            )
+            .expect("the car spawns");
+        run(&mut session, 1.0);
+        let mesh = session.world.assets().mesh("CarWheels").expect("the wheels are drawn");
+        // One body box plus four tubes of ten segments and two hubs each; the
+        // builder may cluster the points, so the count only has to reach them.
+        assert!(mesh.vertices.len() >= 8 + 4 * (10 * 2 + 2), "body and four wheels: {}", mesh.vertices.len());
+        let spin = session.world.property(car, "spin").expect("the wheels count their roll");
+        let Value::Float(rad) = spin else { panic!("spin is a number, got {spin:?}") };
+        assert!(rad > 1.0, "the wheels rolled {rad} rad in a second");
+        let straight = mesh.vertices[10].position;
+        session.world.set_property(car, "steer", &Value::Float(1.0)).unwrap();
+        run(&mut session, 0.5);
+        let turned = session.world.assets().mesh("CarWheels").unwrap();
+        let moved = (turned.vertices[10].position - straight).length();
+        assert!(moved > 1.0, "the steered wheels moved {} cm", moved);
+    }
+
     fn run(session: &mut Session, seconds: f32) {
         for _ in 0..(seconds * 60.0) as u32 {
             session.tick(1.0 / 60.0, [1280, 720]);
