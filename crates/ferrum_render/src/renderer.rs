@@ -447,6 +447,7 @@ impl Renderer {
                 lamps: self.lights.bind(),
                 shadow_map: tables.shadow_map.bind(),
                 shadow_sampler: BindingResource::Sampler(&tables.shadow_sampler),
+                depth: depth.bind(),
                 scene: ray_scene.clone(),
             };
             self.fog.update(&self.gpu, &mut recorder, layouts, &self.globals_without_fog, lights, now);

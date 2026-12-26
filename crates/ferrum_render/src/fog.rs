@@ -34,6 +34,8 @@ pub(crate) struct Lights<'a> {
     pub lamps: BindingResource<'a>,
     pub shadow_map: BindingResource<'a>,
     pub shadow_sampler: BindingResource<'a>,
+    /// The frame's depth, so lamps can shadow the fog without ray tracing.
+    pub depth: BindingResource<'a>,
     pub scene: Option<BindingResource<'a>>,
 }
 
@@ -75,7 +77,11 @@ impl Fog {
             lights.shadow_map,
             lights.shadow_sampler,
         ];
-        inputs.extend(lights.scene);
+        if lights.scene.is_some() {
+            inputs.extend(lights.scene);
+        } else {
+            inputs.push(lights.depth);
+        }
         let shared = std::mem::replace(&mut recorder.shared.frame, without_fog);
         let order = Order([u32::from(self.has_history), 0, 0, 0, 0, 0, 0, 0]);
         let groups = Size::Groups(CELLS.map(|cells| cells.div_ceil(4)));
@@ -89,14 +95,12 @@ impl Fog {
 
 impl Passes {
     fn new(gpu: &Gpu, shared: Shared<BindGroupLayout>, rays: bool) -> Self {
-        use Slot::{Buffer, Compare, DepthArray, Scene, Texture, Volume, VolumeOut};
+        use Slot::{Buffer, Compare, Depth, DepthArray, Scene, Texture, Volume, VolumeOut};
         let device = &gpu.device;
         let materials = shaders::Materials { pictures: gpu.many_textures, custom: String::new() };
         let module = shader(device, "fog", materials.fog(rays));
         let mut inputs = vec![Volume, VolumeOut, Buffer, Texture, Buffer, DepthArray, Compare];
-        if rays {
-            inputs.push(Scene);
-        }
+        inputs.push(if rays { Scene } else { Depth });
         let kernel = |entry_point, inputs: &[Slot], with_scene| {
             let kernel = Kernel { label: "fog", module: &module, entry_point, constants: &[], inputs, with_scene };
             Compute::new(device, shared, kernel)

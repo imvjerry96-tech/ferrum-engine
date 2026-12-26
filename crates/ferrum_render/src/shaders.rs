@@ -159,7 +159,7 @@ impl Materials {
             let plain = Self { pictures: self.pictures, custom: custom_surfaces([]) };
             return plain.with_rays(&[scene, &shared.concat(), TRACED_IMAGE, last]);
         }
-        [COMMON, SKY_SAMPLING, BRDF, NO_RAYS, &shared.concat(), last].concat()
+        [COMMON, SKY_SAMPLING, BRDF, NO_RAYS, &shared.concat(), "@group(1) @binding(11) var depth_buffer: texture_depth_2d;\n", last].concat()
     }
 
     pub fn particle_draw(&self, two_sources: bool) -> String {
@@ -176,7 +176,7 @@ impl Materials {
             let plain = Self { pictures: self.pictures, custom: custom_surfaces([]) };
             return plain.with_rays(&[scene, LIGHT, FOG]);
         }
-        [COMMON, SKY_SAMPLING, BRDF, NO_RAYS, LIGHT, FOG].concat()
+        [COMMON, SKY_SAMPLING, BRDF, NO_RAYS, LIGHT, FOG, "@group(1) @binding(7) var depth_buffer: texture_depth_2d;\n"].concat()
     }
 
     fn with_rays(&self, last: &[&str]) -> String {

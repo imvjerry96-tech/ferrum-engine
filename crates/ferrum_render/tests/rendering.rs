@@ -168,6 +168,38 @@ fn casts_shadows_away_from_the_sun() {
 }
 
 #[test]
+fn a_lamp_shadows_without_ray_tracing() {
+    let Some(mut renderer) = renderer() else { return };
+    let mut scene = scene();
+    scene.meshes.truncate(1);
+    (scene.sun, scene.sky) = (None, None);
+    renderer.allow_ray_tracing = false;
+    let from = vec3(500.0, 0.0, 300.0);
+    scene.lights =
+        vec![Lamp { location: from, color: Vec3::splat(120.0), radius: 3000.0, size: 5.0, cone: None, haze: 1.0 }];
+    // A block hangs between the lamp and one half of the floor.
+    scene.meshes.push(mesh(9, "Cube", vec3(500.0, 60.0, 150.0), Vec3::splat(1.5), Vec3::splat(0.5)));
+    renderer.cut();
+    let shadowed = image(&mut renderer, &scene, 30);
+    save(&shadowed, "lamp_shadow.ppm");
+    scene.meshes.pop();
+    renderer.cut();
+    let open = image(&mut renderer, &scene, 30);
+    let brightness = |picture: &Capture, point: Vec3| {
+        let (x, y) = locate(&scene, point);
+        sample(picture, x, y).element_sum() / 3.0
+    };
+    let (shaded, lit) = (vec3(500.0, 100.0, 0.0), vec3(500.0, -100.0, 0.0));
+    // One picture: the floor the lamp reaches is much brighter than the floor
+    // its block keeps in the dark.
+    let (dark, bright) = (brightness(&shadowed, shaded), brightness(&shadowed, lit));
+    assert!(bright > 1.4 * dark, "{bright} and {dark}");
+    // And taking the block away lets the lamp light that same floor.
+    let (open_shaded, block_shaded) = (brightness(&open, shaded), brightness(&shadowed, shaded));
+    assert!(open_shaded > 1.4 * block_shaded, "{open_shaded} and {block_shaded}");
+}
+
+#[test]
 fn lamps_light_up_dark_rooms() {
     let Some(mut renderer) = renderer() else { return };
     let mut scene = scene();
@@ -233,9 +265,14 @@ fn fog_shows_beams_of_light() {
     let (beam, above) = (brightness(&scene, &picture, -200.0, 150.0), brightness(&scene, &picture, -200.0, 280.0));
     let shaded = brightness(&scene, &picture, 250.0, 150.0);
     assert!(beam > 15.0 && above < beam * 0.25, "the beam {beam}, the dark {above}");
-    if renderer.gpu().ray_tracing {
-        assert!(shaded < beam * 0.25, "behind the block {shaded}, before it {beam}");
-    }
+    assert!(shaded < beam * 0.25, "behind the block {shaded}, before it {beam}");
+    // The same shadow without ray tracing, walked in screen space.
+    renderer.allow_ray_tracing = false;
+    renderer.cut();
+    let without = image(&mut renderer, &scene, 40);
+    let walked = brightness(&scene, &without, 250.0, 150.0);
+    assert!(walked < beam * 0.25, "the same without ray tracing: {walked}");
+    renderer.allow_ray_tracing = true;
     scene.lights[0].haze = 0.0;
     let picture = image(&mut renderer, &scene, 60);
     assert!(brightness(&scene, &picture, -200.0, 150.0) < 1.0, "not every lamp has to light the fog");

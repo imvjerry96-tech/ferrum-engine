@@ -571,14 +571,12 @@ impl Particles {
 
         let rays = light.scene.is_some();
         let listing = self.listing[usize::from(rays)].get_or_insert_with(|| {
-            use Slot::{Buffer, BufferOut, Compare, DepthArray, Scene, Texture};
+            use Slot::{Buffer, BufferOut, Compare, Depth, DepthArray, Scene, Texture};
             let materials = shaders::Materials { pictures: gpu.many_textures, custom: String::new() };
             let mut inputs = vec![
                 BufferOut, Buffer, Buffer, Buffer, BufferOut, BufferOut, Buffer, Texture, Buffer, DepthArray, Compare,
             ];
-            if rays {
-                inputs.push(Scene);
-            }
+            inputs.push(if rays { Scene } else { Depth });
             let kernel = Kernel {
                 label: "particles",
                 module: &shader(device, "light of particles", materials.particle_list(rays)),
@@ -602,7 +600,11 @@ impl Particles {
             light.shadow_map.bind(),
             BindingResource::Sampler(light.shadow_sampler),
         ];
-        inputs.extend(light.scene.clone());
+        if light.scene.is_some() {
+            inputs.extend(light.scene.clone());
+        } else {
+            inputs.push(light.depth.bind());
+        }
         recorder.dispatch(listing, &inputs, &[self.sprites.run()]);
 
         let fixed = self.fixed.get_or_insert_with(|| Fixed::new(gpu, shared));
