@@ -41,6 +41,7 @@ enum Page {
     Log,
     Problems,
     Sequencer,
+    Keys,
     Sculpt,
     Blueprint,
 }
@@ -56,6 +57,7 @@ pub struct Editor {
     console: Console,
     reader: Option<Reader>,
     sequencer: crate::sequencer::Sequencer,
+    keyframes: crate::keyframes::Keyframes,
     blueprint: crate::blueprint_page::BlueprintPage,
     pub pictures: Thumbnails,
     pub painter: Painter,
@@ -114,6 +116,7 @@ impl Editor {
             console: Console::default(),
             reader: None,
             sequencer: crate::sequencer::Sequencer::new(),
+            keyframes: crate::keyframes::Keyframes::new(),
     blueprint: crate::blueprint_page::BlueprintPage::new(),
             pictures: Thumbnails::new(renderer.gpu(), game, assets),
             painter: Painter::new(renderer.gpu(), format),
@@ -604,6 +607,7 @@ impl Editor {
                 (Page::Log, "Log", Some(self.console.news()).filter(|count| *count > 0 && self.page != Page::Log)),
                 (Page::Problems, "Problems", Some(problems).filter(|count| *count > 0)),
                 (Page::Sequencer, "Sequencer", None),
+                (Page::Keys, "Keys", None),
                 (Page::Sculpt, "Sculpt", None),
                 (Page::Blueprint, "Blueprint", None),
             ] {
@@ -627,6 +631,7 @@ impl Editor {
             Page::Log => self.console.show(ui),
             Page::Problems => show_problems(ui, &mut self.work),
             Page::Sequencer => self.sequencer.show(ui, dt),
+            Page::Keys => self.keyframes.show(ui),
             Page::Sculpt => self.sculpt_ui(ui),
             Page::Blueprint => self.blueprint.show(ui, dt),
         }

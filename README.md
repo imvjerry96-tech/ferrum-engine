@@ -242,6 +242,16 @@ layers: [(name: "Wave", weight: 0.5, joints: ["left_arm"],
 
 Chi dài hơn ba joint thì dùng `Skeleton`'s FABRIK: `fabrik(skeleton, pose, chain, target, iterations)` giải không gian world cho chain bất kỳ độ dài — pass lùi trải chain từ target, pass trước trải từ root, giữ nguyên độ dài xương — rồi ghi về local translation; `pin_chain` giải trên bản copy rồi cho chain đi một phần đường tới nghiệm theo weight. Chain không phải parent chain thì từ chối, không chạm pose.
 
+## Keys (editor)
+
+Trang **Keys** trong editor là bàn keyframe: chọn model, chọn clip, pose một
+joint bằng sáu slider (dịch + xoay degree), `Grab` đọc giá trị track tại
+playhead vào slider, `Key` ghi slider vào track đúng giờ playhead (thay key
+cùng giờ, giữ thứ tự), list key có nút drop từng key, `Export .glb` bake
+working clip thành .glb. Working clip nằm trong panel cho tới khi bấm export
+nên không gì trên đĩa động cho tới lúc đó. Test headless bấm tab Keys rồi Load
+qua harness `Person`; ba test unit đo keying, delete và export magic `glTF`.
+
 ## Pose desk
 
 `pose_desk` ghép pose rồi bake thành `.glb` tĩnh: `pose_desk MODEL --clip Walk

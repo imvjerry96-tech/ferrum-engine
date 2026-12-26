@@ -154,6 +154,15 @@ impl Drop for Person {
 }
 
 #[test]
+fn the_keys_page_opens_and_loads() {
+    let mut bot = Person::new("keys_page");
+    bot.click("Keys");
+    bot.wait(2);
+    bot.click("Load");
+    bot.wait(2);
+}
+
+#[test]
 fn a_box_is_pulled_taken_back_and_saved() {
     let mut person = Person::new("pull");
     person.click_at(person.find(Vec3::new(0.0, 0.0, 60.0)));

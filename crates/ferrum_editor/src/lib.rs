@@ -11,6 +11,7 @@ mod editor;
 mod gizmo;
 mod headless;
 mod icons;
+mod keyframes;
 mod outliner;
 mod overlay;
 mod painter;
