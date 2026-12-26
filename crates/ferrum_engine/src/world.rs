@@ -5,7 +5,7 @@ use std::{
 };
 
 use ferrum_asset::Assets;
-use ferrum_core::{Transform, Vec3, Writer};
+use ferrum_core::{Quat, Transform, Vec3, Writer};
 use ferrum_object::{Arena, Class, Handle, Object, PropertyError, StaticClass, Value};
 use ferrum_physics::{BodyDesc, BodyId, BodyKind, PhysicsScene};
 use ferrum_ui::{Part, Ui};
@@ -814,6 +814,27 @@ impl World {
 
     /// Removes an actor at the end of the frame. Harmless if it is already gone.
     /// Breaks an actor into chunks that fly apart, the way a crate does.
+    /// Sticks a mark onto a surface at `place`, facing along `normal`.
+    pub fn stamp_decal(&mut self, place: Vec3, normal: Vec3, size: f32, ttl: f32) -> Result<ActorId, SpawnError> {
+        let normal = normal.normalize();
+        let rotation = Quat::from_rotation_arc(Vec3::Z, normal);
+        let id = self.spawn_class(
+            "StaticMeshActor",
+            "",
+            Transform { translation: place + normal * 0.5, rotation, scale: Vec3::ONE },
+            &[],
+        )?;
+        self.add_component_of(
+            id,
+            "Decal",
+            "Decal",
+            None,
+            Transform::IDENTITY,
+            &[("size".to_owned(), Value::Float(f64::from(size))), ("ttl".to_owned(), Value::Float(f64::from(ttl)))],
+        )?;
+        Ok(id)
+    }
+
     pub fn shatter(&mut self, id: ActorId, pieces: u32, force: f32) {
         let transform = self.actor_transform(id);
         let scale = transform.scale;

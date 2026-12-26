@@ -46,6 +46,7 @@ impl Default for ClassRegistry {
         registry.register_component::<components::Socket>();
         registry.register_component::<components::Capsule>();
         registry.register_component::<components::Cloth>();
+        registry.register_component::<components::Decal>();
         registry.register_component::<components::WaterZone>();
         registry.register_component::<components::BoxTrigger>();
         registry.register_component::<components::CharacterMovement>();

@@ -390,6 +390,7 @@ impl Actor for Breakable {
         let speed = ctx.world.physics.velocity(body).length();
         if speed > self.burst_speed {
             self.broken = true;
+            self.scorch(ctx);
             ctx.world.shatter(ctx.actor, self.pieces.max(1) as u32, speed);
         }
     }
@@ -398,7 +399,20 @@ impl Actor for Breakable {
         let speed = ctx.world.speed_of(other);
         if !self.broken && speed > self.burst_speed {
             self.broken = true;
+            self.scorch(ctx);
             ctx.world.shatter(ctx.actor, self.pieces.max(1) as u32, speed * 1.5);
+        }
+    }
+}
+
+impl Breakable {
+    /// A scorch mark left on the floor where the crate stood.
+    fn scorch(&self, ctx: &mut Ctx) {
+        let here = ctx.location();
+        if let Some((floor, _)) = ctx.world.ground_at(here.x, here.y) {
+            ctx.world
+                .stamp_decal(Vec3::new(here.x, here.y, floor + 0.5), Vec3::Z, 60.0, 8.0)
+                .ok();
         }
     }
 }
