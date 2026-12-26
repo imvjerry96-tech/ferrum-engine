@@ -471,7 +471,14 @@ impl World {
             return ActorId::default();
         }
         self.tell(|| Cue::Effect { name: effect.to_owned(), place: transform });
-        self.spawn_as(ParticleActor::once(effect), transform, Share { is_local: true, ..Share::default() })
+        {
+            let id =
+                self.spawn_as(ParticleActor::once(effect), transform, Share { is_local: true, ..Share::default() });
+            if let Some(record) = self.actors.get_mut(id) {
+                record.effect = Some(effect.into());
+            }
+            id
+        }
     }
 
     /// Whose business a new actor is.
@@ -543,6 +550,7 @@ impl World {
             playing: false,
             doomed: false,
             transient: false,
+            effect: None,
             on_ground: false,
             given: given.to_vec(),
             is_built: false,

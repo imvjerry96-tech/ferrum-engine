@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use ferrum_core::{Transform, Vec3};
+use ferrum_core::{Name, Transform, Vec3};
 use ferrum_object::{Class, Handle, Object, Value};
 
 use crate::{
@@ -153,6 +153,8 @@ pub struct ActorRecord {
     pub(crate) doomed: bool,
     /// Spawned by the game rather than placed in the level, so never saved.
     pub(crate) transient: bool,
+    /// The effect that spawned it, if it is an effect.
+    pub(crate) effect: Option<Name>,
     /// Its height in the level file is measured from the ground below.
     pub(crate) on_ground: bool,
     /// Properties of components that were given when it was spawned.

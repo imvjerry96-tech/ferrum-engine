@@ -62,3 +62,26 @@ fn levels_say_which_effect_is_wrong() {
     let error = level("fir.ron").err().unwrap().to_string();
     assert!(error.contains("`Fire`") && error.contains("there is no fir.ron"), "{error}");
 }
+
+#[test]
+fn effects_and_short_sounds_go_on_through_a_saved_game() {
+    let assets = Arc::new(Assets::from_texts(&[
+        ("puff.ron", "(emitters: [(bursts: [(0, 10)], life: (0.2, 0.5))])"),
+        ("fire.ron", "(emitters: [(rate: 30)])"),
+        ("tap.txt", "sound = sine(440)"),
+    ]));
+    let mut world = World::with_assets(Default::default(), assets.clone());
+    world.begin_play();
+    world.spawn_effect("fire.ron", Transform::at(Vec3::X * 100.0));
+    world.play_sound("tap.txt", Vec3::X);
+    run(&mut world, 0.1);
+    let saved = world.save_game();
+
+    let mut other = World::with_assets(Default::default(), assets);
+    other.begin_play();
+    other.load_game(&saved).unwrap();
+    let effects: Vec<_> = other.actors_of_type::<ParticleActor>().collect();
+    assert!(!effects.is_empty(), "the effect that was going came back");
+    let brief: Vec<_> = other.sounds().iter().filter(|sound| !sound.is_endless()).collect();
+    assert!(!brief.is_empty(), "the short sound that was playing came back");
+}

@@ -120,6 +120,9 @@ packed! {
         music: Vec3,
         last_sound: u64,
         sounds: Vec<SavedSound>,
+        /// Effects still going, and short sounds still playing.
+        effects: Vec<SavedEffect>,
+        brief: Vec<SavedSound>,
         values: Data,
         widgets: Vec<String>,
     }
@@ -181,6 +184,12 @@ packed! {
         other: u32,
         reach: f32,
         follows: bool,
+    }
+
+    /// An effect that was set off and was still going when saved.
+    struct SavedEffect {
+        name: String,
+        place: Vec3,
     }
 
     struct SavedSound {
@@ -444,7 +453,37 @@ impl World {
             }
         });
         let sounds = sounds.collect();
-        let (values, widgets) = self.ui.state();
+let effects: Vec<SavedEffect> = self
+            .actors
+            .iter()
+            .filter(|(_, record)| !record.doomed && record.effect.is_some())
+            .map(|(id, record)| SavedEffect {
+                name: record.effect.as_ref().map_or(String::new(), |name| name.as_str().to_owned()),
+                place: self.actor_transform(id).translation,
+            })
+            .collect();
+        let brief: Vec<SavedSound> = self
+            .sounds()
+            .iter()
+            .filter(|sound| !sound.is_endless())
+            .map(|sound| {
+            let (place, piece) = match sound.place {
+                SoundPlace::Everywhere => (None, 0),
+                SoundPlace::At(place) => (Some(place), 0),
+                SoundPlace::On(part) => (None, register.piece(self, part)),
+            };
+            let (volume, pitch, seed) = (sound.volume, sound.pitch, sound.seed);
+            SavedSound {
+                number: sound.id.number(),
+                name: sound.name.as_str().to_owned(),
+                place,
+                piece,
+                volume,
+                pitch,
+                seed,
+            }
+        }).collect();
+                let (values, widgets) = self.ui.state();
         let Music { song, intensity, volume, fade } = &self.music;
         let saved = Saved {
             time: self.time,
@@ -465,6 +504,8 @@ impl World {
             music: Vec3::new(*intensity, *volume, *fade),
             last_sound: self.last_sound(),
             sounds,
+            effects,
+            brief,
             values,
             widgets,
         };
@@ -635,6 +676,13 @@ impl World {
         let touching = saved.touching.iter().map(|(a, b)| (who(*a).to_bits(), who(*b).to_bits()));
         self.physics.set_touching(touching.filter(|(a, b)| *a > 0 && *b > 0));
         self.restore_sounds(&saved, &meaning);
+        for effect in &saved.effects {
+            self.spawn_effect(&effect.name, Transform::new(effect.place, Rotator::ZERO, Vec3::ONE));
+        }
+        for sound in &saved.brief {
+            let place = sound.place.unwrap_or_else(|| Vec3::ZERO);
+            self.play_sound(&sound.name, place);
+        }
         let pawn = who(saved.pawn);
         if self.company.is_empty_seat {
             self.destroy(pawn);
