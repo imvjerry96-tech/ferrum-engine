@@ -84,11 +84,14 @@ fn run(args: &[String]) -> Result<Report, String> {
     };
 
     normalize(&mut parts, height, recenter);
+    // Decimate eats corner vertices, so the height lands a little short; the
+    // second normalize puts the target back on the mesh that actually ships.
     if budget > 0 {
         let each = budget.max(1) / parts.len().max(1);
         for part in &mut parts {
             decimate(part, each);
         }
+        normalize(&mut parts, height, recenter);
     }
     report.triangles_out = parts.iter().map(|p| p.indices.len() / 3).sum();
     report.vertices = parts.iter().map(|p| p.points.len()).sum();
@@ -423,6 +426,93 @@ mod tests {
         assert!(min.z.abs() < 0.1, "feet at {}", min.z);
         assert!(back.mesh.skeleton.is_some(), "the skeleton did not survive");
     }
+
+    /// The committed fixture: a real CC0 scan (Khronos Antique Camera, textures
+    /// stripped to keep the repo light) carrying the edge cases a generated
+    /// mesh never has — two materials on one mesh, split vertices at the seams,
+    /// a non-uniform node scale and a Y-up source.
+    #[test]
+    fn the_committed_fixture_glb_drives_the_whole_pipeline() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tests/fixtures/antique_camera_multi.glb");
+        let file = std::fs::read(&path).expect("the fixture is committed");
+        let model = gltf_import::import("camera", &file, None, |_| Err(String::new()))
+            .expect("the fixture imports");
+        assert!(model.mesh.materials.len() >= 2, "both materials survive: {}", model.mesh.materials.len());
+        let tris = model.mesh.indices.len() / 3;
+        let uvs: Vec<f32> = model.mesh.vertices.iter().flat_map(|v| [v.uv.x, v.uv.y]).take(8).collect();
+        assert!(model.mesh.vertices.iter().any(|v| v.uv.x != 0.0 || v.uv.y != 0.0),
+            "the imported mesh keeps its UVs: {uvs:?}");
+        // The seam lives in the source: more position vertices than triangles
+        // means the seams are split there, before the engine welds anything.
+        let doc = glb_json(&file);
+        let accessors = doc["accessors"].as_array().unwrap();
+        let src_verts: usize = doc["meshes"][0]["primitives"].as_array().unwrap().iter()
+            .map(|p| {
+                let i = p["attributes"]["POSITION"].as_u64().unwrap() as usize;
+                accessors[i]["count"].as_u64().unwrap() as usize
+            })
+            .sum();
+        let src_tris: usize = doc["meshes"][0]["primitives"].as_array().unwrap().iter()
+            .map(|p| {
+                let i = p["indices"].as_u64().unwrap() as usize;
+                accessors[i]["count"].as_u64().unwrap() as usize
+            })
+            .sum::<usize>() / 3;
+        assert!(src_verts > src_tris,
+            "the source carries split seam vertices: {} vs {} tris", src_verts, src_tris);
+        let height = model.mesh.bounds.max.z - model.mesh.bounds.min.z;
+        // The whole document's Y span times the patched node scale: the import
+        // must land on exactly that once Y-up became Z-up and metres became cm.
+        let pos_idx: std::collections::HashSet<usize> = doc["meshes"].as_array().unwrap().iter()
+            .flat_map(|m| m["primitives"].as_array().unwrap().iter())
+            .map(|p| p["attributes"]["POSITION"].as_u64().unwrap() as usize)
+            .collect();
+        let spans: Vec<(f64, f64)> = accessors.iter().enumerate()
+            .filter(|(i, _)| pos_idx.contains(i))
+            .filter_map(|(_, a)| {
+                let m = a.get("min")?.as_array()?;
+                let mx = a.get("max")?.as_array()?;
+                if m.len() < 3 { return None; }
+                Some((m[1].as_f64()?, mx[1].as_f64()?))
+            })
+            .collect();
+        let span = spans.iter().map(|(_, hi)| *hi).fold(f64::MIN, f64::max)
+            - spans.iter().map(|(lo, _)| *lo).fold(f64::MAX, f64::min);
+        let expected = (span * 1.1400622 * 100.0) as f32;
+        assert!((height - expected).abs() < expected * 0.02,
+            "the Y-up source became Z-up at {} cm, expected ~{}", height, expected);
+
+        let dir = std::env::temp_dir().join("auto_rig_fixture");
+        let _ = std::fs::create_dir_all(&dir);
+        let out = dir.join("camera.rigged.glb");
+        let _report = run(&[
+            path.to_string_lossy().into_owned(),
+            "--out".to_owned(),
+            out.to_string_lossy().into_owned(),
+            "--height".to_owned(),
+            "100".to_owned(),
+            "--decimate".to_owned(),
+            "4000".to_owned(),
+            "--rig".to_owned(),
+            "human".to_owned(),
+        ]).expect("the pipeline runs on a real scan");
+        let back = std::fs::read(&out).expect("the rigged file exists");
+        assert_eq!(&back[0..4], b"glTF", "the output is a glb");
+        let model = gltf_import::import("camera", &back, None, |_| Err(String::new()))
+            .expect("the rigged file imports");
+        let height = model.mesh.bounds.max.z - model.mesh.bounds.min.z;
+        assert!((height - 100.0).abs() < 0.5, "the height landed at {} cm", height);
+        assert!(model.mesh.skeleton.is_some(), "the rig survived the round trip");
+        assert!(model.mesh.indices.len() / 3 <= 4000, "decimate held: {}", model.mesh.indices.len() / 3);
+    }
+
+
+/// The JSON chunk of a glb, for tests that check what the file itself carries.
+fn glb_json(file: &[u8]) -> serde_json::Value {
+    let len = u32::from_le_bytes([file[12], file[13], file[14], file[15]]) as usize;
+    serde_json::from_slice(&file[20..20 + len]).expect("the fixture json parses")
+}
 
     #[test]
     fn the_command_takes_a_glb_to_a_rigged_glb() {

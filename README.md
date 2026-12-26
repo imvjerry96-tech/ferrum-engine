@@ -242,6 +242,18 @@ layers: [(name: "Wave", weight: 0.5, joints: ["left_arm"],
 
 Chi dài hơn ba joint thì dùng `Skeleton`'s FABRIK: `fabrik(skeleton, pose, chain, target, iterations)` giải không gian world cho chain bất kỳ độ dài — pass lùi trải chain từ target, pass trước trải từ root, giữ nguyên độ dài xương — rồi ghi về local translation; `pin_chain` giải trên bản copy rồi cho chain đi một phần đường tới nghiệm theo weight. Chain không phải parent chain thì từ chối, không chạm pose.
 
+## Fixture .glb thật
+
+`tests/fixtures/antique_camera_multi.glb` (800 KB) là bản CC0 của Antique
+Camera (Khronos glTF Sample Assets) đã strip texture nhưng giữ nguyên
+geometry: 2 materials trên một mesh, seam vertices tách sẵn, node mang mesh
+scale non-uniform `[0.57, 1.14, 0.285]` và nguồn Y-up. Test
+`the_committed_fixture_glb_drives_the_whole_pipeline` chạy cả pipeline
+`auto_rig --height 100 --decimate 4000 --rig human` trên nó: materials sống
+sóng, UV còn, seam tách, Y-up thành Z-up đúng span × scale, height ra đúng
+100 cm sau normalize lần hai (decimate ăn corner vertex), rig sống,
+triangles ≤ budget.
+
 ## Lock & squash trong render path
 
 `SkeletalMesh` component nhận hai property mới: `lock` (tên joint — chain
