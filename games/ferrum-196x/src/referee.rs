@@ -28,6 +28,9 @@ pub struct Match {
     /// True once the mecha has been called in.
     #[state]
     mecha_called: bool,
+    /// True once the F196X_WIPE dev sweep has zeroed the pack.
+    #[state]
+    wipe_done: bool,
     /// Match clock, for the scoreboard.
     #[state]
     t: f32,
@@ -63,6 +66,15 @@ impl Actor for Match {
         }
         ctx.world.ui.set("phase", 1.0);
         self.log_t += dt;
+        // Dev sweep: F196X_WIPE zeroes the pack at t=20 to prove the wipe line.
+        if std::env::var_os("F196X_WIPE").is_some() && self.t >= 20.0 && !self.wipe_done {
+            self.wipe_done = true;
+            for a in ctx.world.actors_of_class("Anomaly") {
+                ctx.world
+                    .set_property(a, "hp", &Value::Float(0.0))
+                    .ok();
+            }
+        }
         let mut biomass = 0.0;
         let mut anomalies = 0;
         for id in ctx.world.actors_of_class("Anomaly") {

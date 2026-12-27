@@ -486,7 +486,7 @@ impl Actor for Anomaly {
                         total += 1;
                     }
                 }
-                if total < NECRO_MAX {
+                if total < NECRO_MAX && std::env::var_os("F196X_WIPE").is_none() {
                     // Raise them at the front: beside the nearest hunter, so
                     // the wave actually meets the Saber's edge.
                     let me = ctx.world.actor_transform(ctx.actor).translation;
@@ -521,7 +521,7 @@ impl Actor for Anomaly {
                         total += 1;
                     }
                 }
-                if total < CLONE_MAX {
+                if total < CLONE_MAX && std::env::var_os("F196X_WIPE").is_none() {
                     let pos = ctx.world.actor_transform(ctx.actor).translation
                         + Vec3::new(120.0, 120.0, 0.0);
                     let mut e = Anomaly::default();
