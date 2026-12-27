@@ -531,7 +531,10 @@ impl Hunter {
             std::env::var_os("F196X_SIEGE").is_none() && p.distance(me) < SIEGE_RANGE
         });
         // Answer a citizen's cry before anything else: the GDD's rescue loop.
-        if fight.is_none() && self.alerted {
+        // Rescue outranks the fight — the cry point usually sits inside the
+        // anomaly disc, so gating on `fight.is_none()` made the detour
+        // unfinishable: the bot walked halfway and then dove back into combat.
+        if self.alerted {
             let tp = Vec3::new(self.alert_x, self.alert_y, me.z);
             let to = tp - me;
             let dl = to.length();

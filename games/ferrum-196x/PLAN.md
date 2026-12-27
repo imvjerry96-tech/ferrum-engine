@@ -608,6 +608,16 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   xe possesed lao qua disc channeler giữa plant = 15× `[car] rams an anomaly`;
   runover citizen dùng cùng speed gate nhưng citizen xa nên chưa prove trong
   run. CarA đậu (200,23900) cạnh player start.
+- Slice 53 — Alert network + rescue: **[Done]**. Citizen cry CRY_RANGE 800:
+  anomaly rally dừng ở rìa plant nên hub citizen xa lane → không cry; dời
+  CitizenG lên (0,−2600) (mép disc) → `cries for help` + `alerts the hunter`
+  fire. Bẫy rescue: bot divert theo cry rồi bị fight gate (`fight.is_none()`)
+  đè về combat giữa đường → cry point nằm trong disc nên không bao giờ
+  "reached"; bỏ gate → `answers the call` + `[bot] reached the alert` ✓
+  (rescue outranks fight). Runover citizen: gate speed_ema chung với ram
+  (ram prove ×15) nhưng citizen panic-flee khỏi anomaly gần → đặt trên loop
+  circle không deterministic → ghi nhận unproven-in-run, logic shared.
+  CarA về (200,23900); CitizenG giữ (0,−2600) để rescue loop sống.
 
 ## Slice 32 — biomass = devour + channel  [Done]
 - Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass

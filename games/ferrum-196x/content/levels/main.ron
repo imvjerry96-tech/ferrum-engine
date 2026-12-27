@@ -125,7 +125,7 @@
         // the biomass pace survives the 400m span (EAT_RANGE is 400).
         (class: "Citizen", name: "CitizenE", location: (-15000, 1500, 100)),
         (class: "Citizen", name: "CitizenF", location: (15000, 2000, 100)),
-        (class: "Citizen", name: "CitizenG", location: (0, -13000, 100)),
+        (class: "Citizen", name: "CitizenG", location: (0, -2600, 100)),
         (class: "Citizen", name: "CitizenH", location: (0, 8000, 100)),
 
         // The Hunter squad at the north command: seven bots hunt without a
