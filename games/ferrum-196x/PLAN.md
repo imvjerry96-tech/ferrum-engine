@@ -656,6 +656,14 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   Bẫy derive: chèn field vào giữa doc-comment + `#[property]` của `hp` làm hp
   mất attribute → ron parse fail ("Hunter has no property hp") — field mới
   phải đứng TRƯỚC doc của field có attribute.
+- Slice 58 — Bot engagement thật (fight mode): **[Done]**. Fight window mở từ
+  SIEGE_RANGE 600 → `ENGAGE_R` 8000: pack closes on anomalies thay vì walk
+  past chúng cả trận (combat stack trước đó chỉ chạy qua fixture). Run 300s
+  fight mode không fixture: **117 kills · 14 hunter damage · 2 laser slows**.
+  Side effect đo được: biomass 182@t298 (~0.6/s, chậm hơn 1.06/s trước) vì bot
+  giết channeler sớm — biomass line giờ ~13 min; nest line còn cho siege. Ghi
+  nhận: plague tick tự nhiên còn rare (cloud 500uu chỉ chạm hunter khi plague
+  là anomaly gần nhất) — DoT đã prove ở slice 57. 
 
 ## Slice 32 — biomass = devour + channel  [Done]
 - Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass

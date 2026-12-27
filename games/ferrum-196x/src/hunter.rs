@@ -19,6 +19,9 @@ const ENTER_RANGE: f32 = 250.0;
 /// How close an Anomaly must be for a bot to fight it instead of sieging
 /// the nearest nest.
 const SIEGE_RANGE: f32 = 600.0;
+/// Fight-mode engagement window: the pack closes on anomalies this far
+/// instead of ignoring everything past the melee window.
+const ENGAGE_R: f32 = 8000.0;
 /// Beyond this distance bots route over the waypoint graph, not straight.
 const ROUTE_S: f32 = 4000.0;
 /// A pack within this range holds bots off the nest grind.
@@ -543,8 +546,11 @@ impl Hunter {
         let pack_near = near.map_or(false, |(_, p)| p.distance(me) < DISTRACT_S);
         // Scouts skirmish from the viaduct: patrol the deck unless an
         // Anomaly is close enough to fight.
+        // Fight mode engages: without a wide window the hunter-vs-anomaly
+        // combat stack only ever ran under fixtures — bots walked past
+        // anomalies all match long.
         let fight = near.filter(|(_, p)| {
-            std::env::var_os("F196X_SIEGE").is_none() && p.distance(me) < SIEGE_RANGE
+            std::env::var_os("F196X_SIEGE").is_none() && p.distance(me) < ENGAGE_R
         });
         // Answer a citizen's cry before anything else: the GDD's rescue loop.
         // Rescue outranks the fight — the cry point usually sits inside the
