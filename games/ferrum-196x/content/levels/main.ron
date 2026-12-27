@@ -41,6 +41,13 @@
         (class: "Citizen", name: "CitizenC", location: (900, -400, 100)),
         (class: "Citizen", name: "CitizenD", location: (350, -120, 100)),
 
+        // The Hunter squad: five bots hunt the Anomalies without a mouse.
+        (class: "Hunter", name: "HunterBot1", location: (-900, -500, 100), properties: {"bot": 1.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
+        (class: "Hunter", name: "HunterBot2", location: (-300, 700, 100), properties: {"bot": 1.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
+        (class: "Hunter", name: "HunterBot3", location: (500, -700, 100), properties: {"bot": 1.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
+        (class: "Hunter", name: "HunterBot4", location: (1100, 300, 100), properties: {"bot": 1.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
+        (class: "Hunter", name: "HunterBot5", location: (-1300, 300, 100), properties: {"bot": 1.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
+
         // The district car: stands within tap-in range of the Hunter's start.
         (class: "Car", name: "CarA", location: (200, -80, 80), scale: (2.2, 1.1, 0.7)),
     ],

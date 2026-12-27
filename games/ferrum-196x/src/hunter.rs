@@ -62,6 +62,9 @@ pub struct Hunter {
     #[property(category = "Alert")]
     pub alert_y: f32,
 
+    /// 1 = AI Hunter: steers at the nearest Anomaly and swings on its own.
+    #[property(category = "Faction")]
+    pub bot: f32,
     movement: Handle<CharacterMovement>,
     capsule: Handle<Capsule>,
     #[state]
@@ -86,6 +89,7 @@ impl Default for Hunter {
             alerted: false,
             alert_x: 0.0,
             alert_y: 0.0,
+            bot: 0.0,
             movement: Handle::default(),
             capsule: Handle::default(),
             jump_pressed: 0.0,
@@ -152,7 +156,11 @@ impl Actor for Hunter {
             || std::env::var_os("F196X_AUTOATTACK").is_some();
         if wants && self.cooldown <= 0.0 {
             self.cooldown = self.attack_cooldown;
-            self.try_attack(ctx);
+            self.try_attack(ctx, None);
+        }
+        // Bot Hunters: the faction's other half fights without a mouse.
+        if self.bot > 0.5 {
+            self.bot_ai(ctx);
         }
     }
 
@@ -220,28 +228,59 @@ impl Actor for Hunter {
 }
 
 impl Hunter {
+    /// Bot Hunter: steer at the nearest Anomaly and swing when in reach.
+    fn bot_ai(&mut self, ctx: &mut Ctx) {
+        let me = ctx.location();
+        let near = ctx
+            .world
+            .actors_of_class("Anomaly")
+            .into_iter()
+            .map(|id| (id, ctx.world.actor_transform(id).translation))
+            .min_by(|a, b| {
+                a.1.distance(me)
+                    .partial_cmp(&b.1.distance(me))
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
+        let Some((_, apos)) = near else {
+            return;
+        };
+        let dir = apos - me;
+        let dist = dir.length();
+        if dist < self.attack_range {
+            if self.cooldown <= 0.0 {
+                self.cooldown = self.attack_cooldown;
+                self.try_attack(ctx, Some(dir / dist.max(1.0)));
+            }
+        } else if let Some(movement) = ctx.get_mut(self.movement) {
+            movement.add_input(dir / dist);
+        }
+    }
+
     /// One swing: trace forward and poke "damage" into whoever was hit.
-    fn try_attack(&mut self, ctx: &mut Ctx) {
+    fn try_attack(&mut self, ctx: &mut Ctx, aim: Option<Vec3>) {
         let eye = ctx.location() + Vec3::Z * 60.0;
         let yaw = ctx.world.player.control_rotation.yaw;
-        // Debug aim: face the nearest Anomaly so headless runs can verify the
-        // damage chain without a mouse.
-        let dir = if std::env::var_os("F196X_AUTOATTACK").is_some() {
-            let me = eye;
-            ctx.world
-                .actors_of_class("Anomaly")
-                .into_iter()
-                .map(|id| (id, ctx.world.actor_transform(id).translation))
-                .min_by(|a, b| {
-                    a.1.distance(me)
-                        .partial_cmp(&b.1.distance(me))
-                        .unwrap_or(std::cmp::Ordering::Equal)
-                })
-                .map(|(_, pos)| (pos - me).normalize_or_zero())
-                .unwrap_or_else(|| Rotator::from_yaw(yaw).forward())
-        } else {
-            Rotator::from_yaw(yaw).forward()
-        };
+        let fallback = Rotator::from_yaw(yaw).forward();
+        // Bots pass their own aim; the player swings where the mouse points,
+        // and F196X_AUTOATTACK faces the nearest Anomaly for headless runs.
+        let dir = aim.unwrap_or_else(|| {
+            if std::env::var_os("F196X_AUTOATTACK").is_some() {
+                let me = eye;
+                ctx.world
+                    .actors_of_class("Anomaly")
+                    .into_iter()
+                    .map(|id| (id, ctx.world.actor_transform(id).translation))
+                    .min_by(|a, b| {
+                        a.1.distance(me)
+                            .partial_cmp(&b.1.distance(me))
+                            .unwrap_or(std::cmp::Ordering::Equal)
+                    })
+                    .map(|(_, pos)| (pos - me).normalize_or_zero())
+                    .unwrap_or(fallback)
+            } else {
+                fallback
+            }
+        });
         let to = eye + dir * self.attack_range;
         let Some(hit) = ctx.world.physics.line_trace(eye, to, Some(ctx.actor.to_bits())) else {
             return;

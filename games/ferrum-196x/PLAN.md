@@ -120,8 +120,21 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   `[car] rams an anomaly` ×9 khi AnomalyA cắt đường, speed 900 clamp.
 - Probe GATEPROBE + gate_t đã dọn sạch sau verify.
 
+## Slice 9 — Hunter bots: 5 AI vs 3 Anomaly  [Done]
+- `hunter.rs`: property `bot` (category Faction); `bot_ai()`: steer về
+  Anomaly gần nhất, trong `attack_range` thì swing với aim tự truyền
+  (`try_attack(ctx, Some(dir))` — player vẫn aim theo mouse, AUTOATTACK
+  giữ cho headless run).
+- Level: HunterBot1-5 rải quanh district, `{"bot": 1.0}`.
+- Verify headless 24s không env: attack lên cả 3 Anomaly (owner
+  4294967307/308/309), 3× `[hunter] kill: xp=25`, 3× `[anomaly] died`,
+  claws lên bot (`xp=10/20`) — combat 2 chiều đầy đủ không cần mouse.
+- Faction primitive: tạm dùng class-based targeting (Hunter↔Anomaly đối
+  nhau sẵn); team system thật để slice sau nếu cần nhiều phe.
+
 ### [To Do]
-- Slice 9 — phase 2: faction/team primitive + 6 Hunter bots vs 3 Anomaly.
+- Slice 10 — team/faction primitive + win condition (GDD: Hunters phá Nest
+  hoặc diệt đội hình Quái; Anomalies biomass → chiếm Nhà máy).
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)
