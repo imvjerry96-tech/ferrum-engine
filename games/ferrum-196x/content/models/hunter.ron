@@ -1,0 +1,8 @@
+// Hunter placeholder body — the collision capsule made visible, plus a
+// brass collar so it reads as a person from behind. Phase 8 art replaces it.
+(
+    parts: [
+        (shape: Capsule(radius: 34, height: 160)),
+        (shape: Cylinder(radius: 37, height: 14), at: (0, 0, 40)),
+    ],
+)

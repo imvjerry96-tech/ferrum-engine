@@ -1,9 +1,32 @@
-// Moba: start here. Add actors in the editor or by hand.
+// District 196X — the first vertical slice: a street block with five
+// retro-futurist buildings, one nest placeholder, and a Hunter on spawn.
 (
-    name: "Ferrum 196X",
+    name: "District 196X",
+    game_mode: (
+        default_pawn: "Hunter", kill_z: -2500.0,
+    ),
     actors: [
+        // Where a Hunter appears when the level starts.
         (class: "PlayerStart", location: (0, 0, 100), rotation: (0, 0, 0)),
+
+        // Sun, air, and a hint of bloom for the neon to come.
         (class: "DirectionalLight", name: "Sun", rotation: (-38, 35, 0), properties: {"Light.intensity": 10.0, "Light.color": (1.0, 0.94, 0.86), "Light.shadow_distance": 60000.0}),
         (class: "SkyAtmosphere", name: "Sky", properties: {"Sky.luminance": 1.4, "Sky.fog_density": 0.012, "Sky.ground_albedo": (0.25, 0.28, 0.16)}),
+        (class: "PostProcessVolume", name: "Look", properties: {"Settings.exposure_compensation": -0.15, "Settings.bloom_intensity": 0.07}),
+
+        // Street block: 120 by 90 metres of asphalt. Dày 1m + collision explicit
+        // theo đúng công thức ground của rivet (pawn đứng được, không xuyên slab).
+        (class: "StaticMeshActor", name: "Ground", location: (0, 0, -50), scale: (120, 90, 1), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.17, 0.17, 0.19), "Mesh.collision": true}),
+
+        // Buildings in teal, cream, rust and slate — the retro-futurist block.
+        // Location là CM: nhân ×100 so với số mét trong đầu thiết kế.
+        (class: "StaticMeshActor", name: "TowerNorth", location: (-3800, -3000, 1000), scale: (16, 14, 20), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.24, 0.44, 0.44)}),
+        (class: "StaticMeshActor", name: "TowerNorthEast", location: (3000, -3200, 750), scale: (14, 12, 15), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.72, 0.66, 0.54)}),
+        (class: "StaticMeshActor", name: "BlockWest", location: (-4400, 1800, 600), scale: (12, 22, 12), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.34, 0.24)}),
+        (class: "StaticMeshActor", name: "BlockSouth", location: (-600, 3400, 900), scale: (26, 12, 18), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.30, 0.36, 0.48)}),
+        (class: "StaticMeshActor", name: "KioskEast", location: (4200, 800, 300), scale: (8, 10, 6), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.78, 0.60, 0.30)}),
+
+        // The nest: a red placeholder until Phase 3 builds it properly.
+        (class: "StaticMeshActor", name: "Nest", location: (4400, -1400, 300), scale: (6, 6, 6), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12)}),
     ],
 )

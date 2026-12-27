@@ -13,7 +13,8 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 - [x] Phase 0: engine survey — `SURFACE.md` + gap list (2026-12-15)
 
 ### [Doing]
-- [ ] Phase 1: vertical slice — 1 district (bắt đầu: wiring TPS controller SpringArm + Camera + CharacterMovement)
+- [x] Phase 1 slice 1: Hunter pawn (SpringArm + Camera + CharacterMovement + body placeholder) + level District 196X (đường phố 120×90m, 5 tòa nhà, nest placeholder) — build + `--check` + screenshot pass (2026-12-27)
+- [ ] Phase 1 slice 2: attack cơ bản cho Hunter + 1 Anomaly bot (health, death, respawn)
 
 ### [To Do]
 
