@@ -139,6 +139,8 @@ pub struct Anomaly {
     eat: f32,
     /// Log throttle for the plant channel.
     channel_t: f32,
+    /// Spitter cooldown for the plague projectile.
+    spit_t: f32,
     /// Log throttle for the plague cloud.
     #[state]
     plague_t: f32,
@@ -211,6 +213,7 @@ impl Default for Anomaly {
             respawn_t: 0.0,
             eat: 0.0,
             channel_t: 0.0,
+            spit_t: 0.0,
             plague_t: 0.0,
             jump_cd: 0.0,
             sky_logged: false,
@@ -681,6 +684,26 @@ impl Anomaly {
             }
             return;
         }
+        // Plague spits launch before the chase early-return: a plague that
+        // is already hunting must still throw a projectile at the hunter
+        // it is chasing.
+        if self.cls == 2.0 && self.spit_t <= 0.0 {
+            self.spit_t = 2.2;
+            let me = ctx.world.actor_transform(ctx.actor).translation;
+            let mut best: Option<(ferrum_engine::ActorId, f32)> = None;
+            for h in ctx.world.actors_of_class("Hunter") {
+                let d = ctx.world.actor_transform(h).translation.distance(me);
+                if d < 1500.0 && best.map_or(true, |(_, bd)| d < bd) {
+                    best = Some((h, d));
+                }
+            }
+            if let Some((h, _)) = best {
+                let _ = ctx.world.spawn(
+                    crate::spit::Spit::default(),
+                    Transform::at(me + Vec3::new(0.0, 0.0, 120.0)),
+                );
+            }
+        }
         let nearest = ctx
             .world
             .actors_of_class("Hunter")
@@ -719,7 +742,14 @@ impl Anomaly {
             }
             return;
         }
-        let (dir, tdist) = match nearest {
+        // The plague camps the plant instead of roaming: it is the zone
+        // controller, so it holds the glow and spits at anyone who comes.
+        let chase_target = if self.cls == 2.0 && me.distance(PLANT) > plant_range() + 150.0 {
+            Some((ctx.actor, PLANT))
+        } else {
+            nearest
+        };
+        let (dir, tdist) = match chase_target {
             Some((id, pos)) if pos.distance(me) <= HUNT_STOP => {
                 // In reach: stop and claw on a cooldown.
                 self.claw -= dt;

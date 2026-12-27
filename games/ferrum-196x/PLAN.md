@@ -751,6 +751,20 @@ Gap (phải build):
   nhanh) → trả về 900. Thử cuối: **biomass win t≈403 (6.8 phút)** với n=5
   channelers, siege line giữ ~4–6 phút.
 
+## Slice 60 — Plague spit projectile: [Done]
+- New `spit.rs` component: flies 900uu/s, 3s life, retargets any hunter
+  within 1600, on contact 18 dmg + plague burn (dot_t 1.5 / dot_dps 4.0) +
+  log `[skill] plague spits on hunter`. Expired shots are teleported into the
+  water (no public despawn API in the engine).
+- Root cause of "spits never tick": the game `Actor::tick_group` defaults to
+  a non-ticking group — Hunter/Anomaly rely on the engine default; Spit had
+  to override it to `TickGroup::PrePhysics` or it spawned and did nothing.
+- Natural fire: plague (cls 2) launches a spit every 2.2s at a hunter within
+  1500; plague camps the plant (`chase_target` override) so it stays in the
+  fight. Fixture `F196X_SPIT`: launch onto a hunter +200z →
+  `[skill] plague spits on hunter` fires (flight + DoT + damage path proven
+  without waiting for natural camp behaviour).
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.

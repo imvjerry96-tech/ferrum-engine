@@ -8,6 +8,7 @@ mod nest;
 mod path;
 mod referee;
 mod skill;
+mod spit;
 mod spotter;
 mod support;
 
@@ -37,6 +38,7 @@ fn main() -> ExitCode {
 fn register(classes: &mut ClassRegistry) {
     classes.register::<hunter::Hunter>();
     classes.register::<anomaly::Anomaly>();
+    classes.register::<spit::Spit>();
     classes.register::<citizen::Citizen>();
     classes.register::<car::Car>();
     classes.register::<nest::Nest>();

@@ -62,6 +62,8 @@ pub struct Match {
     civrun_pos: Option<Vec3>,
     /// One-shot flag for the F196X_CIVFIGHT fixture.
     fight_done: bool,
+    /// One-shot flag for the F196X_SPIT fixture.
+    spit_done: bool,
     /// One reactor burned to call the mecha in, at most.
     sac_h_done: bool,
     /// Slice 50 hook: a burned reactor blacks the district out.
@@ -222,6 +224,22 @@ impl Actor for Match {
             // resyncs its internal position; a raw body teleport gets snapped
             // back by the next movement tick.
             ctx.world.teleport(id, Transform::at(pos));
+        }
+        // F196X_SPIT: test fixture — a single plague spit launched from the
+        // plant onto the nearest hunter, to prove the projectile flight +
+        // DoT path without waiting for the plague to camp naturally.
+        if !self.spit_done && self.t > LOBBY_S + 1.0 {
+            if std::env::var_os("F196X_SPIT").is_some() {
+                self.spit_done = true;
+                if let Some(h) = ctx.world.actors_of_class("Hunter").into_iter().next() {
+                    let hp = ctx.world.actor_transform(h).translation;
+                    let _ = ctx.world.spawn(
+                        crate::spit::Spit::default(),
+                        Transform::at(hp + Vec3::new(0.0, 0.0, 200.0)),
+                    );
+                    println!("[match] spit fixture aimed at hunter {:#x}", h.to_bits());
+                }
+            }
         }
         // F196X_CIVFIGHT: test fixture — the bot packs never actually meet
         // anomalies (siege keeps them on nests, chase range never closes), so
