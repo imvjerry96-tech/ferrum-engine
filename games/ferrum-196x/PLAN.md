@@ -169,9 +169,24 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   leo lại = tension "leo thang dưới hỏa lực", không phải bug.
 - Regression 20s thường: 112 dòng combat 2 chiều nguyên; `--check` pass.
 
+## Slice 13 — class system 2 phe  [Done]
+- `hunter.rs`: property `cls` (0 Rifle / 1 Scout / 2 Heavy); construct nhân
+  multiplier vào chính properties nên tick/swing/HUD thấy class không cần
+  plumbing thêm: Scout speed ×1.35, dmg ×0.7, cd ×0.7; Heavy speed ×0.8,
+  dmg ×1.6, cd ×1.4, max_hp ×1.3. `pub fn class_name`.
+- `anomaly.rs`: property `cls` (0 Stalker / 1 Brute); `pub fn kit(cls) ->
+  (speed, dmg)` fold vào công thức tick (tier × class stack sạch):
+  Stalker x1.3/x0.8, Brute x0.85/x1.5 + max_hp x1.4.
+- `main.rs` status(): `Hunter[Scout] …`, `Anomaly t1 Brute …` (bẫy:
+  `Value::Float` giữ f64 → cast `as f32` trước `class_name`).
+- Level: HunterBot1 = Scout, HunterBot3 = Heavy, AnomalyB = Brute.
+- Verify: `--check` pass; log construct: Scout speed=648 dmg=18 cd=0.42,
+  Heavy speed=384 dmg=40 cd=0.84 hp=130, Brute hp=140 x0.85/x1.5,
+  Stalker x1.30/x0.8; regression 20s: 132 dòng combat 2 chiều.
+
 ### [To Do]
-- Slice 13 — class system 2 phe theo GDD (Scout/Heavy cho Hunter,
-  Stalker/Brute cho Anomaly) qua property modifier.
+- Slice 14 — team primitive + win condition mới theo class (hoặc HUD chọn
+  class trước trận).
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)

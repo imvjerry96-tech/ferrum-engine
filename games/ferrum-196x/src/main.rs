@@ -69,7 +69,15 @@ fn status(world: &World) -> String {
         if let Some(Value::Float(hp)) = world.property(id, "hp")
             && let Some(Value::Float(xp)) = world.property(id, "xp")
         {
-            line += &format!("  Hunter hp {hp:.0}  xp {xp:.0}");
+            let name = world
+                .property(id, "cls")
+                .and_then(|v| match v {
+                    Value::Float(c) => Some(c),
+                    _ => None,
+                })
+                .map(|c| hunter::class_name(c as f32))
+                .unwrap_or("Rifle");
+            line += &format!("  Hunter[{name}] hp {hp:.0}  xp {xp:.0}");
         }
     }
     for id in world.actors_of_class("Anomaly") {
@@ -77,7 +85,15 @@ fn status(world: &World) -> String {
             && let Some(Value::Float(xp)) = world.property(id, "xp")
             && let Some(Value::Float(tier)) = world.property(id, "tier")
         {
-            line += &format!("  Anomaly t{tier:.0} hp {hp:.0}  xp {xp:.0}");
+            let name = world
+                .property(id, "cls")
+                .and_then(|v| match v {
+                    Value::Float(c) => Some(c),
+                    _ => None,
+                })
+                .map(|c| anomaly::class_name(c as f32))
+                .unwrap_or("Stalker");
+            line += &format!("  Anomaly t{tier:.0} {name} hp {hp:.0}  xp {xp:.0}");
         }
     }
     line

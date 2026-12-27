@@ -53,6 +53,9 @@ pub struct Anomaly {
     /// Evolution tier: 0 base, 1 and 2 unlock with enough biomass.
     #[property(category = "Health", min = 0.0)]
     pub tier: f32,
+    /// 0 = Stalker (fast, light claws), 1 = Brute (slow, heavy claws, thick).
+    #[property(category = "Faction")]
+    pub cls: f32,
 
     movement: Handle<CharacterMovement>,
     /// Patrol clock: drives the wander direction when no Hunter is near.
@@ -71,6 +74,7 @@ impl Default for Anomaly {
             damage: 0.0,
             xp: 0.0,
             tier: 0.0,
+            cls: 0.0,
             movement: Handle::default(),
             t: 0.0,
             claw: 0.0,
@@ -81,6 +85,19 @@ impl Default for Anomaly {
 
 impl Actor for Anomaly {
     fn construct(&mut self, ctx: &mut Ctx) {
+        // Brutes are thicker; the kit's speed/damage multipliers fold into
+        // the tick formulas so tiers and classes stack cleanly.
+        if self.cls as i32 == 1 {
+            self.max_hp *= 1.4;
+            self.hp = self.max_hp;
+        }
+        println!(
+            "[class] Anomaly {} hp={:.0} speed x{:.2} dmg x{:.1}",
+            class_name(self.cls),
+            self.max_hp,
+            kit(self.cls).0,
+            kit(self.cls).1
+        );
         let capsule = ctx.add(
             "Capsule",
             Capsule { radius: 34.0, half_height: 80.0, collides: true },
@@ -181,7 +198,7 @@ impl Anomaly {
                 if self.claw <= 0.0 {
                     self.claw = CLAW_COOLDOWN;
                     self.xp += CLAW_XP;
-                    let damage = CLAW_DAMAGE + TIER_DAMAGE * self.tier;
+                    let damage = (CLAW_DAMAGE + TIER_DAMAGE * self.tier) * kit(self.cls).1;
                     ctx.world
                         .set_property(id, "damage", &Value::Float(f64::from(damage)))
                         .ok();
@@ -193,8 +210,25 @@ impl Anomaly {
             None => Vec3::new(self.t.sin(), self.t.cos(), 0.0),
         };
         if let Some(movement) = ctx.get_mut(self.movement) {
-            movement.max_walk_speed = 380.0 + TIER_SPEED * self.tier;
+            movement.max_walk_speed = (380.0 + TIER_SPEED * self.tier) * kit(self.cls).0;
             movement.add_input(steer);
         }
+    }
+}
+
+/// (speed, damage) multipliers per Anomaly class: Stalker runs and rakes
+/// lightly, Brute lumbers and hits like a truck.
+pub fn kit(cls: f32) -> (f32, f32) {
+    match cls as i32 {
+        1 => (0.85, 1.5),
+        _ => (1.3, 0.8),
+    }
+}
+
+/// The kit name behind an Anomaly's class number.
+pub fn class_name(cls: f32) -> &'static str {
+    match cls as i32 {
+        1 => "Brute",
+        _ => "Stalker",
     }
 }
