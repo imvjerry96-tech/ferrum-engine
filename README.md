@@ -308,16 +308,20 @@ compose bằng CLI nạp vào GUI chỉnh và ngược lại.
 actor. Pose lưu đã carrying squash + plant, nên reload thì bỏ `--lock`/`--squash` —
 locks re-anchor theo clip, giữ lại sẽ kéo foot về anchor của frame khác.
 
-## Lock & squash trong render path
+## Lock, squash & reach trong render path
 
 `SkeletalMesh` component nhận hai property mới: `lock` (tên joint — chain
 parent-to-joint của nó bị pin vào chỗ joint đứng khi lock catch, anchor bắt
 một lần và invalidate theo trạng thái clip) và `squash` (0–1, cartoon pull
 trên delta pose giữa hai tick qua `squash::apply_delta`, giữ volume
-`1/sqrt(s)`). Cả hai mặc định off: đường off không gọi solver nào, không tốn
-perf màn không dùng. Pose cuối (lock + squash) nằm ở `posed()` và đi vào
-skinning + socket children. Test engine: foot đứng yên ≤0.5 cm qua 20 tick
-có lock; squash 0.6 chạm scale; lock joint không tồn tại thì nothing.
+`1/sqrt(s)`). Cùng đường evaluation đó, `reach` (tên joint) + `reach_target`
+(điểm đến, trong không gian model) + `reach_weight` (0–1) solve chain FABRIK
+về một điểm bất kỳ — tay với đồ, chân bước lên bậc; script gọi `reach_to()`
+mỗi frame để aim vào thứ đang động. Cả ba mặc định off: đường off không gọi
+solver nào, không tốn perf màn không dùng. Pose cuối (lock + squash + reach)
+nằm ở `posed()` và đi vào skinning + socket children. Test engine: foot đứng
+yên ≤0.5 cm qua 20 tick có lock; squash 0.6 chạm scale; reach 1.0 kéo hand về
+target trên đầu; lock joint không tồn tại thì nothing.
 
 ## Sculpt Mesh (editor)
 

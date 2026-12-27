@@ -47,6 +47,18 @@ pub struct SkeletalMesh {
     /// The cartoon pull on top of the motion, 0 to 1. 0 leaves the path alone.
     #[property(category = "Animation", min = 0.0, max = 1.0)]
     pub squash: f32,
+    /// The joint whose chain is solved toward `reach_target`, the way the
+    /// spot lock pins a foot. Empty leaves the path alone.
+    #[property(category = "Animation")]
+    pub reach: Name,
+    /// Where the chain reaches, in the model's own space — the same space the
+    /// lock catches its anchor in.
+    #[property(category = "Animation")]
+    pub reach_target: Vec3,
+    /// How far the solved chain moves toward the target, 0 to 1. 0 leaves the
+    /// path alone.
+    #[property(category = "Animation", min = 0.0, max = 1.0)]
+    pub reach_weight: f32,
     #[doc(hidden)]
     #[state]
     pub numbers: BTreeMap<String, f32>,
@@ -158,6 +170,9 @@ impl Default for SkeletalMesh {
             feet_on_ground: 0.0,
             lock: Name::new(""),
             squash: 0.0,
+            reach: Name::new(""),
+            reach_target: Vec3::ZERO,
+            reach_weight: 0.0,
             numbers: BTreeMap::new(),
             turns: BTreeMap::new(),
             shots: Shots::default(),
@@ -389,6 +404,13 @@ impl SkeletalMesh {
         }
     }
 
+    /// Moves where the reach joint's chain solves to, in the model's own
+    /// space. A script drives this every frame to aim a hand at a moving
+    /// thing; the chain follows on the next tick.
+    pub fn reach_to(&mut self, target: Vec3) {
+        self.reach_target = target;
+    }
+
     /// The state that the motion is in.
     pub fn state(&self) -> &str {
         self.inner.animator.as_ref().map_or("", Animator::state)
@@ -600,6 +622,13 @@ impl Component for SkeletalMesh {
                 pin_chain(skeleton, &mut posed, chain, *anchor, 1.0);
             }
         }
+        let reach = self.reach.as_str();
+        if !reach.is_empty() && self.reach_weight > 0.0 {
+            if let Some(joint) = skeleton.find(reach) {
+                let chain = parent_chain(skeleton, joint);
+                pin_chain(skeleton, &mut posed, &chain, self.reach_target, self.reach_weight);
+            }
+        }
         if self.squash > 0.0 {
             if let Some(prev) = &self.inner.prev {
                 apply_delta(&mut posed, prev, skeleton, dt.max(1e-4), self.squash);
@@ -747,6 +776,37 @@ mod tests {
         let sk = skeleton(world);
         let joint = sk.find("left_foot").expect("the foot");
         sk.global(posed)[joint].w_axis.truncate()
+    }
+
+    fn hand(world: &World, world_id: ComponentId) -> Vec3 {
+        let part = world.component::<SkeletalMesh>(world_id.cast()).expect("the mesh");
+        let posed = part.posed().expect("the mesh posed");
+        let sk = skeleton(world);
+        let joint = sk.find("left_hand").expect("the hand");
+        sk.global(posed)[joint].w_axis.truncate()
+    }
+
+    #[test]
+    fn a_reach_solves_the_chain_toward_its_target() {
+        let mut world = world();
+        let comp = robot(&mut world, "", 0.0);
+        for _ in 0..6 {
+            world.tick(1.0 / 30.0);
+        }
+        let before = hand(&world, comp);
+        let target = before + Vec3::new(0.0, 0.0, 15.0);
+        {
+            let part = world.component_mut::<SkeletalMesh>(comp.cast()).unwrap();
+            part.reach = Name::new("left_hand");
+            part.reach_target = target;
+            part.reach_weight = 1.0;
+        }
+        world.tick(1.0 / 30.0);
+        let after = hand(&world, comp);
+        let d_before = (before - target).length();
+        let d_after = (after - target).length();
+        assert!(after.z > before.z, "the hand rises toward a target above: {before:?} -> {after:?}");
+        assert!(d_after < d_before, "the hand came closer: {d_before:.1} -> {d_after:.1}");
     }
 
     #[test]
