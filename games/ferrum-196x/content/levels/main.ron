@@ -35,6 +35,29 @@
         // walkers to steer *around* blockers, which is what the arc is for.
         (class: "StaticMeshActor", name: "CorridorA", location: (-200, -500, 150), scale: (0.6, 14, 3), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.45, 0.45, 0.48)}),
         (class: "StaticMeshActor", name: "CorridorB", location: (-200, 1100, 150), scale: (0.6, 10, 3), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.45, 0.45, 0.48)}),
+        // Elevated highway at z=450 (key art's viaduct) with two stair
+        // flights so walkers can fight on the deck.
+        (class: "StaticMeshActor", name: "HighwayW", location: (-1500, 2400, 450), scale: (30, 8, 0.6), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.42, 0.42, 0.45)}),
+        (class: "StaticMeshActor", name: "HighwayE", location: (1500, 2400, 450), scale: (30, 8, 0.6), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.42, 0.42, 0.45)}),
+        (class: "StaticMeshActor", name: "HW1", location: (-3200, 2400, 37), scale: (2.4, 4, 0.75), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "HW2", location: (-2960, 2400, 112), scale: (2.4, 4, 0.75), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "HW3", location: (-2720, 2400, 187), scale: (2.4, 4, 0.75), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "HW4", location: (-2480, 2400, 262), scale: (2.4, 4, 0.75), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "HW5", location: (-2240, 2400, 337), scale: (2.4, 4, 0.75), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "HW6", location: (-2000, 2400, 412), scale: (2.4, 4, 0.75), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "HE1", location: (2000, 2400, 412), scale: (2.4, 4, 0.75), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "HE2", location: (2240, 2400, 337), scale: (2.4, 4, 0.75), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "HE3", location: (2480, 2400, 262), scale: (2.4, 4, 0.75), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "HE4", location: (2720, 2400, 187), scale: (2.4, 4, 0.75), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "HE5", location: (2960, 2400, 112), scale: (2.4, 4, 0.75), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "HE6", location: (3200, 2400, 37), scale: (2.4, 4, 0.75), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        // The atom plant, east: emissive cooling towers + green lamps.
+        (class: "StaticMeshActor", name: "PlantHall", location: (6800, 200, 300), scale: (10, 8, 6), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.30, 0.34, 0.33)}),
+        (class: "StaticMeshActor", name: "Tower1", location: (6500, -800, 500), scale: (8, 8, 14), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
+        (class: "StaticMeshActor", name: "Tower2", location: (7100, 200, 500), scale: (8, 8, 14), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
+        (class: "StaticMeshActor", name: "Tower3", location: (6600, 1200, 450), scale: (7, 7, 12), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
+        (class: "PointLight", name: "PlantGlow1", location: (6500, -800, 1000), properties: {"Light.intensity": 8.0, "Light.color": (0.40, 1.00, 0.60), "Light.attenuation_radius": 2500.0}),
+        (class: "PointLight", name: "PlantGlow2", location: (7100, 200, 1000), properties: {"Light.intensity": 8.0, "Light.color": (0.40, 1.00, 0.60), "Light.attenuation_radius": 2500.0}),
         (class: "StaticMeshActor", name: "Stair5", location: (2840, 800, 315), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
         (class: "StaticMeshActor", name: "Stair6", location: (3080, 800, 385), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
         (class: "StaticMeshActor", name: "Stair7", location: (3320, 800, 455), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
@@ -43,6 +66,9 @@
 
         // The nest: a red placeholder until Phase 3 builds it properly.
         (class: "Nest", name: "Nest", location: (4400, -1400, 300), scale: (6, 6, 6), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true, "hp": 250.0, "max_hp": 250.0}),
+        // Nest cluster, east and centre: the key art's biomass blobs.
+        (class: "Nest", name: "NestB", location: (2800, -2400, 300), scale: (5, 5, 5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true, "hp": 250.0, "max_hp": 250.0}),
+        (class: "Nest", name: "NestC", location: (5600, 200, 300), scale: (5, 5, 5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true, "hp": 250.0, "max_hp": 250.0}),
         // The referee calls the match: nests down, or biomass across the line.
         (class: "Match", name: "Match"),
 

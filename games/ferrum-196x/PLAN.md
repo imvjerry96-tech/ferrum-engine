@@ -241,9 +241,20 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   9 stuck / 190 kills (stuck −74%, kills +71%); cả hai run
   `hunters win: every nest is down`; regression `--check` pass.
 
+## Slice 19 — map theo key art: highway + nest cluster + nhà máy  [Done]
+- `HighwayW/E`: deck z=450 spanning x −3000..3000 + 2 flights thang HW1..6 /
+  HE1..6 (75cm/step) — tầng giao tranh thứ hai như viaduct trong key art.
+- `NestB` (2800,−2400) + `NestC` (5600,200): nest cluster 3 cái; referee
+  đếm nest sống nên win condition không cần sửa.
+- Nhà máy đông: `PlantHall` + 3 `Tower` Cylinder `Mesh.emissive: 1.5` xanh
+  lá + 2 `PointLight` xanh (intensity 8, radius 2500).
+- Verify: `--check` pass; siege 180s với 3 nest: **3× `[nest] destroyed` →
+  `hunters win: every nest is down`**; regression 273 dòng combat;
+  screenshot vision: deck + tower xanh nhạt + nest đỏ trong frame.
+
 ### [To Do]
-- Slice 19 — map đọc theo key art: elevated highway + nest cluster +
-  nhà máy phát sáng (objective biomass).
+- Slice 20 — fight on the highway: bot/anomaly dùng deck (waypoint climb)
+  hoặc nest art thật.
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)
