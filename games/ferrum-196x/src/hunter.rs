@@ -658,10 +658,14 @@ impl Hunter {
                     )
                 })
                 .map(|id| (id, ctx.world.actor_transform(id).translation))
+                // Prefer a nest a ground bot can actually reach: skip the
+                // roof nest (z>400) so the assault lands instead of stalling
+                // on "roof nest: jetpack or climb".
                 .min_by(|a, b| {
-                    a.1.distance(me)
-                        .partial_cmp(&b.1.distance(me))
-                        .unwrap_or(std::cmp::Ordering::Equal)
+                    let ka = if a.1.z > 400.0 { 1 } else { 0 };
+                    let kb = if b.1.z > 400.0 { 1 } else { 0 };
+                    ka.cmp(&kb)
+                        .then(a.1.distance(me).partial_cmp(&b.1.distance(me)).unwrap_or(std::cmp::Ordering::Equal))
                 })
         } else {
             None
@@ -752,7 +756,7 @@ impl Hunter {
                             .set_property(
                                 tid,
                                 "damage",
-                                &Value::Float(f64::from(cur + self.attack_damage * 0.35)),
+                                &Value::Float(f64::from(cur + self.attack_damage)),
                             )
                             .ok();
                     } else {

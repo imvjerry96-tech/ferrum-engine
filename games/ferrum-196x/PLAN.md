@@ -851,6 +851,14 @@ Gap (phải build):
   t≈240-400 from the slice-54 data); natural FIGHT defaults to the biomass
   line because the pack anchors to the plant.
 
+## Slice 69 — Hunter line via forced siege: [Not confirmed in 300s]
+- SIEGE 300s still ends `anomalies win: biomass 500`; 2 reach misses logged.
+- Changes in: forced_nest prefers a reachable nest (skips z>400 roof),
+  nest damage multiplier 0.35 → 1.0 (hunter.rs attack). Identical outcome
+  across 4 runs → the biomass line closes ~t<300, before any nest down, so
+  a 300s window cannot show the hunter win; longer window or slower biomass
+  needed to prove it.
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.
