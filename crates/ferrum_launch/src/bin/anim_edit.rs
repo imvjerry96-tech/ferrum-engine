@@ -249,6 +249,17 @@ fn clip_to_ron(clip: &ClipText) -> String {
         s.push_str(&entries.join(", "));
         s.push_str("}");
     }
+    if !clip.morph.is_empty() {
+        let entries: Vec<String> = clip
+            .morph
+            .iter()
+            .map(|(name, keys)| {
+                let ks: Vec<String> = keys.iter().map(|(t, w)| format!("({t}, {w})")).collect();
+                format!("\"{name}\": [{}]", ks.join(", "))
+            })
+            .collect();
+        s.push_str(&format!(", morph: {{{}}}", entries.join(", ")));
+    }
     if !clip.events.is_empty() {
         let ev: Vec<String> = clip.events.iter().map(|(t, n)| format!("({t}, \"{n}\")")).collect();
         s.push_str(&format!(", events: [{}]", ev.join(", ")));
@@ -357,6 +368,14 @@ mod tests {
         assert_eq!(back.other_side, clip.other_side);
         assert_eq!(back.turn["hips"], clip.turn["hips"]);
         assert_eq!(back.events, clip.events);
+    }
+
+    #[test]
+    fn morph_curves_survive_a_write_back() {
+        let text = "(duration: 1.0, morph: {\"smile\": [(0, 0), (1, 1)]})";
+        let clip: ClipText = from_ron(text).unwrap();
+        let back: ClipText = from_ron(&clip_to_ron(&clip)).unwrap();
+        assert_eq!(back.morph["smile"], vec![(0.0, 0.0), (1.0, 1.0)]);
     }
 
     #[test]
