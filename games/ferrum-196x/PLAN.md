@@ -332,9 +332,16 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 - Verify headless 60s: `[citizen] alerts` ×3 → `[bot] answers` ×2 →
   `[bot] reached the alert` ×2; combat regression 196 dòng; `--check` pass.
 
+## Slice 26 — nest art: biomass thicket  [Done]
+- 9 spine cylinder nghiêng (pitch 55°, yaw 0/120/240) rake ra từ mỗi nest +
+  9 shell sphere sẵn có → silhouette "thicket" đúng key art thay sphere trần.
+- Vision screenshot t=12: nest đỏ = core + shell + spike nghiêng; label NEST/PLANT
+  nguyên; `--check` pass.
+- Ghi chú: art bằng primitive composite; mesh model thật (glb) để phase art.
+
 ### [To Do]
-- Slice 26 — nest art thật (mesh model thay sphere + shells) hoặc navmesh
-  pathfinding đô thị đa tầng; chọn theo gap còn đắt giá nhất.
+- Slice 27 — navmesh pathfinding đô thị đa tầng cho bot (gap còn lại đắt nhất
+  trước multiplayer).
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)

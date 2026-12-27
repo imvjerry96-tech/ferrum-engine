@@ -71,6 +71,16 @@
         (class: "StaticMeshActor", name: "NestCDeco1", location: (5930, 200, 220), scale: (1.8, 1.8, 1.8), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
         (class: "StaticMeshActor", name: "NestCDeco2", location: (5600, -160, 220), scale: (1.5, 1.5, 1.5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
         (class: "StaticMeshActor", name: "NestCDeco3", location: (5300, 520, 220), scale: (1.5, 1.5, 1.5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
+        // Biomass spines raking out of each nest: the key art's thicket.
+        (class: "StaticMeshActor", name: "NestSpike1", location: (4700, -1400, 350), rotation: (55, 0, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestSpike2", location: (4250, -1650, 350), rotation: (55, 120, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestSpike3", location: (4250, -1150, 350), rotation: (55, 240, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestBSpike1", location: (3100, -2400, 320), rotation: (55, 0, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestBSpike2", location: (2650, -2650, 320), rotation: (55, 120, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestBSpike3", location: (2650, -2150, 320), rotation: (55, 240, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestCSpike1", location: (5900, 200, 320), rotation: (55, 0, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestCSpike2", location: (5450, -50, 320), rotation: (55, 120, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestCSpike3", location: (5450, 450, 320), rotation: (55, 240, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
         // The referee calls the match: nests down, or biomass across the line.
         (class: "Match", name: "Match"),
 
