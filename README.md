@@ -224,6 +224,15 @@ cargo run --release -p ferrum_launch --bin anim_edit -- models/robot.ron --clip 
 
 `--set` thêm hoặc thay một key (track luôn giữ thứ tự thời gian), `--remove JOINT` xoá track của joint, còn `--loop`, `--mirror`, `--rename` và `--out PATH` để ghi ra chỗ khác. File được parse lại ngay sau khi ghi và phải còn đủ clip. Một lưu ý: comment nằm trong khối `clips:` sẽ mất khi ghi lại — mọi thứ khác nguyên vẹn.
 
+Chuyển một clip từ model này sang model khác — `retarget` đọc clip ra từ model nguồn, tìm khớp tương ứng trên model đích (theo tên, theo quy ước đặt tên — `mixamorig:LeftArm` và `left_arm` là cùng một xương — hoặc tay qua `--map`), viết lại từng key turn sao cho xương đích chỉ về cùng hướng xương nguồn, rồi ghép clip vào khối `clips: { … }` của file đích; hình học không đụng tới:
+
+```bash
+cargo run --release -p ferrum_launch --bin retarget -- rig_nguon.ron rig_dich.ron Walk --map mixamorig:LeftArm=left_arm
+cargo run --release -p ferrum_launch --bin retarget -- robot.ron sweeper.ron Idle --show
+```
+
+Hai rig dùng chung một quy ước thì key nguyên xi chuyển thẳng; rig mà xương rest quay khác chiều thì mỗi key được chỉnh qua phép căn chỉnh rest để world rotation vẫn khớp. Shift và scale chuyển nguyên giá trị (là offset, không phải hướng). Clip được build thử trên skeleton đích trước khi ghi, file được parse lại sau khi ghi — joint lạ hay thời gian không đi lên là lỗi ngay tại chỗ, không cần card đồ hoạ.
+
 `.glb` từ TRELLIS / Hunyuan3D / TripoSR đi qua một lệnh rồi thành model của engine: `auto_rig` đọc file, đặt mesh lên ground ở gốc toạ độ, scale theo `--height` (cm), mỏng mesh xuống `--decimate` tam giác, dựng skeleton stand-in (`--rig human | quad`) cho mesh chưa có xương rồi gán skin theo 4 joint gần nhất, và ghi lại thành `.glb` qua `gltf_export` — skeleton và clip có sẵn trong file đi qua nguyên vẹn:
 
 ```bash
