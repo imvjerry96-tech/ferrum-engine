@@ -54,7 +54,14 @@ impl Actor for Spit {
         let v = tpos - me;
         let dir = if v.length() > 1.0 { v / v.length() } else { Vec3::ZERO };
         let next = me + dir * (self.speed * dt);
-        if (tpos - next).length() <= 70.0 || self.life <= 0.0 {
+        let seg = next - me;
+        let seg_len2 = seg.length_squared();
+        let f = if seg_len2 > 0.0 {
+            ((tpos - me).dot(seg) / seg_len2).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        if (tpos - (me + seg * f)).length() <= 90.0 || self.life <= 0.0 {
             if let Some(h) = ctx.world.actor_mut::<crate::hunter::Hunter>(target) {
                 h.damage = 18.0;
                 h.dot_t = 1.5;

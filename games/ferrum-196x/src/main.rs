@@ -8,6 +8,7 @@ mod nest;
 mod path;
 mod referee;
 mod skill;
+mod arrow;
 mod spit;
 mod spotter;
 mod support;
@@ -39,6 +40,7 @@ fn register(classes: &mut ClassRegistry) {
     classes.register::<hunter::Hunter>();
     classes.register::<anomaly::Anomaly>();
     classes.register::<spit::Spit>();
+    classes.register::<arrow::Arrow>();
     classes.register::<citizen::Citizen>();
     classes.register::<car::Car>();
     classes.register::<nest::Nest>();

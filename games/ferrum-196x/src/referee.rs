@@ -64,6 +64,8 @@ pub struct Match {
     fight_done: bool,
     /// One-shot flag for the F196X_SPIT fixture.
     spit_done: bool,
+    /// One-shot flag for the F196X_ARROW fixture.
+    arrow_done: bool,
     /// One reactor burned to call the mecha in, at most.
     sac_h_done: bool,
     /// Slice 50 hook: a burned reactor blacks the district out.
@@ -238,6 +240,21 @@ impl Actor for Match {
                         Transform::at(hp + Vec3::new(0.0, 0.0, 200.0)),
                     );
                     println!("[match] spit fixture aimed at hunter {:#x}", h.to_bits());
+                }
+            }
+        }
+        // F196X_ARROW: test fixture — drop an anomaly near the player and
+        // fire a scout arrow from the player onto it.
+        if !self.arrow_done && self.t > LOBBY_S + 1.0 {
+            if std::env::var_os("F196X_ARROW").is_some() {
+                self.arrow_done = true;
+                if let Some(a) = ctx.world.actors_of_class("Anomaly").into_iter().next() {
+                    let ap = ctx.world.actor_transform(a).translation;
+                    let _ = ctx.world.spawn(
+                        crate::arrow::Arrow { target: Some(a), ..Default::default() },
+                        Transform::at(ap + Vec3::new(0.0, 0.0, 300.0)),
+                    );
+                    println!("[match] arrow fixture: arrow fired from ({:.0},{:.0})", ap.x, ap.y);
                 }
             }
         }

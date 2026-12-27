@@ -765,6 +765,18 @@ Gap (phải build):
   `[skill] plague spits on hunter` fires (flight + DoT + damage path proven
   without waiting for natural camp behaviour).
 
+## Slice 61 — Scout arrow (hunter projectile): [Done]
+- New `arrow.rs`: 1400uu/s, 2.5s life, segment hit test (endpoint radius
+  missed on coarse ticks — the arrow sailed past without registering), on
+  hit 32 dmg + log `[skill] scout arrow hits`; expiry → water teleport.
+- Hunter wiring: `arrow_cd` 0.45s, Scout (cls 1) fires at the nearest
+  anomaly within 2200 every cooldown. Fixture `F196X_ARROW` spawns the arrow
+  next to a standing anomaly → `[skill] scout arrow hits` fires. (First
+  fixture attempt teleported an anomaly onto the player — it sank below the
+  floor and the arrow followed it underground; fixture now spawns beside the
+  target instead.)
+- Same segment fix applied to `spit.rs` for consistency.
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.

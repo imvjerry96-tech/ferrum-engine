@@ -68,6 +68,8 @@ pub struct Hunter {
     #[property(category = "Combat", min = 0.0)]
     attack_cooldown: f32,
     /// Lingering plague burn: ticks down after the cloud lets go.
+    /// Scout arrow cooldown.
+    arrow_cd: f32,
     pub dot_t: f32,
     pub dot_dps: f32,
     dot_log: f32,
@@ -157,6 +159,7 @@ impl Default for Hunter {
             attack_damage: 25.0,
             attack_range: 350.0,
             attack_cooldown: 0.6,
+            arrow_cd: 0.0,
             dot_t: 0.0,
             dot_dps: 0.0,
             dot_log: 0.0,
@@ -591,6 +594,28 @@ impl Hunter {
             println!("[bot] reached the alert");
         } else if !self.alerted {
             self.answering = false;
+        }
+        self.arrow_cd -= dt;
+        if (self.cls as i32) == 1 && self.arrow_cd <= 0.0 {
+            let me = ctx.world.actor_transform(ctx.actor).translation;
+            let mut best: Option<(ferrum_engine::ActorId, f32)> = None;
+            for a in ctx.world.actors_of_class("Anomaly") {
+                let d = ctx.world.actor_transform(a).translation.distance(me);
+                if d < 2200.0 && best.map_or(true, |(_, bd)| d < bd) {
+                    best = Some((a, d));
+                }
+            }
+            if let Some((a, _)) = best {
+                self.arrow_cd = 0.45;
+                let apos = ctx.world.actor_transform(a).translation;
+                let v = apos - me;
+                let dir = if v.length() > 1.0 { v / v.length() } else { Vec3::ZERO };
+                let _ = ctx.world.spawn(
+                    crate::arrow::Arrow { target: Some(a), ..Default::default() },
+                    Transform::at(me + dir * 160.0),
+                );
+                println!("[skill] scout fires at ({:.0},{:.0})", apos.x, apos.y);
+            }
         }
         if fight.is_none() && (self.cls as i32) == 1 {
             // Walk the waypoint graph: street → stairs → roof → back.
