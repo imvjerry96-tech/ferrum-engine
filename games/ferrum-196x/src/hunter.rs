@@ -671,7 +671,33 @@ impl Hunter {
             .or_else(|| fight.map(|(i, p)| (i, p, false)))
             .or_else(|| {
                 if !siege_forced && pack_near {
-                    return None; // hold the line while the pack is close
+                    // Hold the line only while the mass is thin: a real
+                    // assault (>=5 hunters committed on the nearest nest)
+                    // overrides the distraction.
+                    let assault = ctx
+                        .world
+                        .actors_of_class("Nest")
+                        .iter()
+                        .filter(|id| {
+                            matches!(
+                                ctx.world.property(**id, "hp"),
+                                Some(Value::Float(h)) if h > 0.0
+                            )
+                        })
+                        .map(|id| ctx.world.actor_transform(*id).translation)
+                        .any(|np| {
+                            ctx.world
+                                .actors_of_class("Hunter")
+                                .iter()
+                                .filter(|h| {
+                                    ctx.world.actor_transform(**h).translation.distance(np) < ENGAGE_R
+                                })
+                                .count() as f32
+                                >= 5.0
+                        });
+                    if !assault {
+                        return None; // hold the line while the pack is close
+                    }
                 }
                 ctx.world
                     .actors_of_class("Nest")

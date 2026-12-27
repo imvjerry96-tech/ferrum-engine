@@ -832,6 +832,16 @@ Gap (phải build):
   real mass forms (≥5 hunters within ENGAGE_R of the nearest nest); verify
   `hunters win: every nest is down` in 600s FIGHT.
 
+## Slice 67 — Nest assault mass rule: [In, not yet proven]
+- hunter.rs:673-695: the "hold the line" branch now falls through to a nest
+  target when the pack is distracted but >=5 hunters are within ENGAGE_R of
+  the nearest living nest (real mass, not forced).
+- 600s FIGHT with the rule: still ends `anomalies win: biomass 500`
+  (263 kills, 279 arrow hits, 21+ spits) — the mass rarely forms early
+  enough / the pack commits late, so biomass closes first.
+- Next: probe when the assault triggers, or let the assault start from the
+  first committed hunter (>=3) and/or lower nest HP to make the line land.
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.
