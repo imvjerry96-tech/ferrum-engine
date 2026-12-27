@@ -102,12 +102,15 @@ impl Actor for Match {
         }
         if nests == 0 {
             println!("[match] hunters win: every nest is down");
+            ctx.world.ui.set("result", 1.0);
             self.over = true;
         } else if anomalies == 0 {
             println!("[match] hunters win: the pack is wiped");
+            ctx.world.ui.set("result", 1.0);
             self.over = true;
         } else if biomass >= self.biomass_win() {
             println!("[match] anomalies win: biomass {:.0}", biomass);
+            ctx.world.ui.set("result", 2.0);
             self.over = true;
         }
     }

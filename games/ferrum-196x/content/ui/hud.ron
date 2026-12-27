@@ -1,7 +1,7 @@
 // In-game HUD, bottom-left: the Hunter's health bar, XP and the pack's reach.
 // Values are refreshed every frame by the Hunter's tick through world.ui.set.
 (
-    values: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "nest_hp": 250.0, "biomass": 0.0, "clock": 0.0, "phase": 0.0},
+    values: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "nest_hp": 250.0, "biomass": 0.0, "clock": 0.0, "phase": 0.0, "result": 0.0},
     root: (
         children: [
             // ---- The lobby line, top-center ----
@@ -15,6 +15,17 @@
                 at: (0.5, 0), offset: (0, 18), size: 24, color: "#f8efdc",
                 visible: "phase > 0.5",
                 text: "NEST {nest_hp}   BIOMASS {biomass}   {clock}",
+            ),
+            // ---- Match end: the verdict, centre screen ----
+            (
+                at: (0.5, 0.5), size: 64, color: "#9fd8ff",
+                visible: "result > 0.5 and result < 1.5",
+                text: "HUNTERS WIN",
+            ),
+            (
+                at: (0.5, 0.5), size: 64, color: "#ff8f6b",
+                visible: "result > 1.5",
+                text: "ANOMALIES WIN",
             ),
             // ---- The health bar: dark trough, red fill that shrinks ----
             (at: (0, 1), offset: (24, -96), width: 244, height: 14, background: "#0b141878", radius: 7),

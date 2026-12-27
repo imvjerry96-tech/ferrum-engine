@@ -221,8 +221,17 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   chết trong cửa sổ → `hunters win: the pack is wiped`; regression 30s:
   212 dòng combat 2 chiều; `--check` pass.
 
+## Slice 17 — match-end overlay  [Done]
+- `hud.ron`: value `result`; 2 widget verdict centre-screen: "HUNTERS WIN"
+  (`result > 0.5 and result < 1.5`, xanh) / "ANOMALIES WIN" (`result > 1.5`,
+  cam). Bẫy: parser expression UI nhận `and`/`not`, KHÔNG nhận `&&`.
+- `referee.rs`: mỗi nhánh win set `result` = 1.0 / 2.0 lên HUD.
+- Verify: F196X_BIOMASS=5 → screenshot vision "ANOMALIES WIN" + match line
+  "NEST 250 BIOMASS 10"; siege+F196X_BIOMASS=100000 → vision "HUNTERS WIN"
+  + "NEST 0 BIOMASS 150"; `--check` pass.
+
 ### [To Do]
-- Slice 17 — navmesh pathfinding đô thị hoặc menu class thật (widget menu).
+- Slice 18 — navmesh pathfinding đô thị hoặc avoidance steering cho bot.
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)
