@@ -27,6 +27,14 @@ const JUMP_MEMORY: f32 = 0.12;
 const HALF_HEIGHT: f32 = 80.0;
 const RADIUS: f32 = 34.0;
 
+/// Base kit numbers: class multipliers apply on top of these so switching
+/// class mid-lobby never compounds.
+const BASE_WALK: f32 = 480.0;
+const BASE_SPRINT: f32 = 760.0;
+const BASE_DAMAGE: f32 = 25.0;
+const BASE_COOLDOWN: f32 = 0.6;
+const BASE_HP: f32 = 100.0;
+
 /// One of the six Hunters on the board.
 #[derive(Object)]
 pub struct Hunter {
@@ -115,25 +123,14 @@ impl Default for Hunter {
 
 impl Actor for Hunter {
     fn construct(&mut self, ctx: &mut Ctx) {
-        // Class kits land on the properties themselves so tick, swings and
-        // the HUD all see the class without extra plumbing.
-        match self.cls as i32 {
-            1 => {
-                self.walk_speed *= 1.35;
-                self.sprint_speed *= 1.35;
-                self.attack_damage *= 0.7;
-                self.attack_cooldown *= 0.7;
-            }
-            2 => {
-                self.walk_speed *= 0.8;
-                self.sprint_speed *= 0.8;
-                self.attack_damage *= 1.6;
-                self.attack_cooldown *= 1.4;
-                self.max_hp *= 1.3;
-                self.hp = self.max_hp;
-            }
-            _ => {}
+        // F196X_CLASS picks the player's kit for headless runs.
+        if self.bot < 0.5
+            && let Ok(c) = std::env::var("F196X_CLASS")
+            && let Ok(v) = c.trim().parse::<f32>()
+        {
+            self.cls = v;
         }
+        self.apply_kit();
         println!(
             "[class] Hunter {} id={} speed={:.0} dmg={:.0} cd={:.2} hp={:.0}",
             class_name(self.cls),
@@ -183,6 +180,10 @@ impl Actor for Hunter {
         // The vertical slice lives on max_step_height: stairs and kerbs.
         if let Some(m) = ctx.get_mut(self.movement) {
             m.max_step_height = 80.0;
+        }
+        // Lobby: the squad holds position until the referee says start.
+        if !crate::referee::started(ctx.world) {
+            return;
         }
         if self.damage > 0.0 {
             self.hp -= self.damage;
@@ -284,6 +285,22 @@ pub fn class_name(cls: f32) -> &'static str {
 }
 
 impl Hunter {
+    /// (Re)apply the class kit from the base numbers: idempotent, so the
+    /// lobby can switch class without compounding multipliers.
+    pub fn apply_kit(&mut self) {
+        let (sp, dmg, cd, hp) = match self.cls as i32 {
+            1 => (1.35, 0.7, 0.7, 1.0),
+            2 => (0.8, 1.6, 1.4, 1.3),
+            _ => (1.0, 1.0, 1.0, 1.0),
+        };
+        self.walk_speed = BASE_WALK * sp;
+        self.sprint_speed = BASE_SPRINT * sp;
+        self.attack_damage = BASE_DAMAGE * dmg;
+        self.attack_cooldown = BASE_COOLDOWN * cd;
+        self.max_hp = BASE_HP * hp;
+        self.hp = self.max_hp;
+    }
+
     /// Bot Hunter: steer at the nearest Anomaly and swing when in reach.
     fn bot_ai(&mut self, ctx: &mut Ctx) {
         let me = ctx.location();

@@ -1,7 +1,12 @@
 //! The referee: counts living nests, living Anomalies and the pack's
 //! biomass, then calls the match — Hunters win when every nest is rubble,
 //! the Anomalies win once their biomass crosses the threshold.
-use ferrum_engine::{Actor, Ctx, Object, Value};
+//! Also runs the lobby: class picks and the start gate live here.
+use crate::hunter;
+use ferrum_engine::{Actor, Ctx, Object, Value, World};
+
+/// Lobby seconds before the match starts on its own.
+const LOBBY_S: f32 = 8.0;
 
 /// Biomass the Anomalies need to win the match.
 const BIOMASS_WIN: f32 = 300.0;
@@ -10,6 +15,9 @@ const LOG_EVERY: f32 = 5.0;
 
 #[derive(Object, Default)]
 pub struct Match {
+    /// 1 once the lobby is over and the match is running.
+    #[property(category = "Faction")]
+    pub started: f32,
     /// Set once one side has won; the match then only remembers.
     #[state]
     over: bool,
@@ -27,6 +35,26 @@ impl Actor for Match {
             return;
         }
         self.t += dt;
+        // Lobby: class picks and the start gate; everyone else idles.
+        if self.started < 0.5 {
+            ctx.world.ui.set("phase", 0.0);
+            for (act, cls) in [("Class1", 1.0), ("Class2", 2.0), ("Class3", 0.0)] {
+                if ctx.world.input.action(act).active
+                    && let Some(pawn) = ctx.world.player.pawn
+                    && let Some(h) = ctx.world.actor_mut::<hunter::Hunter>(pawn)
+                {
+                    h.cls = cls;
+                    h.apply_kit();
+                    println!("[match] player picks {}", hunter::class_name(h.cls));
+                }
+            }
+            if ctx.world.input.action("Start").active || self.t > LOBBY_S {
+                self.started = 1.0;
+                println!("[match] started");
+            }
+            return;
+        }
+        ctx.world.ui.set("phase", 1.0);
         self.log_t += dt;
         let mut biomass = 0.0;
         let mut anomalies = 0;
@@ -91,4 +119,13 @@ impl Match {
             .and_then(|s| s.parse().ok())
             .unwrap_or(BIOMASS_WIN)
     }
+}
+
+/// True once the lobby is over; actors idle until then.
+pub fn started(world: &World) -> bool {
+    world
+        .actors_of_class("Match")
+        .first()
+        .and_then(|h| world.property(*h, "started"))
+        .map_or(true, |v| matches!(v, Value::Float(x) if x > 0.5))
 }

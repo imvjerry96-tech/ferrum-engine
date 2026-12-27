@@ -1,12 +1,19 @@
 // In-game HUD, bottom-left: the Hunter's health bar, XP and the pack's reach.
 // Values are refreshed every frame by the Hunter's tick through world.ui.set.
 (
-    values: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "nest_hp": 250.0, "biomass": 0.0, "clock": 0.0},
+    values: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "nest_hp": 250.0, "biomass": 0.0, "clock": 0.0, "phase": 0.0},
     root: (
         children: [
+            // ---- The lobby line, top-center ----
+            (
+                at: (0.5, 0), offset: (0, 18), size: 24, color: "#f8efdc",
+                visible: "phase < 0.5",
+                text: "LOBBY   1 Scout · 2 Heavy · 3 Rifle · Space to start",
+            ),
             // ---- The match line, top-center: refreshed by the Match tick ----
             (
                 at: (0.5, 0), offset: (0, 18), size: 24, color: "#f8efdc",
+                visible: "phase > 0.5",
                 text: "NEST {nest_hp}   BIOMASS {biomass}   {clock}",
             ),
             // ---- The health bar: dark trough, red fill that shrinks ----

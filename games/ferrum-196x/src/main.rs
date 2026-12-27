@@ -59,7 +59,10 @@ fn bind_input(input: &mut PlayerInput) {
     input.bind("Drive", "E", Vec2::X);
     input.bind("Move", "GamepadLeftX", Vec2::X).bind("Move", "GamepadLeftY", Vec2::Y);
     input.bind("Look", "GamepadRightX", Vec2::X).bind("Look", "GamepadRightY", Vec2::Y);
-    input.bind("Jump", "GamepadA", Vec2::X).bind("Sprint", "GamepadLT", Vec2::X);
+    input.bind("Jump", "GamepadA", Vec2::X).bind("Sprint", "GamepadLT", Vec2::X).bind("Sprint", "GamepadLS", Vec2::X);
+    // Lobby: class picks and the start gate (keys 1/2/3 and Space).
+    input.bind("Class1", "1", Vec2::X).bind("Class2", "2", Vec2::X).bind("Class3", "3", Vec2::X);
+    input.bind("Start", "SpaceBar", Vec2::X);
 }
 
 /// One line about how the game is going, shown in the title bar.

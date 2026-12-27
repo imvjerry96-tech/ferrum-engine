@@ -132,6 +132,10 @@ impl Actor for Anomaly {
         if let Some(m) = ctx.get_mut(self.movement) {
             m.max_step_height = 80.0;
         }
+        // Lobby: the pack circles until the referee says start.
+        if !crate::referee::started(ctx.world) {
+            return;
+        }
         if self.damage > 0.0 {
             self.hp -= self.damage;
             self.damage = 0.0;

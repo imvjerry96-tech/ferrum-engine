@@ -194,8 +194,25 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   owners của `[hunter] attack:` = 4294967317/318/319 (đúng 3 Anomaly);
   giao với hunter ids = 0; regression 165 dòng combat 2 chiều.
 
+## Slice 15 — lobby + chọn class trước trận  [Done]
+- `referee.rs`: property `started`; lobby 8s (hoặc action `Start`):
+  đọc `Class1/2/3` → `actor_mut::<Hunter>(pawn)` → `cls` + `apply_kit()`
+  + `[match] player picks …`; hết lobby → `[match] started`; set `phase`
+  lên HUD mỗi tick. `pub fn started(world)` cho actor khác đọc.
+- `hunter.rs`: kit refactor thành `apply_kit()` idempotent từ BASE_* consts
+  (đổi class giữa lobby không compounding multiplier); knob `F196X_CLASS`
+  cho headless prove.
+- Gate lobby: hunter/anomaly/citizen tick return sớm tới khi `started`.
+- `main.rs`: bind `Class1/2/3` = key 1/2/3, `Start` = SpaceBar.
+- `hud.ron`: line LOBBY top-center (`visible: "phase < 0.5"`) + match line
+  `visible: "phase > 0.5"`.
+- Verify: `[match] started` ở t≈8; F196X_CLASS=2 → 4 dòng Heavy (2×2 vì
+  construct chạy 2 lần/actor — idempotent nên harmless, println nhiễu);
+  screenshot t=4 vision: "LOBBY 1 Scout · 2 Heavy · 3 Rifle · Space to
+  start" + HP/XP bottom-left; `--check` pass.
+
 ### [To Do]
-- Slice 15 — HUD chọn class trước trận (menu flow) hoặc navmesh pathfinding.
+- Slice 16 — navmesh pathfinding đô thị hoặc menu class thật (widget menu).
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)
