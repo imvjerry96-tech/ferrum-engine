@@ -905,6 +905,16 @@ Gap (phải build):
   win field that isn't the nest `hp`). Next: verify the running binary is
   fresh and log the nest `hp` the win condition actually reads.
 
+## Slice 75 — Jetpack roof + nest 150 / CHANNEL_XP 0.15: [2/3 nests, 3rd stalls]
+- Jetpack now prefers the roof nest (hunter.rs forced_nest key) and non-jetpack
+  avoids it: nests down went 1 → 2 (t≈673). Nest HP 150, CHANNEL_XP 0.15.
+- But the result is insensitive to further changes: nest 150 vs 250, cap 900 vs
+  1200, jetpack-roof preference → always t=888 nests=1 / biomass=500. The
+  assault stops at 2 nests; the 3rd (roof) is never damaged (stalled, not slow
+  — DPS on it ~0). Targeting changes no longer move the count → the stall is
+  pathing/commitment on that specific nest, not the pick.
+- Hunter line: 2/3 nests proven in siege; the 3rd roof nest is the last gap.
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.

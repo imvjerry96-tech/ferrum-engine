@@ -41,7 +41,7 @@ const PLANT_ARRIVE: Vec3 = Vec3::new(6200.0, 200.0, 100.0);
 /// Glow radius in which standing still channels biomass.
 const PLANT_RANGE: f32 = 900.0;
 /// Biomass per second per channeler while channeling the plant.
-const CHANNEL_XP: f32 = 0.2;
+const CHANNEL_XP: f32 = 0.15;
 
 /// Channel radius, overridable for headless verification.
 fn plant_range() -> f32 {
