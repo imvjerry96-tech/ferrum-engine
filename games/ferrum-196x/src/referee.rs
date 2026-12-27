@@ -2,6 +2,8 @@
 //! biomass, then calls the match — Hunters win when every nest is rubble,
 //! the Anomalies win once their biomass crosses the threshold.
 //! Also runs the lobby: class picks and the start gate live here.
+use crate::hunter::Hunter;
+use crate::spotter::{Camera, Trap};
 use crate::hunter;
 use crate::support;
 use ferrum_core::{Transform, Vec3};
@@ -215,6 +217,28 @@ impl Actor for Match {
         {
             self.sac_h_done = true;
             self.blacked = true;
+            println!("[match] blackout: the district goes dark");
+            for id in ctx.world.actors_of_class("Camera") {
+                if let Some(c) = ctx.world.actor_mut::<Camera>(id) {
+                    c.blacked = 1.0;
+                }
+            }
+            for id in ctx.world.actors_of_class("Trap") {
+                if let Some(t) = ctx.world.actor_mut::<Trap>(id) {
+                    t.blacked = 1.0;
+                }
+            }
+            for id in ctx.world.actors_of_class("Hunter") {
+                if let Some(h) = ctx.world.actor_mut::<Hunter>(id) {
+                    h.blacked = 1.0;
+                }
+            }
+            if let Some(sky) = ctx.world.actors_of_class("SkyAtmosphere").first().copied() {
+                ctx.world
+                    .set_property(sky, "Sky.luminance", &Value::Float(0.35))
+                    .ok();
+                println!("[match] blackout: sky dims");
+            }
             ctx.world
                 .spawn(support::Mecha::default(), Transform::at(Vec3::new(0.0, 0.0, 400.0)));
             println!("[match] reactor sacrificed: mecha called in");

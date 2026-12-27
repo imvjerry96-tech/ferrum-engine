@@ -45,6 +45,9 @@ use crate::path;
 /// One of the six Hunters on the board.
 #[derive(Object)]
 pub struct Hunter {
+    /// Set by the referee when a burned reactor blacks the district out.
+    #[property(category = "State")]
+    pub blacked: f32,
     #[property(category = "Movement", min = 0.0)]
     walk_speed: f32,
     #[property(category = "Movement", min = 0.0)]
@@ -170,6 +173,7 @@ impl Default for Hunter {
             wp: 0.0,
             answering: false,
             route_log: 0.0,
+            blacked: 0.0,
             nest_log: 0.0,
             movement: Handle::default(),
             capsule: Handle::default(),
@@ -285,12 +289,14 @@ impl Actor for Hunter {
                     "Anomaly",
                 );
                 let nhits = crate::skill::strike_nest(ctx.world, center, crate::skill::STRIKE_DMG);
-                self.strike_cd = crate::skill::STRIKE_CD;
+                // A burned reactor drags the orbital cooldown out threefold.
+                let cd = crate::skill::STRIKE_CD * if self.blacked > 0.5 { 3.0 } else { 1.0 };
+                self.strike_cd = cd;
                 println!(
                     "[skill] orbital strike: {} anomalies, {} nests hit, cd {:.0}s",
                     hits,
                     nhits,
-                    crate::skill::STRIKE_CD
+                    self.strike_cd
                 );
             } else if self.bot > 0.5 {
                 self.strike_cd = 5.0;

@@ -17,6 +17,11 @@ const TRAP_DPS: f32 = 12.0;
 /// A fixed scan camera: pings anomalies inside CAM_R every CAM_T seconds.
 #[derive(Object)]
 pub struct Camera {
+    /// Set by the referee when a burned reactor blacks the district out.
+    #[property(category = "State")]
+    pub blacked: f32,
+    /// One-shot log flag for the blackout offline message.
+    off_logged: bool,
     #[state]
     scan_t: f32,
     mesh: Handle<StaticMesh>,
@@ -27,6 +32,8 @@ impl Default for Camera {
         Self {
             scan_t: 0.0,
             mesh: Handle::default(),
+            off_logged: false,
+            blacked: 0.0,
         }
     }
 }
@@ -50,6 +57,13 @@ impl Actor for Camera {
     }
 
     fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
+        if self.blacked > 0.5 {
+            if !self.off_logged {
+                self.off_logged = true;
+                println!("[camera] blackout: scan offline");
+            }
+            return;
+        }
         self.scan_t -= dt;
         if self.scan_t > 0.0 {
             return;
@@ -76,6 +90,11 @@ impl Actor for Camera {
 /// slowed and the trap pokes damage into it every tick.
 #[derive(Object)]
 pub struct Trap {
+    /// Set by the referee when a burned reactor blacks the district out.
+    #[property(category = "State")]
+    pub blacked: f32,
+    /// One-shot log flag for the blackout offline message.
+    off_logged: bool,
     mesh: Handle<StaticMesh>,
 }
 
@@ -83,6 +102,8 @@ impl Default for Trap {
     fn default() -> Self {
         Self {
             mesh: Handle::default(),
+            off_logged: false,
+            blacked: 0.0,
         }
     }
 }
@@ -106,6 +127,13 @@ impl Actor for Trap {
     }
 
     fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
+        if self.blacked > 0.5 {
+            if !self.off_logged {
+                self.off_logged = true;
+                println!("[trap] blackout: coil dead");
+            }
+            return;
+        }
         let me = ctx.location();
         for a in ctx.world.actors_of_class("Anomaly") {
             let d = ctx.world.actor_transform(a).translation.distance(me);

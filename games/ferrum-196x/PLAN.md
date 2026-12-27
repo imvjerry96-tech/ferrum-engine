@@ -587,8 +587,13 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   Sacrifice (hoặc `F196X_SAC=H`) → `reactor sacrificed: mecha called in` +
   state `blacked` (mồi blackout slice 50). Fix kèm: mecha spawn về (0,0,400).
   Verify: SAC=A 120s + SAC=H 60s fire đúng 3 dòng log.
-- Slice 50 — Blackout: hiến lò → camera/trap tắt, orbital CD dài, trời tối;
-  lò còn lại = điều kiện thua duy nhất.
+- Slice 50 — Blackout: **[Done]**. Hiến lò (slice 49) → `blacked`: camera/trap
+  offline one-shot log, orbital CD ×3, sky luminance 0.35. Bẫy lớn: property
+  registry wipe giữa chừng (set Ok + readback Some tại chỗ nhưng 30s sau tự
+  đọc = None) → bỏ kênh property, referee set field trực tiếp qua
+  `actor_mut::<Camera/Trap/Hunter>`, gate đọc `self.blacked`. Verify SAC=H 60s:
+  `scan offline` ×2 + `coil dead` ×2 + scans dừng sau t=20 + `sky dims`.
+  Ghi chú: "lò cuối = điều kiện thua duy nhất" còn mở (map hiện có 1 lò).
 
 ## Slice 32 — biomass = devour + channel  [Done]
 - Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass
