@@ -523,9 +523,19 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   0 ⇒ bỏ kênh cross-actor, titan tự sum biomass.
 - Verify fight 180s: rises @250 + called in + trading blows ×63 (titan 100→60→20).
 
-## Slice 43 — Jet Pack + Rolling Ball Bike  [To Do]
-- Jet Pack: hunter cls giữ jump_z_velocity cao + gravity_scale thấp khi bay.
-- Rolling Ball Bike: hunter cls transform-only roll (speed cao, không climb).
+## Slice 43 — Jet Pack + Rolling Ball Bike  [Done]
+- Hunter cls 5 **Jetpack**: gravity_scale 0.35 + jump 900 + hover climb
+  (teleport +70/0.4s khi z<300, log `jet pack holds z=`); cls 6 **Bike**:
+  max_step_height 0 + roll ở sprint speed (768).
+- Bẫy cấu trúc: block movement đặt trong `player_input` thì **bot không chạy**
+  (tick kết thúc ở `bot_ai`) → tách method `class_movement` trong `impl Hunter`
+  (KHÔNG đặt trong `impl Actor` — E0407), gọi từ tick cho cả player lẫn bot.
+- Verify fight 150s: `jet pack holds z=` ×38 (z 170→367→342), Bike speed 768.
+
+## Slice 44 — Win-line sweep + HUD class readout  [To Do]
+- Verify win line thứ 3: `hunters win: the pack is wiped` (chưa từng fire);
+  nếu không fire tự nhiên → env dev F196X_WIPE ép wipe ở t=20.
+- Screenshot HUD t=60: 7 hunter class + match line đọc được.
 
 ## Slice 32 — biomass = devour + channel  [Done]
 - Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass

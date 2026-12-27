@@ -119,6 +119,12 @@ pub struct Hunter {
     /// Orbital strike cooldown (tech tree).
     #[state]
     strike_cd: f32,
+    /// Jetpack hover-climb throttle.
+    #[state]
+    hover_t: f32,
+    /// Jetpack hover log throttle.
+    #[state]
+    hover_log: f32,
     movement: Handle<CharacterMovement>,
     capsule: Handle<Capsule>,
     #[state]
@@ -144,6 +150,8 @@ impl Default for Hunter {
             alert_x: 0.0,
             alert_y: 0.0,
             strike_cd: 0.0,
+            hover_t: 0.0,
+            hover_log: 0.0,
             mind_t: 0.0,
             bot: 0.0,
             cls: 0.0,
@@ -225,6 +233,8 @@ impl Actor for Hunter {
                 println!("[hunter] breaks free of the mind control");
             }
         }
+        // Class movement modifiers and the jetpack hover climb.
+        self.class_movement(ctx, dt);
         // In-game HUD: health bar and XP, bottom-left, refreshed every frame.
         ctx.world.ui.show("ui/hud.ron");
         ctx.world.ui.set("hp", self.hp);
@@ -370,11 +380,47 @@ pub fn class_name(cls: f32) -> &'static str {
         2 => "Heavy",
         3 => "Saber",
         4 => "Laser",
+        5 => "Jetpack",
+        6 => "Bike",
         _ => "Rifle",
     }
 }
 
 impl Hunter {
+    /// Class movement modifiers and the jetpack hover climb. Called from
+    /// tick so bots (bot_ai) and the player share one path.
+    fn class_movement(&mut self, ctx: &mut Ctx, dt: f32) {
+        if let Some(movement) = ctx.get_mut(self.movement) {
+            // Jetpack: floaty gravity and a big jump; bike: flat and fast,
+            // no step climbing at all.
+            if self.cls == 5.0 {
+                movement.gravity_scale = 0.35;
+                movement.jump_z_velocity = 900.0;
+            }
+            if self.cls == 6.0 {
+                movement.max_step_height = 0.0;
+                movement.max_walk_speed = self.sprint_speed;
+            }
+        }
+        // Jetpack hover: while under the hover band, climb a step at a time.
+        if self.cls == 5.0 {
+            let here = ctx.location();
+            self.hover_t -= dt;
+            self.hover_log -= dt;
+            if here.z < 300.0 && self.hover_t <= 0.0 {
+                self.hover_t = 0.4;
+                ctx.world.teleport(
+                    ctx.actor,
+                    ferrum_core::Transform::at(here + Vec3::new(0.0, 0.0, 70.0)),
+                );
+            }
+            if here.z > 100.0 && self.hover_log <= 0.0 {
+                self.hover_log = 4.0;
+                println!("[hunter] jet pack holds z={:.0}", here.z);
+            }
+        }
+    }
+
     /// (Re)apply the class kit from the base numbers: idempotent, so the
     /// lobby can switch class without compounding multipliers.
     pub fn apply_kit(&mut self) {
@@ -383,6 +429,8 @@ impl Hunter {
             2 => (0.8, 1.6, 1.4, 1.3),
             3 => (1.15, 2.6, 0.8, 1.0),
             4 => (1.0, 1.2, 0.6, 0.9),
+            5 => (1.0, 1.0, 1.0, 1.1),
+            6 => (1.6, 0.9, 0.9, 0.9),
             _ => (1.0, 1.0, 1.0, 1.0),
         };
         self.walk_speed = BASE_WALK * sp;
