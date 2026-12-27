@@ -42,7 +42,7 @@ pub mod widget;
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
-pub use animation::{Clip, JointTrack, Track};
+pub use animation::{Clip, JointTrack, MorphTrack, Track};
 pub use boolean::{CarveOp, carve, gate};
 pub use effect::{Effect, Emitter};
 pub use field::{Field, Placed};

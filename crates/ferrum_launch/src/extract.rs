@@ -14,6 +14,13 @@ use ferrum_engine::{
 };
 use ferrum_render::{Cone, EffectInstance, FieldInstance, Grid, Lamp, MeshInstance, Post, RenderScene, Sky, Sun, View};
 
+/// The mesh a SkeletalMesh draws: the file's, or the morph weights bent one.
+/// Without a motion file the component never prepares, so the asset is the
+/// fallback here — the same mesh the old path always read.
+fn drawn(world: &World, mesh: &SkeletalMesh) -> Arc<Mesh> {
+    mesh.drawn().unwrap_or_else(|| world.assets().mesh(mesh.mesh.as_str()).expect("the mesh asset exists"))
+}
+
 use crate::still::{Still, may_move};
 
 /// Remembers what belongs to which name.
@@ -174,7 +181,7 @@ pub fn extract(world: &World, looks: &mut Looks) -> RenderScene {
             moves: true,
             cast_shadow: mesh.cast_shadow,
             pose: mesh.skinning().to_vec(),
-            ..MeshInstance::new(id.to_bits(), looks.mesh(world, mesh.mesh), world.component_transform(id))
+            ..MeshInstance::new(id.to_bits(), drawn(world, mesh), world.component_transform(id))
         });
     }
     let mut fields = Vec::new();

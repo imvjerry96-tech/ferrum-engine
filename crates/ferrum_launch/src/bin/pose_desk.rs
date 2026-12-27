@@ -44,6 +44,7 @@ struct Options {
     locks: Vec<String>,
     squash: f32,
     plant_z: f32,
+    morphs: Vec<(String, f32)>,
     out: Option<PathBuf>,
     json: bool,
     save: Option<String>,
@@ -59,6 +60,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         layers: Vec::new(),
         locks: Vec::new(),
         squash: 0.0,
+        morphs: Vec::new(),
         plant_z: 1.0,
         out: None,
         json: false,
@@ -94,6 +96,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 i += 1;
                 opt.plant_z = args.get(i).ok_or("--plant-z needs centimetres")?.parse()?;
             }
+            "--morph" => {
+                i += 1;
+                let raw = args.get(i).ok_or("--morph needs NAME=WEIGHT")?.clone();
+                let (name, weight) = raw.split_once('=').ok_or("--morph needs NAME=WEIGHT")?;
+                opt.morphs.push((name.to_owned(), weight.parse()?));
+            }
             "--out" => {
                 i += 1;
                 opt.out = Some(PathBuf::from(args.get(i).ok_or("--out needs a path")?));
@@ -111,7 +119,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 println!("pose_desk MODEL [--clip NAME] [--time S] [--layer NAME=WEIGHT]...");
                 println!("                [--lock JOINT]... [--squash 0..1] [--out FILE] [--json]");
                 println!("                [--save NAME] [--load NAME]  (the pose library, content/poses/)");
-                println!("\nComposes a pose and bakes it into a static .glb: one frame, posed.");
+                println!("\nComposes a pose and bakes it into a static .glb: one frame, posed.\n      --morph NAME=WEIGHT bends a shape key into the bake.");
                 return Ok(());
             }
             other if other.starts_with('-') => return Err(format!("unknown option {other}").into()),
@@ -168,7 +176,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         p.set_extension("posed.glb");
         p
     });
-    let glb = gltf_export::export(&model.mesh, &[Arc::new(baked_clip(&model, &pose))]);
+    let mesh = if opt.morphs.is_empty() {
+        model.mesh.clone()
+    } else {
+        let mut weights = vec![0.0; model.mesh.morphs.len()];
+        let mut any = false;
+        for (name, weight) in &opt.morphs {
+            if let Some(index) = model.mesh.morphs.iter().position(|m| &m.name == name) {
+                weights[index] = *weight;
+                any = true;
+            }
+        }
+        if any {
+            Arc::new(model.mesh.morphed(&weights))
+        } else {
+            model.mesh.clone()
+        }
+    };
+    let glb = gltf_export::export(&mesh, &[Arc::new(baked_clip(&model, &pose))]);
     std::fs::write(&out, &glb)?;
     let report = Report {
         model: model.mesh.name.clone(),
@@ -314,6 +339,7 @@ fn baked_clip(model: &Model, pose: &Pose) -> Clip {
         name: "Baked".to_string(),
         duration: 1.0 / 30.0,
         tracks,
+        morphs: Vec::new(),
         events: Vec::new(),
     }
 }
@@ -337,6 +363,7 @@ mod tests {
             layers: Vec::new(),
             locks: vec!["left_foot".to_string()],
             squash: 0.5,
+            morphs: Vec::new(),
             plant_z: 9.0,
             out: None,
             json: false,
@@ -364,6 +391,7 @@ mod tests {
             layers: Vec::new(),
             locks: Vec::new(),
             squash: 0.0,
+            morphs: Vec::new(),
             plant_z: 1.0,
             out: None,
             json: false,
@@ -386,6 +414,7 @@ mod tests {
             layers: Vec::new(),
             locks: vec!["nowhere".to_string()],
             squash: 0.0,
+            morphs: Vec::new(),
             plant_z: 1.0,
             out: None,
             json: false,
@@ -409,6 +438,7 @@ mod tests {
             layers: Vec::new(),
             locks: vec!["left_foot".to_string()],
             squash: 0.5,
+            morphs: Vec::new(),
             plant_z: 9.0,
             out: None,
             json: false,

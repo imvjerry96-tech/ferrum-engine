@@ -25,6 +25,15 @@ pub struct JointTrack {
     pub scale: Track<Vec3>,
 }
 
+/// The weight of one morph target over time. Empty tracks leave the weight
+/// at whatever the component or the file sets it to.
+#[derive(Clone, Debug, Default)]
+pub struct MorphTrack {
+    /// The morph's name, as it came out of the file: `morph_0`, `smile`, ...
+    pub morph: String,
+    pub weight: Track<f32>,
+}
+
 #[derive(Clone)]
 pub struct Clip {
     pub id: AssetId,
@@ -32,6 +41,8 @@ pub struct Clip {
     /// Seconds.
     pub duration: f32,
     pub tracks: Vec<JointTrack>,
+    /// Weight curves for the mesh's morph targets, by name.
+    pub morphs: Vec<MorphTrack>,
     /// Names of moments, such as a foot touching the ground.
     pub events: Vec<(f32, String)>,
 }
@@ -90,6 +101,32 @@ impl Clip {
         }
     }
 
+    /// The weight of every morph this clip moves at one moment in time.
+    /// Morphs the clip says nothing about are absent, so a caller can blend
+    /// them over its own values.
+    pub fn sample_morphs(&self, time: f32) -> Vec<(&str, f32)> {
+        self.morphs
+            .iter()
+            .filter_map(|track| {
+                let next = track.weight.times.partition_point(|t| *t <= time);
+                let value = match next {
+                    0 => track.weight.values.first().copied()?,
+                    n if n == track.weight.times.len() => track.weight.values.last().copied()?,
+                    n => {
+                        let (a, b) = (track.weight.times[n - 1], track.weight.times[n]);
+                        let t = if track.weight.stepped {
+                            0.0
+                        } else {
+                            (time - a) / (b - a).max(1e-6)
+                        };
+                        track.weight.values[n - 1] + (track.weight.values[n] - track.weight.values[n - 1]) * t
+                    }
+                };
+                Some((track.morph.as_str(), value))
+            })
+            .collect()
+    }
+
     /// Joints it moves that the skeleton does not have.
     pub fn missing_joints(&self, skeleton: &Skeleton) -> Vec<&str> {
         let missing = |track: &&JointTrack| skeleton.find(&track.joint).is_none();
@@ -136,6 +173,9 @@ pub struct ClipText {
     pub scale: BTreeMap<String, Vec<Key>>,
     #[serde(default)]
     pub events: Vec<(f32, String)>,
+    /// Weight curves for morph targets, by name: `morph: {smile: [(0, 0), (1, 1)]}`.
+    #[serde(default)]
+    pub morph: BTreeMap<String, Vec<(f32, f32)>>,
     /// Moves the joints on the other side of the body the same way, this share
     /// of the duration later: 0.5 makes a gait, 0 a jump with both legs.
     #[serde(default)]
@@ -258,11 +298,25 @@ impl ClipText {
                 }
             }
         }
+        let mut morphs: Vec<MorphTrack> = Vec::new();
+        for (morph, keys) in &self.morph {
+            if keys.is_empty() || !keys.is_sorted_by(|a, b| a.0 < b.0) {
+                return Err(format!("{name}, {morph}: times must go up"));
+            }
+            let steps = (self.duration * RATE).ceil() as usize;
+            let times: Vec<f32> = (0..=steps).map(|i| i as f32 * self.duration / steps as f32).collect();
+            let values: Vec<f32> = times.iter().map(|t| self.weight_curve(keys, *t)).collect();
+            morphs.push(MorphTrack {
+                morph: morph.clone(),
+                weight: Track { times, values, stepped: false },
+            });
+        }
         Ok(Clip {
             id: AssetId::new(),
             name: name.to_owned(),
             duration: self.duration,
             tracks: tracks.into_values().collect(),
+            morphs,
             events: self.events.clone(),
         })
     }
@@ -302,6 +356,21 @@ impl ClipText {
     }
 
     /// A smooth curve through the keys that never swings past them.
+    /// Linear weight between two keys, clamped at both ends.
+    fn weight_curve(&self, keys: &[(f32, f32)], time: f32) -> f32 {
+        let mut i = keys.partition_point(|(t, _)| *t <= time) as i32 - 1;
+        if i < 0 {
+            return keys.first().map(|(_, w)| *w).unwrap_or(0.0);
+        }
+        if i as usize >= keys.len() - 1 {
+            return keys.last().map(|(_, w)| *w).unwrap_or(0.0);
+        }
+        let (ta, wa) = keys[i as usize];
+        let (tb, wb) = keys[i as usize + 1];
+        let t = if tb > ta { (time - ta) / (tb - ta) } else { 0.0 };
+        wa + (wb - wa) * t.clamp(0.0, 1.0)
+    }
+
     fn curve(&self, keys: &[Key], time: f32) -> Vec3 {
         let count = keys.len() as i32;
         let key = |i: i32| -> (f32, Vec3) {
@@ -357,6 +426,49 @@ mod tests {
 
     fn clip(text: &str) -> Result<Clip, String> {
         ron::from_str::<ClipText>(text).map_err(|e| e.to_string())?.build("wave", &arm())
+    }
+
+    #[test]
+    fn a_ron_clip_carries_morph_weight_curves() {
+        let built = clip(r#"(duration: 2, morph: {"smile": [(0, 0), (1, 1), (2, 0)]})"#).expect("the clip builds");
+        let at = |t: f32| {
+            built.sample_morphs(t).iter().find(|(n, _)| *n == "smile").map(|(_, w)| *w)
+        };
+        assert_eq!(at(0.0), Some(0.0));
+        let half = at(0.5).expect("half way in");
+        assert!((half - 0.5).abs() < 0.05, "{half}");
+        assert_eq!(at(1.0), Some(1.0));
+        assert_eq!(at(2.0), Some(0.0));
+    }
+
+    #[test]
+    fn morph_tracks_sample_between_keys() {
+        let mut clip = Clip {
+            id: AssetId::new(),
+            name: "talk".to_owned(),
+            duration: 2.0,
+            tracks: Vec::new(),
+            morphs: vec![MorphTrack {
+                morph: "smile".to_owned(),
+                weight: Track {
+                    times: vec![0.0, 1.0, 2.0],
+                    values: vec![0.0, 1.0, 0.0],
+                    stepped: false,
+                },
+            }],
+            events: Vec::new(),
+        };
+        let at = |t| clip.sample_morphs(t).iter().find(|(n, _)| *n == "smile").map(|(_, w)| *w);
+        assert_eq!(at(0.5), Some(0.5));
+        assert_eq!(at(1.5), Some(0.5));
+        assert_eq!(at(3.0), Some(0.0), "past the end holds the last key");
+        clip.morphs.push(MorphTrack {
+            morph: "blink".to_owned(),
+            weight: Track { times: vec![0.5], values: vec![1.0], stepped: true },
+        });
+        // A single-key track holds its one value everywhere, like Track::sample.
+        assert_eq!(clip.sample_morphs(0.2).iter().find(|(n, _)| *n == "blink").map(|(_, w)| *w), Some(1.0));
+        assert_eq!(clip.sample_morphs(0.6).iter().find(|(n, _)| *n == "blink").map(|(_, w)| *w), Some(1.0));
     }
 
     #[test]

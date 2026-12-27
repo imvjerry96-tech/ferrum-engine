@@ -9,7 +9,7 @@ use gltf::{
 };
 
 use crate::{
-    AssetId, Blend, Clip, Geometry, Joint, JointTrack, Mapping, Material, Mesh, Model, Point, Skeleton, Skin, Texture,
+    AssetId, Blend, Clip, Geometry, Joint, JointTrack, Mapping, Material, Mesh, Model, MorphTrack, Point, Skeleton, Skin, Texture,
     TextureSet, Track,
 };
 
@@ -383,12 +383,38 @@ fn clips(
     let clip = |animation: gltf::Animation| {
         let mut tracks: Vec<JointTrack> = Vec::new();
         let mut duration = 0.0_f32;
+        let mut morphs: Vec<MorphTrack> = Vec::new();
         for channel in animation.channels() {
-            let Some(&joint) = place.get(&channel.target().node().index()) else { continue };
             let reader = channel.reader(|buffer| Some(&buffers[buffer.index()]));
             let (Some(times), Some(values)) = (reader.read_inputs(), reader.read_outputs()) else { continue };
             let times: Vec<f32> = times.collect();
             duration = duration.max(times.last().copied().unwrap_or(0.0));
+            // Morph weight channels animate the mesh's targets, not a joint:
+            // one channel carries the whole weight vector per key, so index i
+            // of every key belongs to morph i.
+            if let ReadOutputs::MorphTargetWeights(weights) = values {
+                let weights: Vec<f32> = weights.into_f32().collect();
+                let stride = weights.len() / times.len().max(1);
+                for (index, weight) in weights.iter().enumerate() {
+                    let name = format!("morph_{}", index % stride.max(1));
+                    let mut track_times = Vec::new();
+                    let mut track_values = Vec::new();
+                    for (key, chunk) in weights.chunks(stride.max(1)).enumerate() {
+                        if let Some(value) = chunk.get(index % stride.max(1)) {
+                            track_times.push(times[key.min(times.len() - 1)]);
+                            track_values.push(*value);
+                        }
+                    }
+                    if !track_values.is_empty() {
+                        morphs.push(MorphTrack {
+                            morph: name,
+                            weight: Track { times: track_times, values: track_values, stepped: false },
+                        });
+                    }
+                }
+                continue;
+            }
+            let Some(&joint) = place.get(&channel.target().node().index()) else { continue };
             let name = &joints[joint].name;
             let index = tracks.iter().position(|t| t.joint == *name).unwrap_or_else(|| {
                 tracks.push(JointTrack { joint: name.clone(), ..Default::default() });
@@ -412,7 +438,7 @@ fn clips(
             }
         }
         let name = animation.name().map_or_else(|| format!("{file} {}", animation.index()), str::to_owned);
-        Arc::new(Clip { id: AssetId::new(), name, duration, tracks, events: Vec::new() })
+        Arc::new(Clip { id: AssetId::new(), name, duration, tracks, morphs, events: Vec::new() })
     };
     document.animations().map(clip).collect()
 }

@@ -426,6 +426,8 @@ pub struct Animator {
     last_dt: f32,
     pose: Pose,
     events: Vec<String>,
+    /// Morph weights the current clips asked for this frame.
+    morphs: Vec<(String, f32)>,
 }
 
 impl Animator {
@@ -450,6 +452,7 @@ impl Animator {
             pose: rest.clone(),
             rest,
             events: Vec::new(),
+            morphs: Vec::new(),
             motion,
             skeleton,
         };
@@ -505,6 +508,12 @@ impl Animator {
         &self.motion.states[self.state].0
     }
 
+    /// The morph weights the clips asked for, newest first. Empty when no
+    /// clip moves any target.
+    pub fn morph_weights(&self) -> &[(String, f32)] {
+        &self.morphs
+    }
+
     pub fn pose(&self) -> &Pose {
         &self.pose
     }
@@ -526,6 +535,9 @@ impl Animator {
     pub fn update(&mut self, dt: f32) {
         let motion = self.motion.clone();
         self.since += dt;
+        // Weights describe the clips of THIS frame; a clip that stops moving
+        // a target hands it back to whatever set it last.
+        self.morphs.clear();
         let mut over = None;
         // Several changes may follow each other at once, but not in circles.
         for _ in 0..4 {
@@ -625,6 +637,13 @@ impl Animator {
             let mut own = self.rest.clone();
             let bound = self.bound.entry(clip.id).or_insert_with(|| clip.bind(&self.skeleton));
             clip.apply(&mut own, bound, place(now) * clip.duration);
+            for (name, weight) in clip.sample_morphs(place(now) * clip.duration) {
+                if let Some(slot) = self.morphs.iter_mut().find(|(held, _)| held == name) {
+                    slot.1 = weight;
+                } else {
+                    self.morphs.push((name.to_owned(), weight));
+                }
+            }
             pose.blend(&own, weight / total);
         }
         let strongest = play.moves.iter().zip(&weights).max_by(|a, b| a.1.total_cmp(b.1));

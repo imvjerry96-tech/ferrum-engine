@@ -247,6 +247,7 @@ fn copy_clip(clip: &Clip) -> Clip {
         name: clip.name.clone(),
         duration: clip.duration,
         tracks: clip.tracks.clone(),
+        morphs: clip.morphs.clone(),
         events: clip.events.clone(),
     }
 }

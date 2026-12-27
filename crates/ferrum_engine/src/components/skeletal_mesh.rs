@@ -121,6 +121,12 @@ pub struct Inner {
     ragdoll: Option<Ragdoll>,
     /// The pose the last tick actually posed with, lock and squash included.
     posed: Option<Pose>,
+    /// The mesh as the file has it.
+    drawn: Option<Arc<Mesh>>,
+    /// The mesh with the current morph weights blended in, when any move.
+    morphed: Option<Arc<Mesh>>,
+    /// The weights the blended mesh was made with.
+    morph_weights: Vec<(String, f32)>,
     /// The pose before the squash of the last tick, for delta speeds.
     prev: Option<Pose>,
     /// Where a spot lock caught its joint: state, joint, anchor, chain.
@@ -407,6 +413,12 @@ impl SkeletalMesh {
         self.inner.posed.as_ref()
     }
 
+    /// The mesh the morph weights bent, when they did. None leaves the
+    /// asset's mesh to the draw.
+    pub fn drawn(&self) -> Option<Arc<Mesh>> {
+        self.inner.morphed.clone()
+    }
+
     fn complain(&mut self, error: &str) {
         if !std::mem::replace(&mut self.inner.complained, true) {
             ferrum_core::warn!("{error}");
@@ -419,14 +431,24 @@ impl SkeletalMesh {
             return;
         }
         self.inner.changes = assets.changes();
-        let skeleton = |mesh: Arc<Mesh>| mesh.skeleton.clone().ok_or_else(|| format!("{} has no joints", self.mesh));
-        let skeleton = assets.mesh(self.mesh.as_str()).and_then(skeleton);
-        match skeleton.and_then(|skeleton| Ok(Animator::new(assets.motion(self.motion.as_str())?, skeleton))) {
-            Ok(animator) => {
+        let found = assets.mesh(self.mesh.as_str()).ok();
+        self.inner.drawn = found.clone();
+        let skeleton = found.and_then(|mesh| mesh.skeleton.clone());
+        let motion = assets.motion(self.motion.as_str()).ok();
+        let has_motion = motion.is_some();
+        match motion.zip(skeleton).map(|(motion, skeleton)| Animator::new(motion, skeleton)) {
+            Some(animator) => {
                 self.inner.animator = Some(animator);
                 self.inner.complained = false;
             }
-            Err(error) => self.complain(&error),
+            None => {
+                let error = if has_motion {
+                    format!("{} has no joints", self.mesh)
+                } else {
+                    format!("the motion {} was not found", self.motion)
+                };
+                self.complain(&error);
+            }
         }
     }
 
@@ -534,6 +556,30 @@ impl Component for SkeletalMesh {
         let Some(animator) = &mut self.inner.animator else { return };
         animator.update(dt);
         let events = animator.take_events();
+        // Morph weights bent into a new mesh only when they actually move.
+        let wanted: Vec<(String, f32)> = animator
+            .morph_weights()
+            .iter()
+            .filter(|(_, weight)| weight.abs() > 1e-4)
+            .cloned()
+            .collect();
+        if wanted != self.inner.morph_weights {
+            self.inner.morph_weights = wanted.clone();
+            self.inner.morphed = self.inner.drawn.as_ref().and_then(|mesh| {
+                if wanted.is_empty() || mesh.morphs.is_empty() {
+                    return None;
+                }
+                let mut weights = vec![0.0; mesh.morphs.len()];
+                let mut any = false;
+                for (name, weight) in &wanted {
+                    if let Some(index) = mesh.morphs.iter().position(|m| &m.name == name) {
+                        weights[index] = *weight;
+                        any = true;
+                    }
+                }
+                any.then(|| Arc::new(mesh.morphed(&weights)))
+            });
+        }
         self.place_feet(ctx, this, dt);
 
         let Some(animator) = &self.inner.animator else { return };

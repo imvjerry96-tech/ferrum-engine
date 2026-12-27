@@ -230,7 +230,7 @@ cargo run --release -p ferrum_launch --bin anim_edit -- models/robot.ron --clip 
 cargo run --release -p ferrum_launch --bin auto_rig -- trellis_out.glb --height 180 --decimate 40000 --rig human
 ```
 
-Shape key (morph target) đi qua file glb nguyên vẹn: import đọc `targets` + `weights` của primitive, export ghi lại đúng định dạng đó — một chiều facial animation từ Blender chạy vào engine không cần công cụ trung gian. `Mesh::morphed(&weights)` trộn morph trước skinning đúng thứ tự glTF quy định; mesh đã simplify (mất đỉnh) thì shape key bị bỏ thay vì lệch vị trí.Weights nằm ở cấp mesh khi ghi file vì gltf-rs đọc từ đó, còn primitive cũng mang theo cho reader chuẩn spec.
+Shape key (morph target) đi qua file glb nguyên vẹn: import đọc `targets` + `weights` của primitive, export ghi lại đúng định dạng đó — một chiều facial animation từ Blender chạy vào engine không cần công cụ trung gian. `Mesh::morphed(&weights)` trộn morph trước skinning đúng thứ tự glTF quy định; mesh đã simplify (mất đỉnh) thì shape key bị bỏ thay vì lệch vị trí.Weights nằm ở cấp mesh khi ghi file vì gltf-rs đọc từ đó, còn primitive cũng mang theo cho reader chuẩn spec. Weight morphs chạy được theo thời gian: glTF morph-weight channel thành `MorphTrack` trong clip, RON viết `morph: {"smile": [(0, 0), (1, 1)]}`, `SkeletalMesh` tựblend khi weights đổi, và `pose_desk --morph NAME=WEIGHT` bend shape key vào pose bake.
 
 Ghép hình học không cần viết đỉnh: mỗi part trong `models/*.ron` nhận `modifiers` áp theo thứ tự trước khi đặt part — `Subdivide(levels)`, `Taper(toward)`, `Bend(angle)`, `Twist(angle)`, `Noise(cm, seed)`, `Carve(op, shape)`; trục Z hướng lên nên taper/bend/twist đo theo chiều cao:
 
