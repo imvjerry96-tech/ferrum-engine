@@ -915,6 +915,14 @@ Gap (phải build):
   pathing/commitment on that specific nest, not the pick.
 - Hunter line: 2/3 nests proven in siege; the 3rd roof nest is the last gap.
 
+## Slice 76 — Siege target probe: [Root cause found: pack splits]
+- Probe every 90t: the siege target is the ROOF nest (20800,800,700) with
+  **1 hunter near** and its hp RISING (100→1375) — the per-bot forced_nest
+  picks individually (jetpack→roof, others→elsewhere), so the pack splits and
+  the roof never takes a mass. The 2 down were the below-grade nests.
+- Fix next: a SHARED siege target (one nest for the whole pack, preferring a
+  below-grade one) so all hunters commit and the damage lands.
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.
