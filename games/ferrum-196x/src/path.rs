@@ -1,44 +1,133 @@
-//! Waypoint graph for the city: the street, the Kiosk stairs, the roof.
+//! Waypoint graph for the city: town, street, Kiosk stairs, roof, nest row.
 //!
 //! The engine has no navmesh, so bots walk a hand-placed node graph instead of
 //! steering straight at targets. Straight steering works on open ground but
 //! jams on walls and stairs; the graph gives multi-tier routes (street → stairs
-//! → roof) that step-up and the physics capsule can actually follow.
+//! → roof) and a south street to the nest row that the physics capsule can
+//! actually follow.
 //!
 //! Nodes are in centimetres, matching the level RON.
 
 use ferrum_core::Vec3;
 
-/// The patrol cycle: town square → street → up the Kiosk stairs → roof → back.
-/// Every consecutive pair is an edge the capsule can walk between.
-pub const LOOP: [(f32, f32, f32); 16] = [
-    (0.0, 0.0, 100.0),
-    (0.0, 800.0, 100.0),
-    (1760.0, 800.0, 100.0),
-    (2000.0, 800.0, 170.0),
-    (2500.0, 800.0, 310.0),
-    (3000.0, 800.0, 450.0),
-    (3500.0, 800.0, 590.0),
-    (3800.0, 800.0, 650.0),
-    (4200.0, 800.0, 700.0),
-    (3400.0, 800.0, 700.0),
-    (3000.0, 800.0, 450.0),
-    (2500.0, 800.0, 310.0),
-    (2000.0, 800.0, 170.0),
-    (1760.0, 800.0, 100.0),
-    (0.0, 800.0, 100.0),
-    (0.0, 0.0, 100.0),
+/// Every walkable node.
+pub const NODES: [(f32, f32, f32); 22] = [
+    (0.0, 0.0, 100.0),        // 0  town square
+    (-900.0, -500.0, 100.0),  // 1  west town
+    (500.0, -700.0, 100.0),   // 2  south town
+    (1100.0, 300.0, 100.0),   // 3  east town
+    (0.0, 800.0, 100.0),      // 4  street west
+    (1760.0, 800.0, 100.0),   // 5  stair foot
+    (3900.0, 800.0, 100.0),   // 6  street east (kiosk)
+    (2000.0, 800.0, 170.0),   // 7  stairs 1
+    (2500.0, 800.0, 310.0),   // 8  stairs 2
+    (3000.0, 800.0, 450.0),   // 9  stairs 3
+    (3500.0, 800.0, 590.0),   // 10 stairs 4
+    (3800.0, 800.0, 650.0),   // 11 stairs head
+    (4200.0, 800.0, 700.0),   // 12 roof east
+    (3400.0, 800.0, 700.0),   // 13 roof west
+    (0.0, -800.0, 100.0),     // 14 south street west
+    (1600.0, -1000.0, 100.0), // 15 south street mid
+    (2800.0, -1400.0, 100.0), // 16 nest row junction
+    (4400.0, -1400.0, 100.0), // 17 nest A
+    (2800.0, -2400.0, 100.0), // 18 nest B
+    (5600.0, 200.0, 100.0),   // 19 nest C
+    (6800.0, 200.0, 100.0),   // 20 plant
+    (-200.0, 400.0, 100.0),   // 21 corridor gap (y 200..600)
 ];
+
+/// Neighbours per node (no padding: plain slices).
+pub const ADJ: &[&[usize]] = &[
+    &[21, 2, 3, 4, 14], // 0
+    &[21],              // 1
+    &[0],               // 2
+    &[0, 5],            // 3
+    &[0, 5],            // 4
+    &[3, 4, 6, 7],      // 5
+    &[5, 19],           // 6
+    &[5, 8],            // 7
+    &[7, 9],            // 8
+    &[8, 10],           // 9
+    &[9, 11, 13],       // 10
+    &[10, 12],          // 11
+    &[11, 13],          // 12
+    &[12, 10],          // 13
+    &[0, 15],           // 14
+    &[14, 16],          // 15
+    &[15, 17, 18],      // 16
+    &[16, 19],          // 17
+    &[16],              // 18
+    &[6, 17, 20],       // 19
+    &[19],              // 20
+    &[0, 1],            // 21
+];
+
+/// The Scout patrol cycle over node indices: town → street → stairs → roof.
+pub const LOOP: [usize; 16] = [0, 4, 5, 7, 8, 9, 10, 11, 12, 13, 10, 9, 8, 7, 5, 4];
 
 /// Distance at which a bot counts as having reached its node.
 pub const ARRIVE: f32 = 300.0;
 
-pub fn node(i: usize) -> Vec3 {
-    let n = LOOP[i % LOOP.len()];
+/// World position of a patrol-cycle slot.
+pub fn node(slot: usize) -> Vec3 {
+    let n = NODES[LOOP[slot % LOOP.len()]];
     Vec3::new(n.0, n.1, n.2)
 }
 
-/// The node the cycle sits on next after `from`.
-pub fn next(from: usize) -> usize {
-    (from + 1) % LOOP.len()
+/// The next patrol-cycle slot after `slot`.
+pub fn next(slot: usize) -> usize {
+    (slot + 1) % LOOP.len()
+}
+
+/// Nearest graph node to a world position.
+fn nearest(p: Vec3) -> usize {
+    let mut best = 0usize;
+    let mut bd = f32::MAX;
+    for (i, n) in NODES.iter().enumerate() {
+        let d = Vec3::new(n.0, n.1, n.2).distance(p);
+        if d < bd {
+            bd = d;
+            best = i;
+        }
+    }
+    best
+}
+
+/// BFS over the graph: the next node to step toward from `pos` on the way to
+/// `target`. None when both share a node or the graph cannot reach it.
+pub fn hop(pos: Vec3, target: Vec3) -> Option<Vec3> {
+    let from = nearest(pos);
+    let goal = nearest(target);
+    if from == goal {
+        return None;
+    }
+    let mut parent = [usize::MAX; 22];
+    let mut seen = [false; 22];
+    let mut queue = vec![from];
+    seen[from] = true;
+    let mut found = false;
+    while let Some(cur) = queue.first().copied() {
+        queue.remove(0);
+        if cur == goal {
+            found = true;
+            break;
+        }
+        for &nb in ADJ[cur] {
+            if !seen[nb] {
+                seen[nb] = true;
+                parent[nb] = cur;
+                queue.push(nb);
+            }
+        }
+    }
+    if !found {
+        return None;
+    }
+    // Walk the parent chain back from the goal to the first step off `from`.
+    let mut cur = goal;
+    while parent[cur] != from && parent[cur] != usize::MAX {
+        cur = parent[cur];
+    }
+    let n = NODES[cur];
+    Some(Vec3::new(n.0, n.1, n.2))
 }

@@ -19,6 +19,8 @@ const ENTER_RANGE: f32 = 250.0;
 /// How close an Anomaly must be for a bot to fight it instead of sieging
 /// the nearest nest.
 const SIEGE_RANGE: f32 = 600.0;
+/// Beyond this distance bots route over the waypoint graph, not straight.
+const ROUTE_S: f32 = 4000.0;
 
 /// A jump pressed slightly too early still counts on landing.
 const JUMP_MEMORY: f32 = 0.12;
@@ -106,6 +108,9 @@ pub struct Hunter {
     /// True while running toward a citizen's cry.
     #[state]
     answering: bool,
+    /// Throttle for the route log.
+    #[state]
+    route_log: f32,
     movement: Handle<CharacterMovement>,
     capsule: Handle<Capsule>,
     #[state]
@@ -140,6 +145,7 @@ impl Default for Hunter {
             probe_dist: 0.0,
             wp: 0.0,
             answering: false,
+            route_log: 0.0,
             movement: Handle::default(),
             capsule: Handle::default(),
             jump_pressed: 0.0,
@@ -445,6 +451,28 @@ impl Hunter {
                 self.cooldown = self.attack_cooldown;
                 self.try_attack(ctx, Some(dir / dist.max(1.0)));
             }
+        } else if dist > ROUTE_S {
+            // Far target: walk the node graph instead of steering straight
+            // into whatever wall sits between town and the target. Progress
+            // is measured against the hop, not the target: a detour keeps the
+            // target distance flat and would read as "stuck".
+            let (step, tdist) = match path::hop(me, apos) {
+                Some(h) => {
+                    let v = h - me;
+                    let hd = v.length();
+                    if self.route_log <= 0.0 {
+                        self.route_log = 3.0;
+                        println!(
+                            "[bot] routes via graph to ({:.0},{:.0})",
+                            apos.x, apos.y
+                        );
+                    }
+                    (v / hd.max(1.0), hd)
+                }
+                None => (dir / dist, dist),
+            };
+            self.route_log -= dt;
+            self.steer(ctx, step, dt, tdist);
         } else {
             self.steer(ctx, dir / dist, dt, dist);
         }
@@ -464,7 +492,11 @@ impl Hunter {
                 let progressed = self.probe_dist - tdist;
                 if progressed < 50.0 {
                     if std::env::var_os("F196X_STUCKLOG").is_some() {
-                        println!("[bot] stuck: +{:.0}cm in 1.5s", progressed);
+                        let me = ctx.world.actor_transform(ctx.actor).translation;
+                        println!(
+                            "[bot] stuck: +{:.0}cm at ({:.0},{:.0},{:.0})",
+                            progressed, me.x, me.y, me.z
+                        );
                     }
                     self.arc_side = -self.arc_side;
                     self.arc_t = 1.3;

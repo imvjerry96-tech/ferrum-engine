@@ -351,9 +351,23 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 - Ghi chú: graph này là nền cho slice 28 (hunt/chase path + A* greedy khi
   target xa); hiện mới exercise ở patrol.
 
+## Slice 28 — hunt path: route qua graph khi target xa  [Done]
+- `path.rs`: graph 22 node (town/street/stairs/roof/nam phố/nest row/plant) +
+  `ADJ` + `hop()` BFS bước tiếp theo. Node 21 = gap corridor y 200..600 —
+  geometry đo từ RON (scale là FULL extent: CorridorA −1200..200, B 600..1600).
+- `hunter.rs`: phase move route qua graph khi target > `ROUTE_S`; progress đo
+  theo hop (detour giữ dist-to-target phẳng sẽ đọc nhầm thành stuck); stuck log
+  giờ kèm vị trí `at (x,y,z)`; state `route_log` throttle 3s.
+- **A/B stuck normal 60s:** không route 18 → route @2500 **67-68** (regression:
+  hop-detour giữa lúc Anomaly chase) → route @4000 **17** + 9 route logs.
+  Lesson: ROUTE_S phải lớn hơn cửa chase (HUNT_CHASE 1500 ×2) hoặc graph route
+  fight với arc steering.
+- Verify siege 60s @4000: 8 `routes via graph` + 3 nest destroyed +
+  `hunters win: every nest is down` + combat 127 dòng; `--check` pass.
+
 ### [To Do]
-- Slice 28 — hunt path: bot dùng graph để đi bắt Anomaly/nest khi target > 2500
-  (greedy nearest-edge), thay vì steer thẳng xuyên tường.
+- Slice 29 — bot dùng graph cho alert/rescue path (hiện steer thẳng tới
+  alert_x/y) + A* đầy đủ thay BFS nếu graph phình.
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)
