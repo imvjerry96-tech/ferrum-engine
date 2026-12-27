@@ -412,6 +412,17 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 - Phase 2 map (design user): 9 quái + tech tree người → slice 34-42 (GPU pick,
   infiltrators, controllers, adapters, recon/traps, drone/robot, Mecha).
 
+## Slice 35 — Sewer Jumper + Sky Terror  [Done]
+- Anomaly **cls 3 = Jumper** (kit 1.1/0.9): khi hunter gần <1500 thì teleport
+  sang node graph xa pack nhất (BFS graph path.rs), cd 8s, log
+  `[anomaly] sewer jump to node N (min hunter d=X)`. AnomalyA = Jumper.
+- Anomaly **cls 4 = SkyTerror** (kit 1.15/1.0): `gravity_scale = 0` + z-lerp
+  hover 700 (climb 350/s) bằng teleport từng tick; log một lần
+  `sky terror holds z=`. AnomalyB = SkyTerror.
+- Verify siege 80s: jump node 20 d=5701, sky hold z=656, 3 class đăng ký đúng.
+- Bẫy: `actors_of_class` trả `Vec<Handle>` (không map/fold được) → vòng for;
+  `Transform::at`/`distance` cần `Vec3::new`, không nhận tuple.
+
 ## Slice 34 — FERRUM_GPU adapter pick (fix màn đen)  [Done]
 - Root cause màn đen: display cắm trên **iGPU Radeon 610M** (card1 6c:00.0,
   HDMI-A-1 connected), 2× 5070 Ti headless; `gpu.rs` chọn adapter
@@ -419,7 +430,11 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   = window đen (headless screenshot vẫn đẹp vì offscreen).
 - Fix: `pick_adapter()` — env `FERRUM_GPU=<index>` force adapter theo enumeration
   (in bảng index + tên mỗi lần open); mặc định giữ HighPerformance.
-- Launch: `FERRUM_GPU=2` → iGPU present native lên display.
+- Launch: `FERRUM_GPU=0` → iGPU present native lên display.
+
+## Slice 36 — Shapeshifter + Abyssal (ẩn nấp tầng 2)  [To Do]
+- Shapeshifter: giả dạng prop (mesh/scale đổi) + hunter gần soi ra;
+  Abyssal: vùng nước (cần volume nước trên map) + immunity + kéo mồi xuống.
 
 ## Slice 32 — biomass = devour + channel  [Done]
 - Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass

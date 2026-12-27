@@ -51,6 +51,13 @@ fn plant_range() -> f32 {
 const EAT_DAMAGE: f32 = 100.0;
 /// Experience per citizen devoured.
 const EAT_XP: f32 = 60.0;
+
+/// Sewer jump: cooldown and the chase radius that triggers it.
+const JUMP_CD: f32 = 8.0;
+const JUMP_CHASE: f32 = 1500.0;
+/// Sky terror hover height and climb rate.
+const SKY_HOVER: f32 = 700.0;
+const SKY_CLIMB: f32 = 350.0;
 /// Seconds between bites.
 const EAT_COOLDOWN: f32 = 2.0;
 /// Experience needed to reach tier 2 and tier 3.
@@ -112,6 +119,11 @@ pub struct Anomaly {
     /// Log throttle for the plague cloud.
     #[state]
     plague_t: f32,
+    /// Sewer jump cooldown and the sky-terror rise log.
+    #[state]
+    jump_cd: f32,
+    #[state]
+    sky_logged: bool,
     /// Team biomass score: devours + channels; claw xp feeds tiers only.
     #[property(category = "Faction")]
     pub biomass: f32,
@@ -138,6 +150,8 @@ impl Default for Anomaly {
             eat: 0.0,
             channel_t: 0.0,
             plague_t: 0.0,
+            jump_cd: 0.0,
+            sky_logged: false,
             biomass: 0.0,
         }
     }
@@ -213,6 +227,69 @@ impl Actor for Anomaly {
                 if hits > 0 {
                     println!("[anomaly] plague cloud: {} hunters", hits);
                 }
+            }
+        }
+        // Sewer Jumper: under pressure, slip through the pipes to the graph
+        // node farthest from the pack.
+        if self.cls == 3.0 && self.respawn_t <= 0.0 {
+            self.jump_cd = (self.jump_cd - dt).max(0.0);
+            if self.jump_cd <= 0.0 {
+                let me = ctx.world.actor_transform(ctx.actor).translation;
+                let mut nearest = f32::MAX;
+                for h in ctx.world.actors_of_class("Hunter") {
+                    nearest = nearest.min(ctx.world.actor_transform(h).translation.distance(me));
+                }
+                if nearest < JUMP_CHASE {
+                    let mut best_i = 0usize;
+                    let mut best_d = f32::MIN;
+                    for (i, node) in crate::path::NODES.iter().enumerate() {
+                        let mut d = f32::MAX;
+                        for h in ctx.world.actors_of_class("Hunter") {
+                            d = d.min(
+                                ctx.world
+                                    .actor_transform(h)
+                                    .translation
+                                    .distance(Vec3::new(node.0, node.1, node.2)),
+                            );
+                        }
+                        if d > best_d {
+                            best_d = d;
+                            best_i = i;
+                        }
+                    }
+                    let node = crate::path::NODES[best_i];
+                    ctx.world
+                        .teleport(ctx.actor, Transform::at(Vec3::new(node.0, node.1, node.2)));
+                    self.jump_cd = JUMP_CD;
+                    println!(
+                        "[anomaly] sewer jump to node {} (min hunter d={:.0})",
+                        best_i, best_d
+                    );
+                } else {
+                    self.jump_cd = 1.0;
+                }
+            }
+        }
+        // Sky Terror: gravity off, hover above the roofs and rake from there.
+        if self.cls == 4.0 && self.respawn_t <= 0.0 {
+            if let Some(m) = ctx.get_mut(self.movement) {
+                m.gravity_scale = 0.0;
+            }
+            let t = ctx.world.actor_transform(ctx.actor);
+            let dz = (SKY_HOVER - t.translation.z).clamp(-SKY_CLIMB * dt, SKY_CLIMB * dt);
+            if dz.abs() > 0.5 {
+                ctx.world.teleport(
+                    ctx.actor,
+                    Transform::at(Vec3::new(
+                        t.translation.x,
+                        t.translation.y,
+                        t.translation.z + dz,
+                    )),
+                );
+            }
+            if !self.sky_logged && t.translation.z > SKY_HOVER - 50.0 {
+                self.sky_logged = true;
+                println!("[anomaly] sky terror holds z={:.0}", t.translation.z);
             }
         }
         if self.respawn_t > 0.0 {
@@ -389,6 +466,8 @@ pub fn kit(cls: f32) -> (f32, f32) {
     match cls as i32 {
         1 => (0.85, 1.5),
         2 => (0.9, 0.6),
+        3 => (1.1, 0.9),
+        4 => (1.15, 1.0),
         _ => (1.3, 0.8),
     }
 }
@@ -398,6 +477,8 @@ pub fn class_name(cls: f32) -> &'static str {
     match cls as i32 {
         1 => "Brute",
         2 => "Plague",
+        3 => "Jumper",
+        4 => "SkyTerror",
         _ => "Stalker",
     }
 }
