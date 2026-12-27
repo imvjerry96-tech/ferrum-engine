@@ -33,7 +33,23 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 - Còn lại: XP không có nguồn cộng (chỉ phạt) — slice sau cho Anomaly ăn citizen /
   Hunter farm quái con; contact damage 2 chiều (quái cào Hunter); 3 Anomaly + wave.
 
+## Slice 3 — contact damage 2 chiều + XP hai phe  [Done]
+- `hunter.rs`: thêm `hp/max_hp/damage/xp` (category Health); tick apply `damage` →
+  `hp`, chết thì `xp -= 50` (floor 0) + teleport về START (0,0,100); swing làm hết
+  hp mục tiêu = kill → `xp += 25`.
+- `anomaly.rs`: trong tầm ≤150cm thì dừng steer + cào cooldown 1s:
+  `CLAW_DAMAGE 10` vào Hunter + `CLAW_XP 10` cho mình (GDD: hunt feeds the Anomaly).
+- `main.rs`: `status()` hiện `Hunter hp/xp` + `Anomaly hp/xp` trên title bar.
+- Verify headless — RUN A (Hunter thụ động 16s): `[anomaly] claws hunter: xp=10→130`,
+  `[hunter] hp=90→0` → `died: xp=0, wakes at the start` → respawn → cào tiếp ✓.
+  RUN B (`F196X_AUTOATTACK` 12s): 4 attack + 2 claw → `[hunter] kill: xp=25`,
+  `[anomaly] died: xp=0, wakes at the nest` ✓.
+- Screenshot `/tmp/slice2.png`: Anomaly tím áp sát Hunter trắng, nest đỏ, tòa nhà,
+  trời xanh — sạch khung, không dải olive.
+
 ### [To Do]
+- Slice 4 — citizen NPC: wander + kêu cứu → alert Hunter gần nhất; Anomaly ăn
+  citizen → +XP/biomass (nền kinh tế GDD trước khi làm xe).
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)

@@ -3,7 +3,7 @@
 //! nearest Hunter.
 
 use ferrum_engine::{
-    Actor, Ctx, Handle, LinearColor, Object, Transform, Vec3,
+    Actor, Ctx, Handle, LinearColor, Object, Transform, Value, Vec3,
     components::{Capsule, CharacterMovement, StaticMesh},
 };
 
@@ -12,8 +12,14 @@ const XP_PENALTY: f32 = 50.0;
 /// Where a dead Anomaly wakes up: beside the nest, outside its collision
 /// sphere — spawning inside a body is how the Hunter fell through the floor.
 const RESPAWN: Vec3 = Vec3::new(3900.0, -1400.0, 300.0);
-/// How close the hunt AI gets before it drifts again.
+/// How close the hunt AI gets before it drifts again — also its claw range.
 const HUNT_STOP: f32 = 150.0;
+/// Hit points per claw.
+const CLAW_DAMAGE: f32 = 10.0;
+/// Experience per claw (GDD: the hunt feeds the Anomaly).
+const CLAW_XP: f32 = 10.0;
+/// Seconds between claws.
+const CLAW_COOLDOWN: f32 = 1.0;
 
 #[derive(Object)]
 pub struct Anomaly {
@@ -32,6 +38,8 @@ pub struct Anomaly {
     movement: Handle<CharacterMovement>,
     /// Patrol clock: drives the wander direction when no Hunter is near.
     t: f32,
+    /// Seconds until the next claw when in reach.
+    claw: f32,
 }
 
 impl Default for Anomaly {
@@ -43,6 +51,7 @@ impl Default for Anomaly {
             xp: 0.0,
             movement: Handle::default(),
             t: 0.0,
+            claw: 0.0,
         }
     }
 }
@@ -91,11 +100,11 @@ impl Actor for Anomaly {
 }
 
 impl Anomaly {
-    /// Close on the nearest Hunter, or patrol the block when none is near.
+    /// Close on the nearest Hunter, claw it in reach, or patrol when none is near.
     fn hunt(&mut self, ctx: &mut Ctx, dt: f32) {
         self.t += dt;
         let me = ctx.location();
-        let steer = match ctx
+        let nearest = ctx
             .world
             .actors_of_class("Hunter")
             .into_iter()
@@ -104,11 +113,23 @@ impl Anomaly {
                 a.1.distance(me)
                     .partial_cmp(&b.1.distance(me))
                     .unwrap_or(std::cmp::Ordering::Equal)
-            }) {
-            Some((_, pos)) if pos.distance(me) > HUNT_STOP => {
-                (pos - me).with_z(0.0).normalize_or_zero()
+            });
+        let steer = match nearest {
+            Some((id, pos)) if pos.distance(me) <= HUNT_STOP => {
+                // In reach: stop and claw on a cooldown.
+                self.claw -= dt;
+                if self.claw <= 0.0 {
+                    self.claw = CLAW_COOLDOWN;
+                    self.xp += CLAW_XP;
+                    ctx.world
+                        .set_property(id, "damage", &Value::Float(f64::from(CLAW_DAMAGE)))
+                        .ok();
+                    println!("[anomaly] claws hunter: xp={:.0}", self.xp);
+                }
+                Vec3::ZERO
             }
-            _ => Vec3::new(self.t.sin(), self.t.cos(), 0.0),
+            Some((_, pos)) => (pos - me).with_z(0.0).normalize_or_zero(),
+            None => Vec3::new(self.t.sin(), self.t.cos(), 0.0),
         };
         if let Some(movement) = ctx.get_mut(self.movement) {
             movement.add_input(steer);

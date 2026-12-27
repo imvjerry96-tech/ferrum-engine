@@ -6,6 +6,13 @@ use ferrum_engine::{
     components::{Camera, Capsule, CharacterMovement, SpringArm, StaticMesh},
 };
 
+/// Experience lost when a Hunter dies (GDD: death costs XP, respawn at start).
+const XP_PENALTY: f32 = 50.0;
+/// Experience earned per Anomaly killed.
+const KILL_XP: f32 = 25.0;
+/// Where a dead Hunter wakes: the district's PlayerStart.
+const START: Vec3 = Vec3::new(0.0, 0.0, 100.0);
+
 /// A jump pressed slightly too early still counts on landing.
 const JUMP_MEMORY: f32 = 0.12;
 
@@ -32,6 +39,17 @@ pub struct Hunter {
     /// Seconds between swings.
     #[property(category = "Combat", min = 0.0)]
     attack_cooldown: f32,
+    /// Current hit points; Anomalies poke this through "damage".
+    #[property(category = "Health", min = 0.0)]
+    pub hp: f32,
+    #[property(category = "Health", min = 1.0)]
+    pub max_hp: f32,
+    /// Damage applied since the last tick.
+    #[property(category = "Health", min = 0.0)]
+    pub damage: f32,
+    /// Hunt score: earned per Anomaly killed, lost on death.
+    #[property(category = "Health", min = 0.0)]
+    pub xp: f32,
 
     movement: Handle<CharacterMovement>,
     capsule: Handle<Capsule>,
@@ -50,6 +68,10 @@ impl Default for Hunter {
             attack_damage: 25.0,
             attack_range: 350.0,
             attack_cooldown: 0.6,
+            hp: 100.0,
+            max_hp: 100.0,
+            damage: 0.0,
+            xp: 0.0,
             movement: Handle::default(),
             capsule: Handle::default(),
             jump_pressed: 0.0,
@@ -92,6 +114,18 @@ impl Actor for Hunter {
     }
 
     fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
+        if self.damage > 0.0 {
+            self.hp -= self.damage;
+            self.damage = 0.0;
+            println!("[hunter] hp={:.0}", self.hp);
+        }
+        if self.hp <= 0.0 {
+            self.xp = (self.xp - XP_PENALTY).max(0.0);
+            self.hp = self.max_hp;
+            println!("[hunter] died: xp={:.0}, wakes at the start", self.xp);
+            ctx.world.teleport(ctx.actor, Transform::at(START));
+            return;
+        }
         // Swings come from the Attack button; F196X_AUTOATTACK lets headless
         // runs verify the damage/death/respawn chain without a mouse.
         self.cooldown -= dt;
@@ -161,6 +195,13 @@ impl Hunter {
             return;
         }
         let target = ActorId::from_bits(hit.owner);
+        // A swing that empties the target's health is a kill: bank the XP.
+        if let Some(Value::Float(hp)) = ctx.world.property(target, "hp")
+            && hp <= f64::from(self.attack_damage)
+        {
+            self.xp += KILL_XP;
+            println!("[hunter] kill: xp={:.0}", self.xp);
+        }
         ctx.world
             .set_property(target, "damage", &Value::Float(f64::from(self.attack_damage)))
             .ok();

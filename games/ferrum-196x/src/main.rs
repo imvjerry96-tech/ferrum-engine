@@ -56,6 +56,13 @@ fn bind_input(input: &mut PlayerInput) {
 /// One line about how the game is going, shown in the title bar.
 fn status(world: &World) -> String {
     let mut line = String::new();
+    for id in world.actors_of_class("Hunter") {
+        if let Some(Value::Float(hp)) = world.property(id, "hp")
+            && let Some(Value::Float(xp)) = world.property(id, "xp")
+        {
+            line += &format!("  Hunter hp {hp:.0}  xp {xp:.0}");
+        }
+    }
     for id in world.actors_of_class("Anomaly") {
         if let Some(Value::Float(hp)) = world.property(id, "hp")
             && let Some(Value::Float(xp)) = world.property(id, "xp")
