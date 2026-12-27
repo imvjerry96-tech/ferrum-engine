@@ -47,9 +47,26 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 - Screenshot `/tmp/slice2.png`: Anomaly tím áp sát Hunter trắng, nest đỏ, tòa nhà,
   trời xanh — sạch khung, không dải olive.
 
+## Slice 4 — citizen NPC: kêu cứu → alert Hunter; Anomaly ăn citizen  [Done]
+- `src/citizen.rs`: Citizen actor — Capsule nhỏ + CharacterMovement wander (sin/cos,
+  panic = nhanh hơn 1.4×); thấy Anomaly < 800cm → `cries for help` + set
+  `alerted/alert_x/alert_y` cho Hunter gần nhất; bị bite (damage 100) → hp 0 →
+  respawn về home (ghi lúc construct).
+- `hunter.rs`: properties `alerted/alert_x/alert_y`; player_input: không steer mà
+  `alerted` → chạy về alert (`alert_dir` cộng vào add_input world-space); trong
+  ARRIVE 200cm → `[hunter] reached the alert`.
+- `anomaly.rs`: citizen trong EAT_RANGE 150 → ưu tiên ăn: bite cooldown 2s,
+  EAT_DAMAGE 100 (một phát), EAT_XP 25.
+- Level: CitizenA/B/C spawn; CitizenA nằm trên lane Anomaly→Hunter.
+- Verify headless 20s: cries → alerts → `[hunter] reached the alert` →
+  `[anomaly] devours a citizen: xp=25` → `[citizen] devoured: respawns at home` →
+  claw chain tiếp → `[hunter] died` → respawn.
+- Bẫy: `steer` trong player_input là Vec2 (trục input), không phải Vec3 →
+  alert steer phải cộng riêng `alert_dir` world-space vào add_input.
+
 ### [To Do]
-- Slice 4 — citizen NPC: wander + kêu cứu → alert Hunter gần nhất; Anomaly ăn
-  citizen → +XP/biomass (nền kinh tế GDD trước khi làm xe).
+- Slice 5 — xe lái được (lên/xuống xe, drive physics) — GDD: Fortnite-style.
+- Slice 6 — 3 Anomaly + tier tiến hóa (GDD: ăn biomass → evolve).
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)

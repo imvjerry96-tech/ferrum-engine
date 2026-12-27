@@ -20,6 +20,14 @@ const CLAW_DAMAGE: f32 = 10.0;
 const CLAW_XP: f32 = 10.0;
 /// Seconds between claws.
 const CLAW_COOLDOWN: f32 = 1.0;
+/// Distance at which a citizen counts as edible.
+const EAT_RANGE: f32 = 150.0;
+/// Hit points per bite — citizens go down in one.
+const EAT_DAMAGE: f32 = 100.0;
+/// Experience per citizen devoured.
+const EAT_XP: f32 = 25.0;
+/// Seconds between bites.
+const EAT_COOLDOWN: f32 = 2.0;
 
 #[derive(Object)]
 pub struct Anomaly {
@@ -40,6 +48,8 @@ pub struct Anomaly {
     t: f32,
     /// Seconds until the next claw when in reach.
     claw: f32,
+    /// Seconds until the next bite when a citizen is in reach.
+    eat: f32,
 }
 
 impl Default for Anomaly {
@@ -52,6 +62,7 @@ impl Default for Anomaly {
             movement: Handle::default(),
             t: 0.0,
             claw: 0.0,
+            eat: 0.0,
         }
     }
 }
@@ -104,6 +115,31 @@ impl Anomaly {
     fn hunt(&mut self, ctx: &mut Ctx, dt: f32) {
         self.t += dt;
         let me = ctx.location();
+        // A civilian in reach gets eaten first: biomass feeds the Anomaly.
+        let citizen = ctx
+            .world
+            .actors_of_class("Citizen")
+            .into_iter()
+            .map(|id| (id, ctx.world.actor_transform(id).translation))
+            .min_by(|a, b| {
+                a.1.distance(me)
+                    .partial_cmp(&b.1.distance(me))
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
+        if let Some((cid, cpos)) = citizen
+            && cpos.distance(me) <= EAT_RANGE
+        {
+            self.eat -= dt;
+            if self.eat <= 0.0 {
+                self.eat = EAT_COOLDOWN;
+                self.xp += EAT_XP;
+                ctx.world
+                    .set_property(cid, "damage", &Value::Float(f64::from(EAT_DAMAGE)))
+                    .ok();
+                println!("[anomaly] devours a citizen: xp={:.0}", self.xp);
+            }
+            return;
+        }
         let nearest = ctx
             .world
             .actors_of_class("Hunter")

@@ -12,6 +12,8 @@ const XP_PENALTY: f32 = 50.0;
 const KILL_XP: f32 = 25.0;
 /// Where a dead Hunter wakes: the district's PlayerStart.
 const START: Vec3 = Vec3::new(0.0, 0.0, 100.0);
+/// Distance at which a citizen's alert counts as reached.
+const ARRIVE: f32 = 200.0;
 
 /// A jump pressed slightly too early still counts on landing.
 const JUMP_MEMORY: f32 = 0.12;
@@ -50,6 +52,13 @@ pub struct Hunter {
     /// Hunt score: earned per Anomaly killed, lost on death.
     #[property(category = "Health", min = 0.0)]
     pub xp: f32,
+    /// Set by a citizen's cry: run here when the player isn't steering.
+    #[property(category = "Alert")]
+    pub alerted: bool,
+    #[property(category = "Alert")]
+    pub alert_x: f32,
+    #[property(category = "Alert")]
+    pub alert_y: f32,
 
     movement: Handle<CharacterMovement>,
     capsule: Handle<Capsule>,
@@ -72,6 +81,9 @@ impl Default for Hunter {
             max_hp: 100.0,
             damage: 0.0,
             xp: 0.0,
+            alerted: false,
+            alert_x: 0.0,
+            alert_y: 0.0,
             movement: Handle::default(),
             capsule: Handle::default(),
             jump_pressed: 0.0,
@@ -151,11 +163,24 @@ impl Actor for Hunter {
 
         ctx.world.player.add_look(look.x * self.look_sensitivity, -look.y * self.look_sensitivity);
         let heading = Rotator::from_yaw(ctx.world.player.control_rotation.yaw);
+        // Run to a citizen's cry when the player isn't steering.
+        let mut alert_dir = Vec3::ZERO;
+        if steer.length_squared() < 1e-6 && self.alerted {
+            let me = ctx.location();
+            let to = Vec3::new(self.alert_x, self.alert_y, 0.0) - me.with_z(0.0);
+            if to.length() > ARRIVE {
+                alert_dir = to.normalize_or_zero();
+            } else {
+                self.alerted = false;
+                println!("[hunter] reached the alert");
+            }
+        }
+
         let speed = if sprint { self.sprint_speed } else { self.walk_speed };
         let jumping = self.jump_pressed > 0.0;
         if let Some(movement) = ctx.get_mut(self.movement) {
             movement.max_walk_speed = speed;
-            movement.add_input(heading.forward() * steer.y + heading.right() * steer.x);
+            movement.add_input(heading.forward() * steer.y + heading.right() * steer.x + alert_dir);
             if jumping && !movement.is_falling() {
                 movement.jump();
                 self.jump_pressed = 0.0;

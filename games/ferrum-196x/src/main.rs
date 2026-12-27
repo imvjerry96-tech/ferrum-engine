@@ -1,6 +1,7 @@
 //! Ferrum 196X: six Hunters against three Anomalies, one open city block.
 
 mod anomaly;
+mod citizen;
 mod hunter;
 
 use std::process::ExitCode;
@@ -29,6 +30,7 @@ fn main() -> ExitCode {
 fn register(classes: &mut ClassRegistry) {
     classes.register::<hunter::Hunter>();
     classes.register::<anomaly::Anomaly>();
+    classes.register::<citizen::Citizen>();
 }
 
 /// Which keys do what.
