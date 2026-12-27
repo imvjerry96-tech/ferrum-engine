@@ -322,9 +322,19 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   trên tháp giải nhiệt + objective line dưới "NEST 1000 BIOMASS 4" (channel chạy);
   `--check` pass.
 
+## Slice 25 — citizen rescue loop cho bot  [Done]
+- Trước slice này alert chỉ có tác dụng với **player** (hunter.rs:263): bot không
+  bao giờ trả lời tiếng kêu cứu — loop GDD chết một nửa.
+- `hunter.rs` `bot_ai`: nhánh answer-call trước fight/patrol/siege — không có
+  Anomaly trong engage range + `alerted` thì chạy về `alert_x/y`; log
+  `[bot] answers the call to (x,y)` một lần + `[bot] reached the alert` khi tới
+  (ARRIVE); state `answering` chống log lặp.
+- Verify headless 60s: `[citizen] alerts` ×3 → `[bot] answers` ×2 →
+  `[bot] reached the alert` ×2; combat regression 196 dòng; `--check` pass.
+
 ### [To Do]
-- Slice 25 — citizen alert loop: kêu cứu → alert_x/y → Hunter bot quay lại cứu;
-  verify headless bằng log `[citizen] cry` + `[bot]` pivot.
+- Slice 26 — nest art thật (mesh model thay sphere + shells) hoặc navmesh
+  pathfinding đô thị đa tầng; chọn theo gap còn đắt giá nhất.
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)

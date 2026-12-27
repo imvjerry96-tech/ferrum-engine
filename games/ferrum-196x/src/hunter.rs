@@ -112,6 +112,9 @@ pub struct Hunter {
     /// Index into PATROL while a Scout skirmishes from the viaduct.
     #[state]
     wp: f32,
+    /// True while running toward a citizen's cry.
+    #[state]
+    answering: bool,
     movement: Handle<CharacterMovement>,
     capsule: Handle<Capsule>,
     #[state]
@@ -145,6 +148,7 @@ impl Default for Hunter {
             probe_t: 0.0,
             probe_dist: 0.0,
             wp: 0.0,
+            answering: false,
             movement: Handle::default(),
             capsule: Handle::default(),
             jump_pressed: 0.0,
@@ -377,6 +381,28 @@ impl Hunter {
         let fight = near.filter(|(_, p)| {
             std::env::var_os("F196X_SIEGE").is_none() && p.distance(me) < SIEGE_RANGE
         });
+        // Answer a citizen's cry before anything else: the GDD's rescue loop.
+        if fight.is_none() && self.alerted {
+            let to = Vec3::new(self.alert_x, self.alert_y, 0.0) - me.with_z(0.0);
+            if to.length() > ARRIVE {
+                if !self.answering {
+                    self.answering = true;
+                    println!(
+                        "[bot] answers the call to ({:.0},{:.0})",
+                        self.alert_x, self.alert_y
+                    );
+                }
+                if let Some(movement) = ctx.get_mut(self.movement) {
+                    movement.add_input(to.with_z(0.0).normalize_or_zero());
+                }
+                return;
+            }
+            self.alerted = false;
+            self.answering = false;
+            println!("[bot] reached the alert");
+        } else if !self.alerted {
+            self.answering = false;
+        }
         if fight.is_none() && (self.cls as i32) == 1 {
             let wp = PATROL[self.wp as usize % PATROL.len()];
             let v = wp - me;
