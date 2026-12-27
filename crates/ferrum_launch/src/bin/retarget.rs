@@ -433,4 +433,39 @@ mod tests {
         assert_eq!(back.events, vec![(0.5, "hit".to_string())]);
         assert_eq!(back.other_side, Some(0.5));
     }
+
+    #[test]
+    fn a_mapped_clip_carries_its_shape_keys_across_rigs() {
+        let source = rig(Rotator::ZERO);
+        // A target where the elbow is called something else entirely.
+        let target = Skeleton::new(vec![
+            ("hips".to_string(), None, Transform::new(Vec3::ZERO, Rotator::ZERO, Vec3::ONE)),
+            (
+                "hand".to_string(),
+                Some(0),
+                Transform::new(Vec3::new(30.0, 0.0, 0.0), Rotator::from_yaw(90.0), Vec3::ONE),
+            ),
+        ]);
+        let clip = ClipText {
+            duration: 1.0,
+            looping: false,
+            turn: BTreeMap::from([("elbow".to_string(), vec![(0.0, (0.0, 0.0, 0.0)), (1.0, (0.0, 45.0, 0.0))])]),
+            shift: BTreeMap::new(),
+            scale: BTreeMap::new(),
+            events: Vec::new(),
+            morph: BTreeMap::from([("squash".to_string(), vec![(0.0, 0.0), (0.5, 1.0), (1.0, 0.0)])]),
+            other_side: None,
+        };
+        let mut overrides = BTreeMap::new();
+        overrides.insert("elbow".to_string(), "hand".to_string());
+        let map = joint_map(&clip, &target, &overrides).unwrap();
+        let moved = retarget_clip(&clip, &source, &target, &map).unwrap();
+        // The joint track landed on the target's name…
+        assert!(moved.turn.contains_key("hand"), "the turn track moved: {:?}", moved.turn.keys());
+        // …and the shape key rode along, name and curve intact.
+        assert_eq!(moved.morph["squash"], vec![(0.0, 0.0), (0.5, 1.0), (1.0, 0.0)]);
+        let back: ClipText = from_ron(&clip_to_ron(&moved)).unwrap();
+        assert_eq!(back.morph["squash"], vec![(0.0, 0.0), (0.5, 1.0), (1.0, 0.0)]);
+        assert!(back.turn.contains_key("hand"), "the mapped name survives the write");
+    }
 }
