@@ -56,10 +56,10 @@
         (class: "StaticMeshActor", name: "Stair9", location: (3800, 800, 595), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
 
         // The nest: a red placeholder until Phase 3 builds it properly.
-        (class: "Nest", name: "Nest", location: (4400, -1400, 300), scale: (6, 6, 6), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true, "hp": 250.0, "max_hp": 250.0}),
+        (class: "Nest", name: "Nest", location: (4400, -1400, 300), scale: (6, 6, 6), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true, "hp": 1000.0, "max_hp": 1000.0}),
         // Nest cluster, east and centre: the key art's biomass blobs.
-        (class: "Nest", name: "NestB", location: (2800, -2400, 300), scale: (5, 5, 5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true, "hp": 250.0, "max_hp": 250.0}),
-        (class: "Nest", name: "NestC", location: (5600, 200, 300), scale: (5, 5, 5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true, "hp": 250.0, "max_hp": 250.0}),
+        (class: "Nest", name: "NestB", location: (2800, -2400, 300), scale: (5, 5, 5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true, "hp": 1000.0, "max_hp": 1000.0}),
+        (class: "Nest", name: "NestC", location: (5600, 200, 300), scale: (5, 5, 5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true, "hp": 1000.0, "max_hp": 1000.0}),
         // Biomass cluster shells around each nest core (visual only).
         (class: "StaticMeshActor", name: "NestDeco1", location: (4750, -1400, 220), scale: (1.8, 1.8, 1.8), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
         (class: "StaticMeshActor", name: "NestDeco2", location: (4400, -1780, 220), scale: (1.5, 1.5, 1.5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),

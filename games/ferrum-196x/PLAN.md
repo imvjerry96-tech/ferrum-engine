@@ -298,9 +298,23 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 - Ghi chú balance: normal mode pack ít sync (combat kéo A/B khỏi rally) — contest
   tension tự nhiên; tune số ở phase balance.
 
+## Slice 23 — balance pass: devour line sống + pace numbers  [Done]
+- Đo trước (normal 180s): **devours=0** — line devour chết vì EAT_RANGE 150 không
+  bao giờ chạm citizen; biomass ~1 xp/s; wipe risk thật (anomalies=1 at t=133);
+  siege: 3/3 nest down < 240s (nhanh quá pace 15-20 phút).
+- Knob: `EAT_RANGE 150 → 400`; `BIOMASS_WIN 300 → 500`; nest hp `250 → 600 → 1000`
+  (MAX_HP + 3 nest trong RON).
+- Đo sau (run partial t≈140): **devours=1-2** (line sống lại); biomass 115-130
+  (~1 xp/s → win 500 ≈ 8 phút nếu uncontested); nest hp 600: 2/3 nest down at
+  t≈123 → hp 1000 ≈ gấp đôi thời gian grind.
+- Ghi chú: bot proxy ≠ human pace (bot focus fire mạnh hơn người nhiều); sim chạy
+  chậm dưới GPU contention (basalt-muse) nên measurement là partial run — tune
+  finale ở phase playtest với người thật.
+- Verify: `--check` pass; build sạch; combat regression 712 dòng/run partial.
+
 ### [To Do]
-- Slice 23 — balance pass: tốc độ biomass 3 line (devour / plant solo / plant
-  crowd) vs tốc độ hunters phá nest; match pace 15-20 phút.
+- Slice 24 — objective markers: `Label` world-space trên nest + PlantHall
+  ("NEST" / "PLANT") + dòng objective trên HUD để người chơi đọc được bản đồ.
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)

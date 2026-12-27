@@ -29,7 +29,7 @@ const CLAW_XP: f32 = 10.0;
 /// Seconds between claws.
 const CLAW_COOLDOWN: f32 = 1.0;
 /// Distance at which a citizen counts as edible.
-const EAT_RANGE: f32 = 150.0;
+const EAT_RANGE: f32 = 400.0;
 
 /// The atom plant (PlantHall in the level): the Anomalies' seize objective.
 const PLANT: Vec3 = Vec3::new(6800.0, 200.0, 300.0);
