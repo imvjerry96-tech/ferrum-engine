@@ -339,9 +339,21 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   nguyên; `--check` pass.
 - Ghi chú: art bằng primitive composite; mesh model thật (glb) để phase art.
 
+## Slice 27 — waypoint graph cho Scout patrol  [Done]
+- `src/path.rs`: graph 16 node (town → street → Kiosk stairs → roof → về),
+  `node(i)` / `next(from)` / `ARRIVE 300`. Engine không có navmesh nên bot đi
+  graph đặt tay thay vì steer thẳng — street/stairs/roof là các tầng thật.
+- `hunter.rs`: patrol branch Scout đổi `PATROL[6]` chết → `path::LOOP[16]`;
+  xoá const PATROL; gate arrival 150 giữ nguyên; log `node=` thay `wp=`.
+- Verify siege 70s: cycle node 1→9 với z 82→152→292→432→572→711→682 (climb
+  stairs lên roof sạch, `on the roof z=711`); normal 40s combat 130 dòng;
+  `--check` pass; không warning mới trong crate.
+- Ghi chú: graph này là nền cho slice 28 (hunt/chase path + A* greedy khi
+  target xa); hiện mới exercise ở patrol.
+
 ### [To Do]
-- Slice 27 — navmesh pathfinding đô thị đa tầng cho bot (gap còn lại đắt nhất
-  trước multiplayer).
+- Slice 28 — hunt path: bot dùng graph để đi bắt Anomaly/nest khi target > 2500
+  (greedy nearest-edge), thay vì steer thẳng xuyên tường.
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)

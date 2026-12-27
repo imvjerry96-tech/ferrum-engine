@@ -5,6 +5,7 @@ mod car;
 mod citizen;
 mod hunter;
 mod nest;
+mod path;
 mod referee;
 
 use std::process::ExitCode;

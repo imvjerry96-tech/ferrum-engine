@@ -35,17 +35,8 @@ const BASE_DAMAGE: f32 = 25.0;
 const BASE_COOLDOWN: f32 = 0.6;
 const BASE_HP: f32 = 100.0;
 
-/// Patrol loop for Scouts: stair feet, on-line mid nodes, deck, deck,
-/// deck, mid node, other foot, then across town — mid nodes keep the
-/// bot on the stair centreline instead of hugging the slab edges.
-const PATROL: [Vec3; 6] = [
-    Vec3::new(-100.0, 800.0, 100.0),
-    Vec3::new(1760.0, 800.0, 100.0),
-    Vec3::new(3900.0, 800.0, 650.0),
-    Vec3::new(1760.0, 800.0, 100.0),
-    Vec3::new(-100.0, 800.0, 100.0),
-    Vec3::new(0.0, 0.0, 100.0),
-];
+// Walk the waypoint graph instead of a flat patrol list (slice 27).
+use crate::path;
 
 /// One of the six Hunters on the board.
 #[derive(Object)]
@@ -404,11 +395,15 @@ impl Hunter {
             self.answering = false;
         }
         if fight.is_none() && (self.cls as i32) == 1 {
-            let wp = PATROL[self.wp as usize % PATROL.len()];
+            // Walk the waypoint graph: street → stairs → roof → back.
+            let wp = path::node(self.wp as usize);
             let v = wp - me;
             if v.length() < 150.0 {
-                self.wp = (self.wp + 1.0) % PATROL.len() as f32;
-                println!("[bot] scout patrol wp={:.0} z={:.0}", self.wp, me.z);
+                self.wp = path::next(self.wp as usize) as f32;
+                println!(
+                    "[bot] scout patrol node={:.0} z={:.0}",
+                    self.wp, me.z
+                );
                 if me.z > 550.0 {
                     println!("[bot] scout on the roof z={:.0}", me.z);
                 }
