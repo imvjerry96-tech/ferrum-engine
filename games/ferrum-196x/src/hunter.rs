@@ -14,6 +14,8 @@ const KILL_XP: f32 = 25.0;
 const START: Vec3 = Vec3::new(0.0, 0.0, 100.0);
 /// Distance at which a citizen's alert counts as reached.
 const ARRIVE: f32 = 200.0;
+/// How close the Hunter must stand to tap into a car.
+const ENTER_RANGE: f32 = 250.0;
 
 /// A jump pressed slightly too early still counts on landing.
 const JUMP_MEMORY: f32 = 0.12;
@@ -177,6 +179,29 @@ impl Actor for Hunter {
         }
 
         let speed = if sprint { self.sprint_speed } else { self.walk_speed };
+        // The Drive key taps into a car standing close by.
+        let drive = ctx.world.input.action("Drive").started
+            || std::env::var_os("F196X_AUTODRIVE").is_some();
+        if drive {
+            let me = ctx.location();
+            let near = ctx
+                .world
+                .actors_of_class("Car")
+                .into_iter()
+                .map(|id| (id, ctx.world.actor_transform(id).translation))
+                .min_by(|a, b| {
+                    a.1.distance(me)
+                        .partial_cmp(&b.1.distance(me))
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                });
+            if let Some((cid, cpos)) = near
+                && cpos.distance(me) < ENTER_RANGE
+            {
+                ctx.world.possess(cid);
+                println!("[hunter] enters the car");
+                return;
+            }
+        }
         let jumping = self.jump_pressed > 0.0;
         if let Some(movement) = ctx.get_mut(self.movement) {
             movement.max_walk_speed = speed;

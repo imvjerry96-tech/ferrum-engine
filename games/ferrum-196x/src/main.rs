@@ -1,6 +1,7 @@
 //! Ferrum 196X: six Hunters against three Anomalies, one open city block.
 
 mod anomaly;
+mod car;
 mod citizen;
 mod hunter;
 
@@ -31,6 +32,7 @@ fn register(classes: &mut ClassRegistry) {
     classes.register::<hunter::Hunter>();
     classes.register::<anomaly::Anomaly>();
     classes.register::<citizen::Citizen>();
+    classes.register::<car::Car>();
 }
 
 /// Which keys do what.
@@ -50,6 +52,7 @@ fn bind_input(input: &mut PlayerInput) {
     input.bind("Look", "MouseX", Vec2::X).bind("Look", "MouseY", Vec2::Y);
     input.bind("Jump", "SpaceBar", Vec2::X).bind("Sprint", "LeftShift", Vec2::X);
     input.bind("Attack", "LeftMouseButton", Vec2::X);
+    input.bind("Drive", "E", Vec2::X);
     input.bind("Move", "GamepadLeftX", Vec2::X).bind("Move", "GamepadLeftY", Vec2::Y);
     input.bind("Look", "GamepadRightX", Vec2::X).bind("Look", "GamepadRightY", Vec2::Y);
     input.bind("Jump", "GamepadA", Vec2::X).bind("Sprint", "GamepadLT", Vec2::X);

@@ -64,9 +64,27 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 - Bẫy: `steer` trong player_input là Vec2 (trục input), không phải Vec3 →
   alert steer phải cộng riêng `alert_dir` world-space vào add_input.
 
+## Slice 5 — xe lái được: enter/exit + arcade drive  [Done]
+- `src/car.rs`: Car actor — StaticMesh Cube `simulate_physics` (400kg) + SpringArm
+  + Camera; drive math theo rivet: throttle đẩy dọc nose, steer quay theo grip
+  (tỷ lệ tốc độ), clamp `top_speed`; properties Driving: accel/steer_rate/
+  top_speed/throttle/steer.
+- Enter: Hunter `player_input` — action "Drive" (bind "E") hoặc env
+  `F196X_AUTODRIVE`, Car trong ENTER_RANGE 250 → `world.possess(car)`.
+  Exit: Car `player_input` — Drive started hoặc env `F196X_AUTOEXIT` (t>5) →
+  possess(Hunter) + teleport Hunter cạnh xe (offset 300) + zero throttle/steer
+  (xe park hẳn, không creep).
+- Level: CarA spawn (200,-80,80) scale (2.2,1.1,0.7) — trong tap-in range start.
+- Verify headless (AUTODRIVE+AUTOEXIT, 14s): `[hunter] enters the car` →
+  pos (200,-80)→(628,-203) speed 385 → `[car] hunter exits` → speed=0, pos đứng
+  yên (park fix sau bug throttle陈旧).
+- Bẫy: `#[derive(Default, Object)]` + impl Default tay = E0119 → bỏ derive Default;
+  `ActionState` giữ vector ở `.value` → `move_steer.value.x/y`.
+- Ghi chú: citizen wander có thể ghim xe (emergent) — slice sau: xe cán citizen.
+
 ### [To Do]
-- Slice 5 — xe lái được (lên/xuống xe, drive physics) — GDD: Fortnite-style.
 - Slice 6 — 3 Anomaly + tier tiến hóa (GDD: ăn biomass → evolve).
+- Slice 7 — in-game HUD (hp/xp bars; title bar status đã có).
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)
