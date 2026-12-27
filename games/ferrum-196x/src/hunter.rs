@@ -2,7 +2,7 @@
 //! camera on a spring arm behind it. Placeholder body until Phase 8 art.
 
 use ferrum_engine::{
-    Actor, Ctx, Handle, Object, Rotator, Transform, Vec3,
+    Actor, ActorId, Ctx, Handle, Object, Rotator, Transform, Value, Vec3,
     components::{Camera, Capsule, CharacterMovement, SpringArm, StaticMesh},
 };
 
@@ -23,11 +23,22 @@ pub struct Hunter {
     /// Degrees per unit of mouse movement.
     #[property(category = "Input", min = 0.0)]
     look_sensitivity: f32,
+    /// Hit points per swing.
+    #[property(category = "Combat", min = 0.0)]
+    attack_damage: f32,
+    /// Reach of the swing, in centimetres.
+    #[property(category = "Combat", min = 0.0)]
+    attack_range: f32,
+    /// Seconds between swings.
+    #[property(category = "Combat", min = 0.0)]
+    attack_cooldown: f32,
 
     movement: Handle<CharacterMovement>,
     capsule: Handle<Capsule>,
     #[state]
     jump_pressed: f32,
+    #[state]
+    cooldown: f32,
 }
 
 impl Default for Hunter {
@@ -36,9 +47,13 @@ impl Default for Hunter {
             walk_speed: 480.0,
             sprint_speed: 760.0,
             look_sensitivity: 0.1,
+            attack_damage: 25.0,
+            attack_range: 350.0,
+            attack_cooldown: 0.6,
             movement: Handle::default(),
             capsule: Handle::default(),
             jump_pressed: 0.0,
+            cooldown: 0.0,
         }
     }
 }
@@ -76,6 +91,18 @@ impl Actor for Hunter {
         ctx.attach("Body", body, root, Transform::IDENTITY);
     }
 
+    fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
+        // Swings come from the Attack button; F196X_AUTOATTACK lets headless
+        // runs verify the damage/death/respawn chain without a mouse.
+        self.cooldown -= dt;
+        let wants = ctx.world.input.action("Attack").active
+            || std::env::var_os("F196X_AUTOATTACK").is_some();
+        if wants && self.cooldown <= 0.0 {
+            self.cooldown = self.attack_cooldown;
+            self.try_attack(ctx);
+        }
+    }
+
     fn player_input(&mut self, ctx: &mut Ctx, dt: f32) {
         let (steer, look, sprint, jump) = {
             let input = &ctx.world.input;
@@ -100,5 +127,43 @@ impl Actor for Hunter {
                 self.jump_pressed = 0.0;
             }
         }
+    }
+}
+
+impl Hunter {
+    /// One swing: trace forward and poke "damage" into whoever was hit.
+    fn try_attack(&mut self, ctx: &mut Ctx) {
+        let eye = ctx.location() + Vec3::Z * 60.0;
+        let yaw = ctx.world.player.control_rotation.yaw;
+        // Debug aim: face the nearest Anomaly so headless runs can verify the
+        // damage chain without a mouse.
+        let dir = if std::env::var_os("F196X_AUTOATTACK").is_some() {
+            let me = eye;
+            ctx.world
+                .actors_of_class("Anomaly")
+                .into_iter()
+                .map(|id| (id, ctx.world.actor_transform(id).translation))
+                .min_by(|a, b| {
+                    a.1.distance(me)
+                        .partial_cmp(&b.1.distance(me))
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
+                .map(|(_, pos)| (pos - me).normalize_or_zero())
+                .unwrap_or_else(|| Rotator::from_yaw(yaw).forward())
+        } else {
+            Rotator::from_yaw(yaw).forward()
+        };
+        let to = eye + dir * self.attack_range;
+        let Some(hit) = ctx.world.physics.line_trace(eye, to, Some(ctx.actor.to_bits())) else {
+            return;
+        };
+        if hit.owner == 0 {
+            return;
+        }
+        let target = ActorId::from_bits(hit.owner);
+        ctx.world
+            .set_property(target, "damage", &Value::Float(f64::from(self.attack_damage)))
+            .ok();
+        println!("[hunter] attack: owner={} damage={}", hit.owner, self.attack_damage);
     }
 }

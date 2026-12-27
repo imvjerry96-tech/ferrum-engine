@@ -13,8 +13,25 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 - [x] Phase 0: engine survey — `SURFACE.md` + gap list (2026-12-15)
 
 ### [Doing]
-- [x] Phase 1 slice 1: Hunter pawn (SpringArm + Camera + CharacterMovement + body placeholder) + level District 196X (đường phố 120×90m, 5 tòa nhà, nest placeholder) — build + `--check` + screenshot pass (2026-12-27)
-- [ ] Phase 1 slice 2: attack cơ bản cho Hunter + 1 Anomaly bot (health, death, respawn)
+- [x] Phase 1 slice 1: Hunter pawn (SpringArm + Camera + CharacterMovement + body placeholder) + level District 196X (đường phố 120×90m, 5 tòa nhà, nest placeholder) — build + `--check` + screenshot pass; pawn đứng trên ground (mode=Walking, vz=0); root-cause: level coords viết theo mét trong khi engine dùng cm → pawn spawn trong TowerNorth + nest sphere → xuyên floor (2026-12-27)
+## Slice 2 — basic attack + Anomaly bot  [Done]
+- `src/anomaly.rs`: Anomaly actor — Capsule + CharacterMovement + body tint tím;
+  properties `hp/max_hp/damage/xp` (category Health); tick: apply `damage` →
+  `hp`, chết thì `xp -= 50` (floor 0) + teleport về RESPAWN (3900,-1400,300) —
+  **ngoài** sphere collision của Nest (bài học slice 1: spawn trong body = xuyên sàn);
+  hunt AI: đi về Hunter gần nhất, dưới 150cm thì patrol (sin/cos theo clock).
+- `src/hunter.rs`: attack — `tick()` gọi `try_attack()` khi action "Attack" active
+  hoặc env `F196X_AUTOATTACK` (debug aim: quét về Anomaly gần nhất để verify headless);
+  `line_trace` 350cm từ eye → `hit.owner` → `set_property(target, "damage", 25.0)`;
+  cooldown 0.6s; damage/range/cooldown là properties category Combat.
+- `src/main.rs`: register Anomaly, bind "Attack" = LeftMouseButton, `status()`
+  hiển thị `Anomaly hp/xp` trên title bar (world.property).
+- `content/levels/main.ron`: thêm AnomalyA spawn (1200,600,100) hp 100.
+- Verify headless `F196X_AUTOATTACK=1 --exit-after 14`: `[hunter] attack owner=4294967307
+  damage=25` ×4 → `[anomaly] hp=75/50/25/0` → `died: xp=0, wakes at the nest`.
+- Bẫy: helper fn không được nằm trong `impl Actor for X` (E0407) — tách `impl Hunter`.
+- Còn lại: XP không có nguồn cộng (chỉ phạt) — slice sau cho Anomaly ăn citizen /
+  Hunter farm quái con; contact damage 2 chiều (quái cào Hunter); 3 Anomaly + wave.
 
 ### [To Do]
 

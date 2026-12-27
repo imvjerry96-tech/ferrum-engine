@@ -1,10 +1,11 @@
 //! Ferrum 196X: six Hunters against three Anomalies, one open city block.
 
+mod anomaly;
 mod hunter;
 
 use std::process::ExitCode;
 
-use ferrum_engine::{ClassRegistry, PlayerInput, Vec2, World};
+use ferrum_engine::{ClassRegistry, PlayerInput, Value, Vec2, World};
 use ferrum_launch::Game;
 
 const GAME: Game = Game {
@@ -27,6 +28,7 @@ fn main() -> ExitCode {
 /// are registered for you.
 fn register(classes: &mut ClassRegistry) {
     classes.register::<hunter::Hunter>();
+    classes.register::<anomaly::Anomaly>();
 }
 
 /// Which keys do what.
@@ -45,12 +47,21 @@ fn bind_input(input: &mut PlayerInput) {
     }
     input.bind("Look", "MouseX", Vec2::X).bind("Look", "MouseY", Vec2::Y);
     input.bind("Jump", "SpaceBar", Vec2::X).bind("Sprint", "LeftShift", Vec2::X);
+    input.bind("Attack", "LeftMouseButton", Vec2::X);
     input.bind("Move", "GamepadLeftX", Vec2::X).bind("Move", "GamepadLeftY", Vec2::Y);
     input.bind("Look", "GamepadRightX", Vec2::X).bind("Look", "GamepadRightY", Vec2::Y);
     input.bind("Jump", "GamepadA", Vec2::X).bind("Sprint", "GamepadLT", Vec2::X);
 }
 
 /// One line about how the game is going, shown in the title bar.
-fn status(_world: &World) -> String {
-    String::new()
+fn status(world: &World) -> String {
+    let mut line = String::new();
+    for id in world.actors_of_class("Anomaly") {
+        if let Some(Value::Float(hp)) = world.property(id, "hp")
+            && let Some(Value::Float(xp)) = world.property(id, "xp")
+        {
+            line += &format!("  Anomaly hp {hp:.0}  xp {xp:.0}");
+        }
+    }
+    line
 }

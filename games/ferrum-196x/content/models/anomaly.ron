@@ -1,0 +1,8 @@
+// Anomaly placeholder body — same capsule silhouette as the Hunter, tinted
+// violet by the component. Phase 8 art replaces it.
+(
+    parts: [
+        (shape: Capsule(radius: 34, height: 160)),
+        (shape: Cylinder(radius: 37, height: 14), at: (0, 0, 40)),
+    ],
+)

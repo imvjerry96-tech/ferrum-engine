@@ -1,0 +1,117 @@
+//! Anomaly: the prey that turns hunter. Slice 2 gives it health, a death that
+//! costs experience and wakes it at the nest, and a hunt AI that closes on the
+//! nearest Hunter.
+
+use ferrum_engine::{
+    Actor, Ctx, Handle, LinearColor, Object, Transform, Vec3,
+    components::{Capsule, CharacterMovement, StaticMesh},
+};
+
+/// Experience lost when an Anomaly dies (GDD: death costs XP, respawn at nest).
+const XP_PENALTY: f32 = 50.0;
+/// Where a dead Anomaly wakes up: beside the nest, outside its collision
+/// sphere — spawning inside a body is how the Hunter fell through the floor.
+const RESPAWN: Vec3 = Vec3::new(3900.0, -1400.0, 300.0);
+/// How close the hunt AI gets before it drifts again.
+const HUNT_STOP: f32 = 150.0;
+
+#[derive(Object)]
+pub struct Anomaly {
+    /// Current hit points; Hunters poke this through "damage".
+    #[property(category = "Health", min = 0.0)]
+    pub hp: f32,
+    #[property(category = "Health", min = 1.0)]
+    pub max_hp: f32,
+    /// Damage applied since the last tick.
+    #[property(category = "Health", min = 0.0)]
+    pub damage: f32,
+    /// Biomass score: the hunt feeds it, death costs it.
+    #[property(category = "Health", min = 0.0)]
+    pub xp: f32,
+
+    movement: Handle<CharacterMovement>,
+    /// Patrol clock: drives the wander direction when no Hunter is near.
+    t: f32,
+}
+
+impl Default for Anomaly {
+    fn default() -> Self {
+        Self {
+            hp: 100.0,
+            max_hp: 100.0,
+            damage: 0.0,
+            xp: 0.0,
+            movement: Handle::default(),
+            t: 0.0,
+        }
+    }
+}
+
+impl Actor for Anomaly {
+    fn construct(&mut self, ctx: &mut Ctx) {
+        let capsule = ctx.add(
+            "Capsule",
+            Capsule { radius: 34.0, half_height: 80.0, collides: true },
+        );
+        let root = capsule.cast();
+        self.movement = ctx.add(
+            "Movement",
+            CharacterMovement {
+                max_walk_speed: 380.0,
+                jump_z_velocity: 660.0,
+                air_control: 0.4,
+                orient_rotation_to_movement: true,
+                rotation_rate: 720.0,
+                ..Default::default()
+            },
+        );
+        let body = StaticMesh {
+            mesh: "models/anomaly.ron".into(),
+            tint: LinearColor::new(0.62, 0.30, 0.72),
+            ..Default::default()
+        };
+        ctx.attach("Body", body, root, Transform::IDENTITY);
+    }
+
+    fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
+        if self.damage > 0.0 {
+            self.hp -= self.damage;
+            self.damage = 0.0;
+            println!("[anomaly] hp={:.0}", self.hp);
+        }
+        if self.hp <= 0.0 {
+            self.xp = (self.xp - XP_PENALTY).max(0.0);
+            self.hp = self.max_hp;
+            println!("[anomaly] died: xp={:.0}, wakes at the nest", self.xp);
+            ctx.world.teleport(ctx.actor, Transform::at(RESPAWN));
+            return;
+        }
+        self.hunt(ctx, dt);
+    }
+}
+
+impl Anomaly {
+    /// Close on the nearest Hunter, or patrol the block when none is near.
+    fn hunt(&mut self, ctx: &mut Ctx, dt: f32) {
+        self.t += dt;
+        let me = ctx.location();
+        let steer = match ctx
+            .world
+            .actors_of_class("Hunter")
+            .into_iter()
+            .map(|id| (id, ctx.world.actor_transform(id).translation))
+            .min_by(|a, b| {
+                a.1.distance(me)
+                    .partial_cmp(&b.1.distance(me))
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            }) {
+            Some((_, pos)) if pos.distance(me) > HUNT_STOP => {
+                (pos - me).with_z(0.0).normalize_or_zero()
+            }
+            _ => Vec3::new(self.t.sin(), self.t.cos(), 0.0),
+        };
+        if let Some(movement) = ctx.get_mut(self.movement) {
+            movement.add_input(steer);
+        }
+    }
+}
