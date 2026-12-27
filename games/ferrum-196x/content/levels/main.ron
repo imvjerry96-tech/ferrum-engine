@@ -25,6 +25,17 @@
         (class: "StaticMeshActor", name: "BlockWest", location: (-4400, 1800, 600), scale: (12, 22, 12), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.34, 0.24)}),
         (class: "StaticMeshActor", name: "BlockSouth", location: (-600, 3400, 900), scale: (26, 12, 18), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.30, 0.36, 0.48)}),
         (class: "StaticMeshActor", name: "KioskEast", location: (4200, 800, 300), scale: (8, 10, 6), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.78, 0.60, 0.30)}),
+        // Nine 70cm steps up to the KioskEast roof (vertical slice; the
+        // walkers climb them on max_step_height = 80).
+        (class: "StaticMeshActor", name: "Stair1", location: (1880, 800, 35), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "Stair2", location: (2120, 800, 105), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "Stair3", location: (2360, 800, 175), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "Stair4", location: (2600, 800, 245), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "Stair5", location: (2840, 800, 315), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "Stair6", location: (3080, 800, 385), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "Stair7", location: (3320, 800, 455), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "Stair8", location: (3560, 800, 525), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "Stair9", location: (3800, 800, 595), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
 
         // The nest: a red placeholder until Phase 3 builds it properly.
         (class: "Nest", name: "Nest", location: (4400, -1400, 300), scale: (6, 6, 6), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true, "hp": 250.0, "max_hp": 250.0}),

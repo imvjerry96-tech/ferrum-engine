@@ -106,6 +106,10 @@ impl Actor for Anomaly {
     }
 
     fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
+        // Stairs: the vertical slice lives on max_step_height.
+        if let Some(m) = ctx.get_mut(self.movement) {
+            m.max_step_height = 80.0;
+        }
         if self.damage > 0.0 {
             self.hp -= self.damage;
             self.damage = 0.0;

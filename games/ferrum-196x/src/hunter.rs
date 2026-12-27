@@ -68,6 +68,9 @@ pub struct Hunter {
     /// 1 = AI Hunter: steers at the nearest Anomaly and swings on its own.
     #[property(category = "Faction")]
     pub bot: f32,
+    /// Clock for the climb probe (F196X_CLIMB).
+    #[state]
+    climb_stage: f32,
     movement: Handle<CharacterMovement>,
     capsule: Handle<Capsule>,
     #[state]
@@ -93,6 +96,7 @@ impl Default for Hunter {
             alert_x: 0.0,
             alert_y: 0.0,
             bot: 0.0,
+            climb_stage: 0.0,
             movement: Handle::default(),
             capsule: Handle::default(),
             jump_pressed: 0.0,
@@ -140,6 +144,10 @@ impl Actor for Hunter {
         ctx.world.ui.set("hp", self.hp);
         ctx.world.ui.set("max_hp", self.max_hp);
         ctx.world.ui.set("xp", self.xp);
+        // The vertical slice lives on max_step_height: stairs and kerbs.
+        if let Some(m) = ctx.get_mut(self.movement) {
+            m.max_step_height = 80.0;
+        }
         if self.damage > 0.0 {
             self.hp -= self.damage;
             self.damage = 0.0;
@@ -234,6 +242,33 @@ impl Hunter {
     /// Bot Hunter: steer at the nearest Anomaly and swing when in reach.
     fn bot_ai(&mut self, ctx: &mut Ctx) {
         let me = ctx.location();
+        // F196X_CLIMB walks a bot up the KioskEast stairs to prove the
+        // vertical slice: stair mouth first, roof second.
+        if std::env::var_os("F196X_CLIMB").is_some() {
+            // One lane per bot so five capsules do not pile up at the mouth.
+            let lane = (ctx.actor.to_bits() % 3) as f32 - 1.0;
+            let mouth = Vec3::new(1760.0, 800.0 + lane * 120.0, 35.0);
+            let roof = Vec3::new(3900.0, 800.0 + lane * 120.0, 650.0);
+            let target = if self.climb_stage < 0.5 {
+                if me.distance(mouth) < 250.0 {
+                    self.climb_stage = 1.0;
+                    roof
+                } else {
+                    mouth
+                }
+            } else {
+                if self.climb_stage < 1.5 && me.z > 550.0 && me.x > 3850.0 {
+                    println!("[bot] climbed to the kiosk top z={:.0}", me.z);
+                    self.climb_stage = 2.0;
+                }
+                roof
+            };
+            let dir = target - me;
+            if let Some(movement) = ctx.get_mut(self.movement) {
+                movement.add_input(dir / dir.length().max(1.0));
+            }
+            return;
+        }
         let near = ctx
             .world
             .actors_of_class("Anomaly")

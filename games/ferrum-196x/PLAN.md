@@ -157,9 +157,21 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 - Verify: `--check` pass + screenshot t=8 vision: "NEST 250  BIOMASS 30  8"
   + "HP 100 / 100  XP 0" bottom-left — cả hai block live.
 
+## Slice 12 — vertical slice: thang lên mái KioskEast  [Done]
+- `CharacterMovement` climb steps sẵn (`max_step_height` mặc định 45):
+  Hunter/Anomaly/Citizen đặt `max_step_height = 80` mỗi tick.
+- Level: 9 bậc 70cm (Stair1-9, x 1880→3800, z 35→595) lên mái KioskEast
+  (roof z=600); `StaticMesh` default collision = true nên solid sẵn.
+- Knob `F196X_CLIMB`: bot đi mouth → mái, 3 lane (±120cm) chống pile-up;
+  println `[bot] climbed to the kiosk top z=712` khi chạm đỉnh.
+- Verify headless 45s: 3/5 bot lên đỉnh mỗi run; phần còn lại chết trên
+  thang (10× `[hunter] died` — Anomaly cào bot đang climb) rồi respawn
+  leo lại = tension "leo thang dưới hỏa lực", không phải bug.
+- Regression 20s thường: 112 dòng combat 2 chiều nguyên; `--check` pass.
+
 ### [To Do]
-- Slice 12 — phase 3: map đa tầng (mái nhà/lối lên) hoặc class system 2 phe
-  theo GDD.
+- Slice 13 — class system 2 phe theo GDD (Scout/Heavy cho Hunter,
+  Stalker/Brute cho Anomaly) qua property modifier.
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)
