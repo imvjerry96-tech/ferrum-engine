@@ -961,6 +961,13 @@ Gap (phải build):
   the nest at a time → ~600s/nest. Next: pull the whole siege pack into the
   shared nest's attack radius instead of one bot closing at a time.
 
+## Slice 82 — attack_range 1200: [Destabilized, reverted]
+- 350→1200 attack range: tail shows the pack DETACHED (target nest hp 1104,
+  near 0 at t≈898) and no win by the 900 cap → a huge range breaks the pack
+  (they engage/wander instead of massing). Reverted to 350. Working config:
+  shared lowest-z target + mass override + nest 100 + CHANNEL_XP 0.12 →
+  2/3 nests down, last nest is the 1-committer gap (slice 81).
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.
