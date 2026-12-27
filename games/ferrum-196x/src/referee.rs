@@ -163,7 +163,7 @@ impl Actor for Match {
             .count();
         // The dump's trump card: protect the nests, or sacrifice one into a
         // biomass surge that feeds the titan. F196X_SAC=A forces it headless.
-        let sac_a = std::env::var("F196X_SAC").map(|v| v == "A").unwrap_or(false);
+        let sac_a = std::env::var("F196X_SAC").map(|v| v == "A" || v == "AH").unwrap_or(false);
         if !self.sac_a_done
             && self.t >= 20.0
             && (sac_a || biomass >= SAC_BIO)
@@ -210,7 +210,7 @@ impl Actor for Match {
         }
         // Hunter sacrifice: key 8 burns a reactor to call the mecha in early;
         // F196X_SAC=H forces it headless. Slice 50 hangs the blackout here.
-        let sac_h = std::env::var("F196X_SAC").map(|v| v == "H").unwrap_or(false);
+        let sac_h = std::env::var("F196X_SAC").map(|v| v == "H" || v == "AH").unwrap_or(false);
         if !self.sac_h_done
             && self.t >= 20.0
             && (sac_h || ctx.world.input.action("Sacrifice").active)

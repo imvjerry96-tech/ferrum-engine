@@ -594,6 +594,12 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   `actor_mut::<Camera/Trap/Hunter>`, gate đọc `self.blacked`. Verify SAC=H 60s:
   `scan offline` ×2 + `coil dead` ×2 + scans dừng sau t=20 + `sky dims`.
   Ghi chú: "lò cuối = điều kiện thua duy nhất" còn mở (map hiện có 1 lò).
+- Slice 51 — Verify Phase 3 bằng mắt + duel: **[Done]**. `--screenshot` headless
+  đọc HUD: `NEST 1000 BIOMASS 0 39` + `GRIND THE NESTS — OR STOP THE CHANNEL`
+  + `CREDITS 0` + `HP 100 / 100 XP 0` + label `BOT`; band KIT ẩn đúng thiết kế
+  khi class Rifle. Mecha-vs-Titan: `F196X_SAC=AH` → surge → `behemoth rises`
+  + `[mecha] trading blows with the titan (hp 60→20→-20)` = mecha thắng.
+  Nhận xét nhỏ: spring-arm camera kẹp trong capsule player (cosmetic).
 
 ## Slice 32 — biomass = devour + channel  [Done]
 - Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass
