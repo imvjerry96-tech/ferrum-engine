@@ -288,7 +288,7 @@ impl Actor for Hunter {
                     crate::skill::STRIKE_DMG,
                     "Anomaly",
                 );
-                let nhits = crate::skill::strike_nest(ctx.world, center, crate::skill::STRIKE_DMG);
+                let nhits = crate::skill::strike_nest(ctx.world, center, crate::skill::STRIKE_DMG * 0.5);
                 // A burned reactor drags the orbital cooldown out threefold.
                 let cd = crate::skill::STRIKE_CD * if self.blacked > 0.5 { 3.0 } else { 1.0 };
                 self.strike_cd = cd;
@@ -673,7 +673,7 @@ impl Hunter {
                             .set_property(
                                 tid,
                                 "damage",
-                                &Value::Float(f64::from(cur + self.attack_damage)),
+                                &Value::Float(f64::from(cur + self.attack_damage * 0.35)),
                             )
                             .ok();
                     } else {

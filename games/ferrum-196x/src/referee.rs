@@ -13,7 +13,7 @@ use ferrum_engine::{Actor, Ctx, Object, Value, World};
 const LOBBY_S: f32 = 8.0;
 
 /// Biomass the Anomalies need to win the match.
-const BIOMASS_WIN: f32 = 800.0;
+const BIOMASS_WIN: f32 = 500.0;
 /// Biomass that calls the mecha in for the plant duel.
 const MECHA_BIO: f32 = 500.0;
 /// Anomaly sacrifice: the pack banks this much before giving up a nest.
@@ -281,9 +281,9 @@ impl Actor for Match {
             if let Some(pawn) = ctx.world.player.pawn
                 && let Some(h) = ctx.world.actor_mut::<hunter::Hunter>(pawn)
             {
-                h.credits += dn / 25.0;
+                h.credits += dn / 40.0;
                 self.credit_log += dn / 25.0;
-                if self.credit_log >= 25.0 {
+                if self.credit_log >= 40.0 {
                     self.credit_log = 0.0;
                     println!("[match] nest grind credits: pack {:.0}", h.credits);
                 }

@@ -618,6 +618,14 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   (ram prove ×15) nhưng citizen panic-flee khỏi anomaly gần → đặt trên loop
   circle không deterministic → ghi nhận unproven-in-run, logic shared.
   CarA về (200,23900); CitizenG giữ (0,−2600) để rescue loop sống.
+- Slice 54 — Balance sweep (số bot, pace là floor): **[Done]**. Đo 3 win line:
+  siege win ≈ t=177 (HP 1000) → snowball credit (nest to = nhiều credit = kit
+  mạnh = DPS cao); biomass 800 ≈ t=755. Chỉnh: CHANNEL_XP 1→1.25 ·
+  BIOMASS_WIN 800→500 · poke-vs-nest ×0.35 · strike_nest ×0.5 · grind
+  divisor 25→40. Kết quả: **siege ≈ t=240 (4 phút) · biomass 500 ≈ t=400
+  (6.6 phút)**; wipe = knob debug (t≈18, pace n/a). MAX_HP thử 3000/6000/9000
+  không đổi pace (DPS poke ~96/s do 7 bot focus-fire) → giữ 6000. Pace người
+  thật sẽ kéo dài cả hai line; pace bot là floor, không phải target.
 
 ## Slice 32 — biomass = devour + channel  [Done]
 - Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass
