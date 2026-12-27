@@ -896,6 +896,15 @@ Gap (phải build):
   or let the closest reachable nest be picked without the z/water gates when
   the pack is massed) so the damage actually lands.
 
+## Slice 74 — Massed-assault miss override: [No effect — suspicious]
+- hunter.rs:716-731: >=3 hunters on a nest clears the reach/water/out-of-
+  reach miss so the damage lands. 500s SIEGE still t=498 nests=2 / biomass=392
+  — **identical** to the previous three runs despite nest 250 / CHANNEL_XP 0.2
+  and now the mass override. Four configs, same aggregate → the siege nest
+  damage is not the binding variable in this run (suspect stale binary or a
+  win field that isn't the nest `hp`). Next: verify the running binary is
+  fresh and log the nest `hp` the win condition actually reads.
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.

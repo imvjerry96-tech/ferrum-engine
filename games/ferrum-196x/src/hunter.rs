@@ -743,6 +743,22 @@ impl Hunter {
                         miss = "out of reach";
                     }
                 }
+                if !miss.is_empty() {
+                    // Massed assault: enough committed hunters on the nest
+                    // overrides the single-boom reach gates (roof/water/out of
+                    // reach) so the damage actually lands.
+                    let mass = ctx
+                        .world
+                        .actors_of_class("Hunter")
+                        .iter()
+                        .filter(|h| {
+                            ctx.world.actor_transform(**h).translation.distance(apos) < ENGAGE_R
+                        })
+                        .count() as f32;
+                    if mass >= 3.0 {
+                        miss = "";
+                    }
+                }
                 if miss.is_empty() {
                     if is_nest {
                         // Below-grade and roof nests sit out of the trace's
