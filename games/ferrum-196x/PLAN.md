@@ -932,6 +932,15 @@ Gap (phải build):
   (likely the mass doesn't reach it / it's unreachable). Next: confirm the
   mass forms on the roof, or finish the last nest before biomass ~888.
 
+## Slice 78 — Mass on roof probe / pace: [Assault ~600s/nest is the bottleneck]
+- Probe: the shared target DOES mass — nest (0,-3000,-350) reached
+  hunters_near 3 then the pack moved to (0,-17000,-300). Mass formation works.
+- But the pace is ~1 nest per ~600s (2 nests down by t=1198, roof not down),
+  and CHANNEL_XP 0.12 puts biomass 500 at ~t=1600 — neither side finishes in
+  a 1200 cap. The bottleneck is assault DPS/pack reach on the nest, not the
+  target split. Next: raise per-hunter siege damage (attack_damage) to cut
+  the ~600s/nest.
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.
