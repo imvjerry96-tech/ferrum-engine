@@ -46,16 +46,13 @@ Asymmetric action arena / MOBA trên Ferrum engine. Nguồn: ý tưởng user.
 | Sound | text assets (`sound = sine(...)`), momentary fanfares |
 | HUD/UI | egui (editor đang dùng; in-game HUD cần survey — Phase 0) |
 
-## Mặc định đã chốt (user override được)
-- Đội hình đề xuất: 4 Hunters vs 1–3 Anomalies (Evolve-style).
-- Độ dài trận: ~15–20 phút.
+## Quyết định đã chốt (user, 2026-12-15)
+- **Đội hình: 6 Hunters vs 3 Anomalies.**
+- **Tiến hóa: 3 tầng.** Anomaly chết → phạt điểm kinh nghiệm + hồi sinh về trụ chính.
+- **Xe cộ: người chơi lái được** — lên/xuống xe, lái (Fortnite-style).
+- **Người dân: AI có alert** — kêu cứu → báo động phe Hunters gần đó (mạng cảnh báo sớm).
+- Độ dài trận: ~15–20 phút (đề xuất, chỉnh được).
 - Milestone đầu: single-player + AI bots, network sau (Phase 6).
-
-## Câu hỏi mở (trả lời sau được, không chặn tiến độ)
-1. Số lượng chính xác: 4v1? 4v3? 5v5?
-2. Tiến hóa: mấy tầng? chết có reset không?
-3. Xe cộ: lái được hay gọi tiếp tế?
-4. Người dân: tài nguyên AI thuần, hay bảo vệ được để ăn thưởng?
 
 ## Pipeline
 Xem `PLAN.md` — Phase 0→9, mỗi slice một commit + push.

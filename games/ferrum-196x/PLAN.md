@@ -8,9 +8,10 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 ### [Done]
 - [x] Setup: clone engine, scaffold game, build + `--check` pass (2026-12-15)
 - [x] Ý tưởng user → GDD v0.1; rename `moba` → `ferrum-196x` (2026-12-15)
+- [x] Chốt design: 6v3, tiến hóa 3 tầng + phạt XP khi chết, xe lái được (Fortnite-style), người dân kêu cứu báo động Hunters (2026-12-15)
 
 ### [Doing]
-- (Phase 0: survey engine surface — bắt đầu khi user xác nhận GDD)
+- [ ] Phase 0: engine survey — SURFACE.md + gap list cho 196X
 
 ### [To Do]
 
@@ -27,18 +28,19 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 - [ ] Biomass + tiến hóa Anomaly (đổi hình via morph/model swap, đổi skill set)
 - [ ] Gold/XP từ farm quái con; shop trang bị ở khu quân sự
 - [ ] Người dân + quái con spawn (resource cho cả 2 phe)
+- [ ] Người dân kêu cứu → alert Hunters gần đó (mạng cảnh báo sớm)
 
 **Phase 3 — Match flow & objectives**
 - [ ] Win/lose: phá Nests vs hấp thụ Nhà máy hạt nhân
 - [ ] Phase tiến hóa cuối game (late-game càn quét)
-- [ ] Respawn, end screen
+- [ ] Respawn về trụ chính + phạt XP khi Anomaly chết, end screen
 
 **Phase 4 — Class system đầy đủ**
 - [ ] 4 role/phe: Đỡ đòn / Sát thương / Hỗ trợ / Trinh sát–Sát thủ (chốt danh sách với user)
 - [ ] Skill sets: cooldown, targeting (point/target/area), projectile, AoE, status effects
 
 **Phase 5 — Vehicles & equipment**
-- [ ] Phương tiện cơ giới (mở rộng `Car` prop): gọi tiếp tế, lái/xe bay
+- [ ] Phương tiện cơ giới (mở rộng `Car` prop): người chơi lên/lái/xuống xe (Fortnite-style), gọi tiếp tế
 - [ ] Vũ khí công nghệ cao, giáp trụ nâng cấp
 
 **Phase 6 — Multiplayer (ferrum_net: host/join, relay, lag compensation)**
