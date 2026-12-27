@@ -167,11 +167,20 @@ pub struct Anomaly {
     clone_t: f32,
     #[state]
     titan_logged: bool,
+    /// Trap grind log throttle.
+    #[state]
+    trap_t: f32,
     /// The body mesh, swapped while disguised.
     body: Handle<StaticMesh>,
     /// Team biomass score: devours + channels; claw xp feeds tiers only.
     #[property(category = "Faction")]
     pub biomass: f32,
+    /// Camera scan mark: forces the disguise and the water hide open.
+    #[property(category = "Faction")]
+    pub spotted: f32,
+    /// Trap mark: slowed and ground while inside a trap.
+    #[property(category = "Faction")]
+    pub trapped: f32,
 }
 
 impl Default for Anomaly {
@@ -206,8 +215,11 @@ impl Default for Anomaly {
             mimic_dmg: 0.0,
             clone_t: 0.0,
             titan_logged: false,
+            trap_t: 0.0,
             body: Handle::default(),
             biomass: 0.0,
+            spotted: 0.0,
+            trapped: 0.0,
         }
     }
 }
@@ -362,9 +374,10 @@ impl Actor for Anomaly {
             for h in ctx.world.actors_of_class("Hunter") {
                 near = near.min(ctx.world.actor_transform(h).translation.distance(me));
             }
-            if near < SHIFTER_REVEAL && self.disguised {
+            if (near < SHIFTER_REVEAL || self.spotted > 0.0) && self.disguised {
                 self.disguised = false;
                 self.reveal_t = 4.0;
+                self.spotted = 0.0;
                 if let Some(m) = ctx.get_mut(self.body) {
                     m.mesh = "models/anomaly.ron".into();
                     m.tint = LinearColor::new(0.62, 0.30, 0.72);
@@ -392,8 +405,14 @@ impl Actor for Anomaly {
         if self.cls == 6.0 && self.respawn_t <= 0.0 {
             let me = ctx.world.actor_transform(ctx.actor).translation;
             let in_water = me.distance(WATER) <= WATER_R;
+            let scanned = in_water && self.spotted > 0.0;
+            if scanned {
+                self.spotted = 0.0;
+                println!("[anomaly] a scan forces the abyssal to the surface");
+            }
+            let hidden = in_water && !scanned;
             ctx.world
-                .set_property(ctx.actor, "hidden", &Value::Float(if in_water { 1.0 } else { 0.0 }))
+                .set_property(ctx.actor, "hidden", &Value::Float(if hidden { 1.0 } else { 0.0 }))
                 .ok();
             if in_water && !self.sky_logged {
                 self.sky_logged = true;
@@ -522,6 +541,27 @@ impl Actor for Anomaly {
                 "[anomaly] behemoth rises: biomass {:.0} feeds it",
                 self.biomass
             );
+        }
+        // Traps grind and the shifter's disguise crawls: one absolute speed
+        // read from the spawn base so nothing compounds.
+        if self.cls == 5.0 || self.trapped > 0.0 {
+            if let Some(m) = ctx.get_mut(self.movement) {
+                let factor = if self.trapped > 0.0 {
+                    0.4
+                } else if self.cls == 5.0 && self.disguised {
+                    0.35
+                } else {
+                    1.0
+                };
+                m.max_walk_speed = self.base_speed * factor;
+            }
+            if self.trapped > 0.0 {
+                self.trap_t -= dt;
+                if self.trap_t <= 0.0 {
+                    self.trap_t = 2.0;
+                    println!("[anomaly] grinds inside a trap");
+                }
+            }
         }
         if self.respawn_t > 0.0 {
             self.respawn_t -= dt;

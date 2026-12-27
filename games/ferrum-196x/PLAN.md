@@ -488,11 +488,23 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 - Verify fight-mode 150s: `saber cleaves` ×32, `laser pierces` ×1, match
   biomass 790 @t=118.
 
-## Slice 40 — Camera quét + bẫy cửa cống/nhà máy  [To Do]
-- Camera: actor tĩnh soi hình chiếu — reveal Shifter/Abyssal/Jumper trong
-  bán kính (xóa disguise/hidden); hunter đứng gần camera = info.
-- Bẫy: vùng đặt ở cửa cống (node graph) + quanh plant — quái đi qua =
-  rooted/dmg chậm; counter-play cho Jumper/Abyssal.
+## Slice 40 — Camera quét + bẫy cửa cống/nhà máy  [Done]
+- Actor mới `spotter.rs`: **Camera** (scan 3s, r=1800, property `spotted`=1)
+  + **Trap** (r=700, property `trapped`=1 + poke 12 dmg/s). Register 2 class
+  trong main.rs; 4 actor trong main.ron (CameraCanal/CameraPlant/TrapSewer/
+  TrapPlant-tâm-plant).
+- Anomaly: property `spotted`/`trapped`; Shifter reveal khi spotted (consume);
+  Abyssal bị scan buộc nổi mặt (hidden=0, log); trap = speed ×0.4 absolute
+  (gộp chung line speed với disguise crawl cho khỏi compound) + log grind 2s.
+- Verify fight-mode 150s: `camera scan` ×57, `forces the abyssal to the
+  surface` ×3, `grinds inside a trap` ×13.
+- Bẫy: trap r=450 đặt lệch plant → channeler đứng rải trong PLANTRANGE ngoài
+  bán kính → 0 fire; fix = r=700 + TrapPlant đúng node plant (6800,200).
+
+## Slice 41 — Drone hỗ trợ + Robot Combat  [To Do]
+- Drone: actor bay theo hunter gần nhất, poke dmg nhẹ vào anomaly trong
+  bán kính (fire support) + log.
+- Combat Robot: spawned ally đi theo đội hình hunter, claw anomaly (đẩy nhà).
 
 ## Slice 32 — biomass = devour + channel  [Done]
 - Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass

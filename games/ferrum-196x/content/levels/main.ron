@@ -26,6 +26,12 @@
         (class: "StaticMeshActor", name: "BlockSouth", location: (-600, 3400, 900), scale: (26, 12, 18), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.30, 0.36, 0.48)}),
         (class: "StaticMeshActor", name: "KioskEast", location: (4200, 800, 300), scale: (8, 10, 6), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.78, 0.60, 0.30)}),
         (class: "StaticMeshActor", name: "Canal", location: (-4000, -4500, 5), scale: (30, 10, 1), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.10, 0.25, 0.45), "Mesh.collision": false}),
+        // Counter-play layer: scan cameras over the canal and the plant,
+        // traps at a sewer mouth and the plant ring.
+        (class: "Camera", name: "CameraCanal", location: (-3200, -3200, 400)),
+        (class: "Camera", name: "CameraPlant", location: (6600, 300, 500)),
+        (class: "Trap", name: "TrapSewer", location: (-900, -500, 100)),
+        (class: "Trap", name: "TrapPlant", location: (6800, 200, 100)),
         // Nine 70cm steps up to the KioskEast roof (vertical slice; the
         // walkers climb them on max_step_height = 80).
         (class: "StaticMeshActor", name: "Stair1", location: (1880, 800, 35), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
