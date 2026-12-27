@@ -183,6 +183,7 @@ pub struct ClipText {
 }
 
 /// One additive pose layer: a clip folded into a base pose, joint by joint.
+/// The window makes it an NLA strip: it plays only between `start` and `end`.
 #[derive(Clone)]
 pub struct Layer {
     pub name: String,
@@ -190,17 +191,37 @@ pub struct Layer {
     /// Which joint each slot of the pose belongs to; None means untouched.
     pub mask: Vec<Option<usize>>,
     pub clip: Clip,
+    /// Seconds into the base clip the strip starts.
+    pub start: f32,
+    /// Seconds into the base clip the strip ends; 0 runs to the end.
+    pub end: f32,
+}
+
+impl Layer {
+    /// Whether the strip plays at `time`, and the local time within it.
+    pub fn strip(&self, time: f32) -> Option<f32> {
+        if time < self.start {
+            return None;
+        }
+        if self.end > self.start && time >= self.end {
+            return None;
+        }
+        Some(time - self.start)
+    }
 }
 
 impl Layer {
     /// Folds the layer into `pose`: rotations multiply (the layer's turn in
     /// the base's own space), translations add, both scaled by the weight.
     pub fn fold(&self, pose: &mut Pose, skeleton: &Skeleton, time: f32, weight: f32) {
+        let Some(local) = self.strip(time) else {
+            return;
+        };
         let w = (self.weight * weight).clamp(0.0, 1.0);
         if w <= 0.0 {
             return;
         }
-        let delta = self.clip.sample(skeleton, time, true);
+        let delta = self.clip.sample(skeleton, local, true);
         for (slot, held) in self.mask.iter().enumerate() {
             if held.is_none() {
                 continue;
@@ -225,6 +246,11 @@ pub struct LayerText {
     /// Joint names the layer touches; empty means every joint.
     #[serde(default)]
     pub joints: Vec<String>,
+    /// When the strip plays, in seconds into the base clip.
+    #[serde(default)]
+    pub start: f32,
+    #[serde(default)]
+    pub end: f32,
     pub clip: ClipText,
 }
 
@@ -257,6 +283,8 @@ impl LayerText {
             weight: self.weight,
             mask,
             clip,
+            start: self.start,
+            end: self.end,
         })
     }
 }
@@ -439,6 +467,51 @@ mod tests {
         assert!((half - 0.5).abs() < 0.05, "{half}");
         assert_eq!(at(1.0), Some(1.0));
         assert_eq!(at(2.0), Some(0.0));
+    }
+
+    #[test]
+    fn two_strips_overlap_on_one_arm() {
+        let skeleton = arm();
+        let strip = |name: &str, start: f32, end: f32, dur: f32| -> Layer {
+            let text = format!(
+                "(name: \"{name}\", weight: 1.0, start: {start}, end: {end}, clip: (duration: {dur}, turn: {{\"elbow\": [(0, (0, 0, 0)), ({dur}, (0, 90, 0))]}}))"
+            );
+            ron::from_str::<LayerText>(&text).expect("the text parses").build(&skeleton).expect("the layer builds")
+        };
+        let wave = strip("wave", 0.0, 1.0, 1.0);
+        let nod = strip("nod", 0.5, 2.0, 1.5);
+
+        // A 90-degree yaw bends the elbow's quat z component to sin(45 deg).
+        let bend_at = |time: f32| -> f32 {
+            let mut pose = skeleton.rest_pose();
+            for layer in [&wave, &nod] {
+                layer.fold(&mut pose, &skeleton, time, 1.0);
+            }
+            pose.0[1].rotation.z
+        };
+
+        // Before wave starts and before nod starts: straight arm.
+        assert!(bend_at(0.0).abs() < 1e-3, "nothing plays before the first strip");
+        // Wave alone bends the elbow partway.
+        let alone = bend_at(0.25);
+        assert!(alone.abs() > 1e-3, "wave bends the elbow alone, got {alone}");
+        // In the overlap both fold — a different mix than wave alone.
+        let overlap = bend_at(0.75);
+        assert!((overlap - alone).abs() > 1e-3, "the overlap folds both strips, got {overlap} vs {alone}");
+        // Past wave's window only nod plays — it bends the arm on its own
+        // timeline, to a different angle than the overlap moment.
+        let after = bend_at(1.5);
+        assert!(after > alone, "nod alone bends past the wave window, got {after} vs {alone}");
+        assert!((after - overlap).abs() > 1e-3, "nod samples its own timeline, got {after} vs {overlap}");
+        // Nod keeps bending as it nears its own end (local 1.4 of 1.5s).
+        let near_end = bend_at(1.9);
+        assert!(near_end > after, "nod bends further near its end, got {near_end} vs {after}");
+        // The windows themselves:
+        assert_eq!(wave.strip(1.5), None);
+        assert_eq!(wave.strip(0.5), Some(0.5));
+        assert_eq!(nod.strip(0.4), None);
+        assert_eq!(nod.strip(1.0), Some(0.5));
+        assert_eq!(nod.strip(2.0), None);
     }
 
     #[test]
