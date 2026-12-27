@@ -532,10 +532,20 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   (KHÔNG đặt trong `impl Actor` — E0407), gọi từ tick cho cả player lẫn bot.
 - Verify fight 150s: `jet pack holds z=` ×38 (z 170→367→342), Bike speed 768.
 
-## Slice 44 — Win-line sweep + HUD class readout  [To Do]
-- Verify win line thứ 3: `hunters win: the pack is wiped` (chưa từng fire);
-  nếu không fire tự nhiên → env dev F196X_WIPE ép wipe ở t=20.
-- Screenshot HUD t=60: 7 hunter class + match line đọc được.
+## Slice 44 — Win-line sweep + HUD class readout  [Done]
+- Win line thứ 3 prove bằng dev sweep `F196X_WIPE`: referee zeroes hp mọi
+  Anomaly ở t=20 + gate spawn necro/cloner khi env set ⇒
+  `[match] hunters win: the pack is wiped` fire thật.
+- Bẫy: `actors_of_class` trả `Handle<ActorRecord>` — set_property nhận handle
+  trực tiếp, KHÔNG deref (E0614).
+- Screenshot t=60 đọc được: `NEST 1000 BIOMASS 260.08 59`, objective line,
+  `HP 100 / 100 XP 0`, labels DRONE/NEST/PLANT/CAM/TRAP/BOT.
+- Cả 3 win line giờ đều verify: nest (siege) · biomass (fight) · wipe (sweep).
+
+## Slice 45 — HUD class readout cho player  [Done]
+- `hud.ron`: value `cls` + 7 dòng conditional `KIT: RIFLE…BIKE` theo band cls
+  dưới health bar; hunter tick `ui.set("cls")` chỉ khi player (`bot < 0.5`).
+- Verify: `F196X_CLASS=5` screenshot → `HP 110/110` + `KIT: JETPACK` đọc được.
 
 ## Slice 32 — biomass = devour + channel  [Done]
 - Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass

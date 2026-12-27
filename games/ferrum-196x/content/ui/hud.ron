@@ -1,7 +1,7 @@
 // In-game HUD, bottom-left: the Hunter's health bar, XP and the pack's reach.
 // Values are refreshed every frame by the Hunter's tick through world.ui.set.
 (
-    values: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "nest_hp": 250.0, "biomass": 0.0, "clock": 0.0, "phase": 0.0, "result": 0.0},
+    values: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "nest_hp": 250.0, "biomass": 0.0, "clock": 0.0, "phase": 0.0, "result": 0.0, "cls": 0.0},
     root: (
         children: [
             // ---- The lobby line, top-center ----
@@ -21,6 +21,42 @@
                 at: (0.5, 0), offset: (0, 46), size: 18, color: "#c9b892",
                 visible: "phase > 0.5",
                 text: "GRIND THE NESTS — OR STOP THE CHANNEL",
+            ),
+            // ---- The player's kit name, one line per class ----
+            (
+                at: (0, 1), offset: (24, -124), size: 18, color: "#c9b892",
+                visible: "phase > 0.5 and cls < 0.5",
+                text: "KIT: RIFLE",
+            ),
+            (
+                at: (0, 1), offset: (24, -124), size: 18, color: "#c9b892",
+                visible: "phase > 0.5 and cls > 0.5 and cls < 1.5",
+                text: "KIT: SCOUT",
+            ),
+            (
+                at: (0, 1), offset: (24, -124), size: 18, color: "#c9b892",
+                visible: "phase > 0.5 and cls > 1.5 and cls < 2.5",
+                text: "KIT: HEAVY",
+            ),
+            (
+                at: (0, 1), offset: (24, -124), size: 18, color: "#c9b892",
+                visible: "phase > 0.5 and cls > 2.5 and cls < 3.5",
+                text: "KIT: SABER",
+            ),
+            (
+                at: (0, 1), offset: (24, -124), size: 18, color: "#c9b892",
+                visible: "phase > 0.5 and cls > 3.5 and cls < 4.5",
+                text: "KIT: LASER",
+            ),
+            (
+                at: (0, 1), offset: (24, -124), size: 18, color: "#c9b892",
+                visible: "phase > 0.5 and cls > 4.5 and cls < 5.5",
+                text: "KIT: JETPACK",
+            ),
+            (
+                at: (0, 1), offset: (24, -124), size: 18, color: "#c9b892",
+                visible: "phase > 0.5 and cls > 5.5",
+                text: "KIT: BIKE",
             ),
             // ---- Match end: the verdict, centre screen ----
             (

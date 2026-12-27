@@ -240,6 +240,9 @@ impl Actor for Hunter {
         ctx.world.ui.set("hp", self.hp);
         ctx.world.ui.set("max_hp", self.max_hp);
         ctx.world.ui.set("xp", self.xp);
+        if self.bot < 0.5 {
+            ctx.world.ui.set("cls", self.cls);
+        }
         // The vertical slice lives on max_step_height: stairs and kerbs.
         if let Some(m) = ctx.get_mut(self.movement) {
             m.max_step_height = 90.0;
