@@ -820,6 +820,18 @@ Gap (phải build):
 - Hunter line (every nest down) not observed in this run — pack anchors to the
   plant and biomass closes first; balance note for the next slice.
 
+## Slice 66 — Hunter win line (nest assault): [Blocked, evidence]
+- 600s FIGHT: `nests=3` the whole match, **0 nest damage**. The pack never
+  targets a nest while distracted by anomalies (hunter.rs:573-577 grind rule:
+  only when no anomaly is near). Orbital strikes hit anomalies, 0 nests
+  (`[skill] orbital strike: 1 anomalies, 0 nests hit`).
+- The direct nest attack path exists (hunter.rs:697-731, with roof/water/
+  out-of-reach misses), but the target selection never picks a nest while
+  distracted → the hunter line is unreachable in natural FIGHT.
+- Next slice 67: allow the nest assault when the pack is distracted but a
+  real mass forms (≥5 hunters within ENGAGE_R of the nearest nest); verify
+  `hunters win: every nest is down` in 600s FIGHT.
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.
