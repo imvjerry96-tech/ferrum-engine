@@ -41,6 +41,21 @@ const CLAW_XP: f32 = 10.0;
 const CLAW_COOLDOWN: f32 = 1.0;
 /// Distance at which a citizen counts as edible.
 const EAT_RANGE: f32 = 150.0;
+
+/// The atom plant (PlantHall in the level): the Anomalies' seize objective.
+const PLANT: Vec3 = Vec3::new(6800.0, 200.0, 300.0);
+/// Glow radius in which standing still channels biomass.
+const PLANT_RANGE: f32 = 900.0;
+/// Biomass per second while channeling the plant.
+const CHANNEL_XP: f32 = 2.0;
+
+/// Channel radius, overridable for headless verification.
+fn plant_range() -> f32 {
+    std::env::var("F196X_PLANTRANGE")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(PLANT_RANGE)
+}
 /// Hit points per bite — citizens go down in one.
 const EAT_DAMAGE: f32 = 100.0;
 /// Experience per citizen devoured.
@@ -104,6 +119,8 @@ pub struct Anomaly {
     claw: f32,
     /// Seconds until the next bite when a citizen is in reach.
     eat: f32,
+    /// Log throttle for the plant channel.
+    channel_t: f32,
 }
 
 impl Default for Anomaly {
@@ -126,6 +143,7 @@ impl Default for Anomaly {
             wp: 0.0,
             respawn_t: 0.0,
             eat: 0.0,
+            channel_t: 0.0,
         }
     }
 }
@@ -255,6 +273,17 @@ impl Anomaly {
                     .partial_cmp(&b.1.distance(me))
                     .unwrap_or(std::cmp::Ordering::Equal)
             });
+        // The atom plant is the Anomalies' objective: standing in its glow
+        // channels biomass straight into the pack (GDD: seize the plant).
+        if me.distance(PLANT) <= plant_range() {
+            self.xp += CHANNEL_XP * dt;
+            self.channel_t -= dt;
+            if self.channel_t <= 0.0 {
+                self.channel_t = 2.0;
+                println!("[anomaly] channels the plant: xp={:.0}", self.xp);
+            }
+            return;
+        }
         let (dir, tdist) = match nearest {
             Some((id, pos)) if pos.distance(me) <= HUNT_STOP => {
                 // In reach: stop and claw on a cooldown.

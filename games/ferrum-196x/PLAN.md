@@ -268,8 +268,26 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   `hunters win: every nest is down`; regression normal 40s = 186 dòng combat;
   `--check` pass.
 
+## Slice 21 — nest art + plant objective  [Done]
+- `nest.rs`: core emissive — color (0.55,0.10,0.18) + `emissive: 0.45`: nest sáng
+  như biomass core trong key art.
+- `main.ron`: 9 quả cầu deco cluster quanh 3 nest (`Mesh.collision: false`,
+  emissive 0.35) — hình cluster sinh khối; **Ground scale x 120 → 160** (x ±8000)
+  vì guard plant đứng ở x 7600 mà slab cũ chỉ trải ±6000 → rơi kill_z.
+- `anomaly.rs`: **plant channel** — đứng trong 900cm quanh Nhà máy (6800,200,300)
+  trickle 2 xp/s (= biomass, GDD: seize the plant) + log
+  `[anomaly] channels the plant`/2s; knob `F196X_PLANTRANGE` cho verify headless.
+- `main.ron`: AnomalyC → plant guard ở (7600,200,100): sau Nhà máy, ngoài footprint
+  Tower2, lane siege của bot cách 2000cm → guard sống mà channel.
+- Verify: normal 30s → `[anomaly] channels the plant: xp=0/4/8/12` (2 xp/s đúng);
+  siege 60s → 26 log channel; combat regression 113 dòng/30s nguyên;
+  screenshot: cluster nest đỏ + shell emissive + HUD `BIOMASS 8` ở t=11;
+  `--check` pass.
+
 ### [To Do]
-- Slice 21 — nest art thật (mesh thay sphere đỏ) + objective biomass tại Nhà máy.
+- Slice 22 — biomass win qua plant đủ nhanh để thành line chiến thuật thật
+  (hiện 2 xp/s × 1 guard = 150s để đạt 300): thêm channel boost khi đủ Anomaly
+  quanh plant, hoặc nest art thật (mesh model thay sphere).
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)

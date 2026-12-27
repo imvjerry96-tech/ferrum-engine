@@ -1,6 +1,7 @@
 //! The Anomaly nest: a red sphere the Hunters can grind down. Every nest
 //! turned to rubble wins the match for the Hunters.
 use ferrum_engine::{Actor, Ctx, Handle, Object, components::StaticMesh};
+use ferrum_core::LinearColor;
 
 /// Hit points a nest spawns with unless the level says otherwise.
 const MAX_HP: f32 = 250.0;
@@ -36,6 +37,10 @@ impl Actor for Nest {
             "Mesh",
             StaticMesh {
                 mesh: "Sphere".into(),
+                // Glowing biomass core: dark red with a slow inner light,
+                // the key art's nest cluster centre.
+                color: LinearColor::new(0.55, 0.10, 0.18),
+                emissive: 0.45,
                 ..Default::default()
             },
         );
