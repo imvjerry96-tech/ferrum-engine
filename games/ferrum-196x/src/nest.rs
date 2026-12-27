@@ -4,7 +4,7 @@ use ferrum_engine::{Actor, Ctx, Handle, Object, components::Label, components::S
 use ferrum_core::LinearColor;
 
 /// Hit points a nest spawns with unless the level says otherwise.
-const MAX_HP: f32 = 150.0;
+const MAX_HP: f32 = 100.0;
 
 #[derive(Object)]
 pub struct Nest {

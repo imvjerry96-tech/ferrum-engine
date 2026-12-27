@@ -662,24 +662,16 @@ impl Hunter {
                 // roof nest (z>400) so the assault lands instead of stalling
                 // on "roof nest: jetpack or climb".
                 .min_by(|a, b| {
-                    // Non-jetpack bots skip the roof; a jetpack (cls 5)
-                    // takes it so the assault can finish the last nest.
-                    let ka = if self.cls == 5.0 {
-                        if a.1.z > 400.0 { 0 } else { 1 }
-                    } else if a.1.z > 400.0 {
-                        1
-                    } else {
-                        0
-                    };
-                    let kb = if self.cls == 5.0 {
-                        if b.1.z > 400.0 { 0 } else { 1 }
-                    } else if b.1.z > 400.0 {
-                        1
-                    } else {
-                        0
-                    };
-                    ka.cmp(&kb)
-                        .then(a.1.distance(me).partial_cmp(&b.1.distance(me)).unwrap_or(std::cmp::Ordering::Equal))
+                    // Shared target: lowest-z living nest wins for EVERY bot
+                    // (below-grade first, reachable) so the pack masses on one
+                    // nest instead of splitting per-bot.
+                    a.1.z.partial_cmp(&b.1.z)
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                        .then(
+                            a.1.distance(me)
+                                .partial_cmp(&b.1.distance(me))
+                                .unwrap_or(std::cmp::Ordering::Equal),
+                        )
                 })
         } else {
             None

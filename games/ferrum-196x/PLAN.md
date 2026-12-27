@@ -923,6 +923,15 @@ Gap (phải build):
 - Fix next: a SHARED siege target (one nest for the whole pack, preferring a
   below-grade one) so all hunters commit and the damage lands.
 
+## Slice 77 — Shared lowest-z siege target: [2/3 nests, pack masses]
+- hunter.rs forced_nest: every bot now picks the LOWEST-z living nest (tie:
+  nearest to self) → the pack masses on one below-grade nest instead of
+  splitting. nests down 1 → 2 by t=888 (was 1 with per-bot picks).
+- Nest HP 100, CHANNEL_XP 0.15. The 3rd (roof) still not down by t=888 and
+  nest HP 100 vs 150 no longer moves the count → the roof is the last gap
+  (likely the mass doesn't reach it / it's unreachable). Next: confirm the
+  mass forms on the roof, or finish the last nest before biomass ~888.
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.
