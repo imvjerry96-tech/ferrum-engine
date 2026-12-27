@@ -1,0 +1,9 @@
+// Moba: start here. Add actors in the editor or by hand.
+(
+    name: "Moba",
+    actors: [
+        (class: "PlayerStart", location: (0, 0, 100), rotation: (0, 0, 0)),
+        (class: "DirectionalLight", name: "Sun", rotation: (-38, 35, 0), properties: {"Light.intensity": 10.0, "Light.color": (1.0, 0.94, 0.86), "Light.shadow_distance": 60000.0}),
+        (class: "SkyAtmosphere", name: "Sky", properties: {"Sky.luminance": 1.4, "Sky.fog_density": 0.012, "Sky.ground_albedo": (0.25, 0.28, 0.16)}),
+    ],
+)

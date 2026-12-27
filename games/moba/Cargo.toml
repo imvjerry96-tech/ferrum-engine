@@ -1,0 +1,19 @@
+[package]
+name = "moba"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+default = ["editor"]
+# `--edit` opens levels in the editor. Finished games can do without it.
+editor = ["dep:ferrum_editor"]
+
+[dependencies]
+ferrum_asset.workspace = true
+ferrum_core.workspace = true
+ferrum_object.workspace = true
+ferrum_editor = { workspace = true, optional = true }
+ferrum_engine.workspace = true
+ferrum_launch.workspace = true
