@@ -267,6 +267,11 @@ impl Mesh {
                 .collect(),
         );
         out.weights = weights.to_vec();
+        // The blend is a snapshot, so it gets its own id: the GPU cache keys
+        // meshes by id, and sharing the base's id would serve the base's stale
+        // upload instead of these vertices. `with_vertices` — the sculpt path —
+        // publishes in place and keeps the id.
+        out.id = AssetId::new();
         out
     }
 

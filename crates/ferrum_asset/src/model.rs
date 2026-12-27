@@ -1340,6 +1340,33 @@ mod tests {
     }
 
     #[test]
+    fn a_morphed_mesh_gets_a_fresh_id() {
+        let n = shape("Box(size: (10, 10, 10), bevel: 0)").points.len();
+        let deltas: Vec<String> = (0..n).map(|_| "(0, 0, -2)".to_owned()).collect();
+        let text = format!(
+            r#"(
+                materials: {{}},
+                joints: [(name: "root")],
+                parts: [(shape: Box(size: (10, 10, 10), bevel: 0),
+                         morphs: {{"squash": [{}]}})],
+                clips: {{}},
+            )"#,
+            deltas.join(", ")
+        );
+        let model = build(&text).unwrap_or_else(|e| panic!("{e}"));
+        let base = &model.mesh;
+        let first = base.morphed(&[0.5]);
+        let second = base.morphed(&[1.0]);
+        // The GPU cache keys meshes by id: a snapshot that shares the base's
+        // id would be served from the base's stale upload.
+        assert_ne!(first.id, base.id);
+        assert_ne!(second.id, first.id);
+        // The sculpt path publishes in place and keeps the id.
+        let published = base.with_vertices(base.vertices.clone());
+        assert_eq!(published.id, base.id);
+    }
+
+    #[test]
     fn taper_narrows_the_top() {
         let g = shape("Cylinder(radius: 5, height: 10)");
         let t = Modifier::Taper { toward: 0.0 }.applied(&g).unwrap();

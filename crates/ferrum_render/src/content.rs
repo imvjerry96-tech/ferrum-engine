@@ -583,3 +583,46 @@ fn joint_spheres(mesh: &Mesh) -> Vec<(Vec3, f32)> {
     };
     points.into_iter().map(sphere).collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::gpu::Gpu;
+    use ferrum_asset::{Geometry, Mesh, Point};
+    use ferrum_core::{vec3, Vec3};
+
+    /// A one-triangle mesh with a shape key, built the way a game loads one.
+    fn mesh_with_a_morph() -> Mesh {
+        let mut part = Geometry::default();
+        part.points = vec![
+            Point { position: Vec3::ZERO, ..Default::default() },
+            Point { position: vec3(1.0, 0.0, 0.0), ..Default::default() },
+            Point { position: vec3(0.0, 1.0, 0.0), ..Default::default() },
+        ];
+        part.indices = vec![0, 1, 2];
+        part.morphs.push(("squash".to_owned(), vec![Vec3::new(0.0, 0.0, -2.0); 3]));
+        Mesh::build("morph", vec![part], vec![Material::plain()], None)
+    }
+
+    #[test]
+    #[ignore] // needs a graphics card
+    fn a_morphed_mesh_does_not_hit_the_base_mesh_cache() {
+        let gpu = Gpu::headless().expect("a graphics card");
+        let mut content = Content::new(&gpu);
+        let base = Arc::new(mesh_with_a_morph());
+        let morphed = Arc::new(base.morphed(&[1.0]));
+        let base_at = content.mesh(&gpu, &base).vertices.clone();
+        let morphed_at = content.mesh(&gpu, &morphed).vertices.clone();
+        // Before the fresh id both shared one cache entry, and the morph drew
+        // the base's stale vertices.
+        assert_ne!(base_at, morphed_at);
+        // The base stays cached while its Arc lives.
+        assert_eq!(content.mesh(&gpu, &base).vertices, base_at);
+        // The dead snapshot is forgotten at the next frame, its buffers freed
+        // instead of leaking.
+        let morphed_id = morphed.id;
+        drop(morphed);
+        content.begin_frame();
+        assert!(!content.meshes.contains_key(&morphed_id));
+    }
+}
