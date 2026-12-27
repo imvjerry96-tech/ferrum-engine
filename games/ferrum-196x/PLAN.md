@@ -400,9 +400,26 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   plant channel, 2 anomaly died + wakes — mọi subsystem sống trong window mode.
 - Chờ feedback người chơi để tune pace (slice 32).
 
-### [To Do]
-- Slice 33 — tune pace từ playtest thật: biomass 71 @t=38 (~4.5 phút win nếu
-  uncontested) vs nest grind gated; đọc feedback + log trận của user.
+## Slice 33 — skill framework + Plague Spreader + Orbital Strike  [Done]
+- `src/skill.rs` (mới): `aoe_poke()` — distance-gate + poke property `damage`
+  (contract giống claw/devour); consts STRIKE_CD 60 / STRIKE_R 700 / STRIKE_DMG
+  150; PLAGUE_R 500 / PLAGUE_DPS 8.
+- Anomaly **cls 2 = Plague Spreader** (kit 0.9/0.6): cloud 500 radius nhai
+  hunter 8/s, log `[anomaly] plague cloud: N hunters`. AnomalyC = Plague ở plant.
+- Hunter **Orbital Strike**: player bấm `F` (bind action `Skill`), bot tự cast
+  khi charge; aim nearest anomaly trong 1.5×STRIKE_R; log `[skill] orbital strike`.
+- Verify siege 70s: strike ×5 (1-2 hit/cast), `[class] Anomaly Plague` + cloud fire.
+- Phase 2 map (design user): 9 quái + tech tree người → slice 34-42 (GPU pick,
+  infiltrators, controllers, adapters, recon/traps, drone/robot, Mecha).
+
+## Slice 34 — FERRUM_GPU adapter pick (fix màn đen)  [Done]
+- Root cause màn đen: display cắm trên **iGPU Radeon 610M** (card1 6c:00.0,
+  HDMI-A-1 connected), 2× 5070 Ti headless; `gpu.rs` chọn adapter
+  HighPerformance+compatible_surface → NVIDIA → present cross-GPU qua Xwayland
+  = window đen (headless screenshot vẫn đẹp vì offscreen).
+- Fix: `pick_adapter()` — env `FERRUM_GPU=<index>` force adapter theo enumeration
+  (in bảng index + tên mỗi lần open); mặc định giữ HighPerformance.
+- Launch: `FERRUM_GPU=2` → iGPU present native lên display.
 
 ## Slice 32 — biomass = devour + channel  [Done]
 - Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass

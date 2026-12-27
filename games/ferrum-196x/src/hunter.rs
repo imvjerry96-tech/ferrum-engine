@@ -113,6 +113,9 @@ pub struct Hunter {
     /// Throttle for the route log.
     #[state]
     route_log: f32,
+    /// Orbital strike cooldown (tech tree).
+    #[state]
+    strike_cd: f32,
     movement: Handle<CharacterMovement>,
     capsule: Handle<Capsule>,
     #[state]
@@ -137,6 +140,7 @@ impl Default for Hunter {
             alerted: false,
             alert_x: 0.0,
             alert_y: 0.0,
+            strike_cd: 0.0,
             bot: 0.0,
             cls: 0.0,
             team: 0.0,
@@ -219,6 +223,41 @@ impl Actor for Hunter {
         // Lobby: the squad holds position until the referee says start.
         if !crate::referee::started(ctx.world) {
             return;
+        }
+        // Orbital strike (tech tree): one call per cooldown aimed at the
+        // nearest anomaly; the player casts with F, bots when charged.
+        self.strike_cd = (self.strike_cd - dt).max(0.0);
+        let wants_strike = self.strike_cd <= 0.0
+            && (self.bot > 0.5 || ctx.world.input.action("Skill").started);
+        if wants_strike {
+            let me = ctx.world.actor_transform(ctx.actor).translation;
+            let mut center = me;
+            let mut best = f32::MAX;
+            for id in ctx.world.actors_of_class("Anomaly") {
+                let p = ctx.world.actor_transform(id).translation;
+                let d = p.distance(me);
+                if d < best {
+                    best = d;
+                    center = p;
+                }
+            }
+            if best <= crate::skill::STRIKE_R * 1.5 {
+                let hits = crate::skill::aoe_poke(
+                    ctx.world,
+                    center,
+                    crate::skill::STRIKE_R,
+                    crate::skill::STRIKE_DMG,
+                    "Anomaly",
+                );
+                self.strike_cd = crate::skill::STRIKE_CD;
+                println!(
+                    "[skill] orbital strike: {} anomalies hit, cd {:.0}s",
+                    hits,
+                    crate::skill::STRIKE_CD
+                );
+            } else if self.bot > 0.5 {
+                self.strike_cd = 5.0;
+            }
         }
         if self.damage > 0.0 {
             self.hp -= self.damage;

@@ -54,12 +54,7 @@ impl Gpu {
     }
 
     fn open(instance: &Instance, surface: Option<&Surface<'static>>) -> Result<Self, GpuError> {
-        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::HighPerformance,
-            compatible_surface: surface,
-            ..Default::default()
-        }))
-        .map_err(|e| GpuError(e.to_string()))?;
+        let adapter = pick_adapter(instance, surface)?;
 
         let choosing =
             Features::TEXTURE_BINDING_ARRAY | Features::SAMPLED_TEXTURE_AND_STORAGE_BUFFER_ARRAY_NON_UNIFORM_INDEXING;
@@ -129,4 +124,28 @@ fn instance() -> Instance {
     let mut descriptor = InstanceDescriptor::new_without_display_handle();
     descriptor.backends = Backends::PRIMARY;
     Instance::new(descriptor.with_env())
+}
+
+/// Pick the card: FERRUM_GPU forces one by enumeration index, because the
+/// display can hang off a card that is not the high-performance one (a black
+/// window when the swapchain presents across GPUs).
+fn pick_adapter(instance: &Instance, surface: Option<&Surface<'static>>) -> Result<Adapter, GpuError> {
+    if let Ok(want) = std::env::var("FERRUM_GPU") {
+        if let Ok(idx) = want.trim().parse::<usize>() {
+            let adapters = pollster::block_on(instance.enumerate_adapters(Backends::PRIMARY));
+            for (i, a) in adapters.iter().enumerate() {
+                let mark = if i == idx { "  <-- forced" } else { "" };
+                println!("[gpu] {} {}{}", i, a.get_info().name, mark);
+            }
+            if let Some(a) = adapters.get(idx) {
+                return Ok(a.clone());
+            }
+        }
+    }
+    pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+        power_preference: wgpu::PowerPreference::HighPerformance,
+        compatible_surface: surface,
+        ..Default::default()
+    }))
+    .map_err(|e| GpuError(e.to_string()))
 }

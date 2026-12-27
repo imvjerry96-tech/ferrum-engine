@@ -109,6 +109,9 @@ pub struct Anomaly {
     eat: f32,
     /// Log throttle for the plant channel.
     channel_t: f32,
+    /// Log throttle for the plague cloud.
+    #[state]
+    plague_t: f32,
     /// Team biomass score: devours + channels; claw xp feeds tiers only.
     #[property(category = "Faction")]
     pub biomass: f32,
@@ -134,6 +137,7 @@ impl Default for Anomaly {
             respawn_t: 0.0,
             eat: 0.0,
             channel_t: 0.0,
+            plague_t: 0.0,
             biomass: 0.0,
         }
     }
@@ -192,6 +196,24 @@ impl Actor for Anomaly {
             self.hp -= self.damage;
             self.damage = 0.0;
             println!("[anomaly] hp={:.0}", self.hp);
+        }
+        // Plague Spreader: a cloud that chews on hunters standing in it.
+        if self.cls == 2.0 && self.respawn_t <= 0.0 {
+            let pos = ctx.world.actor_transform(ctx.actor).translation;
+            let hits = crate::skill::aoe_poke(
+                ctx.world,
+                pos,
+                crate::skill::PLAGUE_R,
+                crate::skill::PLAGUE_DPS * dt,
+                "Hunter",
+            );
+            self.plague_t -= dt;
+            if self.plague_t <= 0.0 {
+                self.plague_t = 2.0;
+                if hits > 0 {
+                    println!("[anomaly] plague cloud: {} hunters", hits);
+                }
+            }
         }
         if self.respawn_t > 0.0 {
             self.respawn_t -= dt;
@@ -366,6 +388,7 @@ impl Anomaly {
 pub fn kit(cls: f32) -> (f32, f32) {
     match cls as i32 {
         1 => (0.85, 1.5),
+        2 => (0.9, 0.6),
         _ => (1.3, 0.8),
     }
 }
@@ -374,6 +397,7 @@ pub fn kit(cls: f32) -> (f32, f32) {
 pub fn class_name(cls: f32) -> &'static str {
     match cls as i32 {
         1 => "Brute",
+        2 => "Plague",
         _ => "Stalker",
     }
 }

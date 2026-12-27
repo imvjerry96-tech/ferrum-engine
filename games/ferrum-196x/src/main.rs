@@ -7,6 +7,7 @@ mod hunter;
 mod nest;
 mod path;
 mod referee;
+mod skill;
 
 use std::process::ExitCode;
 
@@ -63,6 +64,7 @@ fn bind_input(input: &mut PlayerInput) {
     input.bind("Jump", "GamepadA", Vec2::X).bind("Sprint", "GamepadLT", Vec2::X).bind("Sprint", "GamepadLS", Vec2::X);
     // Lobby: class picks and the start gate (keys 1/2/3 and Space).
     input.bind("Class1", "1", Vec2::X).bind("Class2", "2", Vec2::X).bind("Class3", "3", Vec2::X);
+    input.bind("Skill", "f", Vec2::X);
     input.bind("Start", "SpaceBar", Vec2::X);
 }
 
