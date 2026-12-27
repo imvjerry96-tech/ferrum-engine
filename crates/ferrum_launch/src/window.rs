@@ -232,8 +232,9 @@ impl App {
         for input in self.gamepads.listen(now, self.session.world.ui.is_modal()) {
             self.session.handle(input);
         }
-        // The world does not take long steps, but hidden games should not be slow.
-        let steps = if self.is_hidden { (dt / 0.05).ceil().clamp(1.0, 20.0) } else { 1.0 };
+        // The world does not take long steps, but a slow frame must not turn
+        // into slow motion: catch up with up to four sub-steps of 1/30 s.
+        let steps = (dt / (1.0 / 30.0)).ceil().clamp(1.0, 4.0);
         let is_shown = !self.is_hidden || !images.is_empty();
         let (session, options, speakers) = (&mut self.session, &self.options, &mut self.speakers);
         let mut goes_on = true;

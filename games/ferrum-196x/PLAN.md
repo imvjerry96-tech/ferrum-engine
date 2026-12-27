@@ -389,9 +389,20 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   run gần (pack sống) — verify lại ở playtest.
 - Ghi chú: pace bot proxy ~1.5-2 phút/line; pace người thật = slice 31.
 
+## Slice 31 — window playtest + catch-up step  [Done]
+- Playtest window launch thật: `DISPLAY=:0` + `XAUTHORITY` glob `/run/user/1000/xauth_*`
+  (tên file đổi theo session — memory cũ `xauth_KrnSpe` stale).
+- **Bẫy slow-motion:** `world.rs` clamp `MAX_DELTA = 1/15` + `window.rs` chỉ
+  multi-step khi cửa sổ hidden → 5fps = sim 0.33× wall (playtest feel
+  slow-motion). Fix: catch-up step mọi frame — `(dt / 1/30).ceil().clamp(1, 4)`
+  sub-step of 1/30 s. Verify: t=38 @ ~42s wall (trước đó t=18 @ ~70s).
+- Log trận đầu (trước fix): combat 2 chiều, rescue loop (`answers` ×2),
+  plant channel, 2 anomaly died + wakes — mọi subsystem sống trong window mode.
+- Chờ feedback người chơi để tune pace (slice 32).
+
 ### [To Do]
-- Slice 31 — playtest với người thật: launch window mode (DISPLAY=:0 +
-  XAUTHORITY), cầm chuột 1 trận, đọc pace 3 line + HUD; tune số từ đo thật.
+- Slice 32 — tune pace từ playtest thật: biomass 71 @t=38 (~4.5 phút win nếu
+  uncontested) vs nest grind gated; đọc feedback + log trận của user.
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)
