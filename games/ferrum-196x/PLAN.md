@@ -570,9 +570,17 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   Bẫy: verify chạy song song 2 run → contention 0.37×→0.106× sim rate; một
   run một lúc thì 90s sim = ~1s wall. pkill -f match cả wrapper shell (cd
   path chứa tên crate) → chỉ kill theo PID.
-- Slice 48 — 3 tổ ở 3 tầng: Sunken (đáy kênh Nam) · Skyscraper (mái nhà) ·
-  Underground (cống giữa map); gate counter theo tầng: orbital vô hiệu dưới
-  bê tông (gate z), sonar camera trên nước, jetpack/drone lên mái.
+- Slice 48 — 3 tổ ở 3 tầng: **[Done]**. Nest → mái Đông (z 700) · cống ngầm
+  giữa map (z −350) · đáy kênh Nam (z −300) + deco/spikes theo offset.
+  Gate tier: mái nhà chỉ chạm khi đủ gần z (jetpack hover/climb — walker đứng
+  đất không bao giờ vào tầm 450 nên miss log Roof là geometry-proof, không
+  cần log); nước chỉ Laser/Orbital (`water hides the nest`); cống ngầm mọi
+  lớp. `strike_nest`: orbital damage nest trừ z<0 ngoài vùng nước (bê tông
+  chắn). Nest dưới mặt đất: trace chết trên slab → poke damage trực tiếp khi
+  trong tầm swing. Siege mode target nest thẳng (forced_nest trước fight).
+  Bẫy: ADJ cũ hand-kept link 20–40k straight → bot zigzag stuck; thay bằng
+  adjacency runtime LINK_R 22000. Verify siege 300s: 3× `[nest] destroyed`
+  + `hunters win: every nest is down` + water-hides log + grind credits.
 - Slice 49 — Hiến tế: quái hiến 1 tổ → biomass dồn → Titan siêu khổng (mất tổ
   + debuff spawn); hunter hiến 1 lò → Mecha triệu hồi.
 - Slice 50 — Blackout: hiến lò → camera/trap tắt, orbital CD dài, trời tối;

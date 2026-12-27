@@ -37,31 +37,32 @@ pub const NODES: [(f32, f32, f32); 22] = [
     (-200.0, 400.0, 100.0),   // 21 corridor gap (y 200..600)
 ];
 
-/// Neighbours per node (no padding: plain slices).
-pub const ADJ: &[&[usize]] = &[
-    &[21, 2, 3, 4, 14], // 0
-    &[21],              // 1
-    &[0],               // 2
-    &[0, 5],            // 3
-    &[0, 5],            // 4
-    &[3, 4, 6, 7],      // 5
-    &[5, 19],           // 6
-    &[5, 8],            // 7
-    &[7, 9],            // 8
-    &[8, 10],           // 9
-    &[9, 11, 13],       // 10
-    &[10, 12],          // 11
-    &[11, 13],          // 12
-    &[12, 10],          // 13
-    &[0, 15],           // 14
-    &[14, 16],          // 15
-    &[15, 17, 18],      // 16
-    &[16, 19],          // 17
-    &[16],              // 18
-    &[6, 17, 20],       // 19
-    &[19],              // 20
-    &[0, 1],            // 21
-];
+/// Link radius for the runtime adjacency: the district layout moved nodes
+/// apart, so a hand-kept table goes stale and straight 40k links make bots
+/// zigzag. Link anything walkable-close instead.
+pub const LINK_R: f32 = 22000.0;
+
+/// Neighbours per node, linked by distance on first use.
+pub fn adj(i: usize) -> &'static [usize] {
+    static CACHE: std::sync::OnceLock<Vec<Vec<usize>>> = std::sync::OnceLock::new();
+    let all = CACHE.get_or_init(|| {
+        (0..NODES.len())
+            .map(|i| {
+                let a = NODES[i];
+                NODES
+                    .iter()
+                    .enumerate()
+                    .filter(|(j, _)| *j != i)
+                    .filter(|(_, n)| {
+                        Vec3::new(n.0, n.1, n.2).distance(Vec3::new(a.0, a.1, a.2)) <= LINK_R
+                    })
+                    .map(|(j, _)| j)
+                    .collect()
+            })
+            .collect()
+    });
+    &all[i]
+}
 
 /// The Scout patrol cycle over node indices: town → street → stairs → roof.
 pub const LOOP: [usize; 16] = [0, 4, 5, 7, 8, 9, 10, 11, 12, 13, 10, 9, 8, 7, 5, 4];
@@ -113,7 +114,7 @@ pub fn hop(pos: Vec3, target: Vec3) -> Option<Vec3> {
             found = true;
             break;
         }
-        for &nb in ADJ[cur] {
+        for &nb in adj(cur) {
             if !seen[nb] {
                 seen[nb] = true;
                 parent[nb] = cur;

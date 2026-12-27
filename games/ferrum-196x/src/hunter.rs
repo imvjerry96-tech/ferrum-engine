@@ -116,6 +116,8 @@ pub struct Hunter {
     /// Throttle for the route log.
     #[state]
     route_log: f32,
+    /// Throttle for the nest tier-resist log.
+    nest_log: f32,
     /// Mind-control: seconds left on the flip (set by the Anomaly).
     #[property(category = "Faction")]
     pub mind_t: f32,
@@ -168,6 +170,7 @@ impl Default for Hunter {
             wp: 0.0,
             answering: false,
             route_log: 0.0,
+            nest_log: 0.0,
             movement: Handle::default(),
             capsule: Handle::default(),
             jump_pressed: 0.0,
@@ -281,10 +284,12 @@ impl Actor for Hunter {
                     crate::skill::STRIKE_DMG,
                     "Anomaly",
                 );
+                let nhits = crate::skill::strike_nest(ctx.world, center, crate::skill::STRIKE_DMG);
                 self.strike_cd = crate::skill::STRIKE_CD;
                 println!(
-                    "[skill] orbital strike: {} anomalies hit, cd {:.0}s",
+                    "[skill] orbital strike: {} anomalies, {} nests hit, cd {:.0}s",
                     hits,
+                    nhits,
                     crate::skill::STRIKE_CD
                 );
             } else if self.bot > 0.5 {
@@ -577,12 +582,10 @@ impl Hunter {
             }
             return;
         }
-        let Some((_, apos)) = fight.or_else(|| {
-            if !siege_forced && pack_near {
-                return None; // hold the line while the pack is close
-            }
-            // Otherwise siege the nearest living nest: F196X_SIEGE forces
-            // this route so headless runs can verify the Hunters' win path.
+        // Siege mode targets the nearest living nest outright (F196X_SIEGE
+        // proves the Hunters' win path headless); otherwise fight first and
+        // siege only when the pack is not close.
+        let forced_nest = if siege_forced {
             ctx.world
                 .actors_of_class("Nest")
                 .into_iter()
@@ -598,7 +601,33 @@ impl Hunter {
                         .partial_cmp(&b.1.distance(me))
                         .unwrap_or(std::cmp::Ordering::Equal)
                 })
-        }) else {
+        } else {
+            None
+        };
+        let Some((tid, apos, is_nest)) = forced_nest
+            .map(|(i, p)| (i, p, true))
+            .or_else(|| fight.map(|(i, p)| (i, p, false)))
+            .or_else(|| {
+                if !siege_forced && pack_near {
+                    return None; // hold the line while the pack is close
+                }
+                ctx.world
+                    .actors_of_class("Nest")
+                    .into_iter()
+                    .filter(|id| {
+                        matches!(
+                            ctx.world.property(*id, "hp"),
+                            Some(Value::Float(h)) if h > 0.0
+                        )
+                    })
+                    .map(|id| (id, ctx.world.actor_transform(id).translation))
+                    .min_by(|a, b| {
+                        a.1.distance(me)
+                            .partial_cmp(&b.1.distance(me))
+                            .unwrap_or(std::cmp::Ordering::Equal)
+                    })
+                    .map(|(i, p)| (i, p, true))
+            }) else {
             return;
         };
         let dir = apos - me;
@@ -608,7 +637,43 @@ impl Hunter {
             // of its own attack range, so the gate leaves room for that.
             if self.cooldown <= 0.0 {
                 self.cooldown = self.attack_cooldown;
-                self.try_attack(ctx, Some(dir / dist.max(1.0)));
+                self.nest_log -= dt;
+                let mut miss = "";
+                if is_nest {
+                    let me = ctx.location();
+                    let in_water = apos.z < 0.0
+                        && apos.distance(crate::anomaly::WATER) <= crate::anomaly::WATER_R;
+                    if apos.z > 400.0 && self.cls != 5.0 && me.z < 250.0 {
+                        miss = "roof nest: jetpack or climb";
+                    } else if in_water && self.cls != 4.0 {
+                        miss = "water hides the nest: laser or orbital";
+                    } else if (apos.z - me.z).abs() > 500.0 {
+                        miss = "out of reach";
+                    }
+                }
+                if miss.is_empty() {
+                    if is_nest {
+                        // Below-grade and roof nests sit out of the trace's
+                        // reach (the ground slab eats the beam), so a nest in
+                        // swing range takes the poke directly.
+                        let cur = match ctx.world.property(tid, "damage") {
+                            Some(Value::Float(v)) => v as f32,
+                            _ => 0.0,
+                        };
+                        ctx.world
+                            .set_property(
+                                tid,
+                                "damage",
+                                &Value::Float(f64::from(cur + self.attack_damage)),
+                            )
+                            .ok();
+                    } else {
+                        self.try_attack(ctx, Some(dir / dist.max(1.0)));
+                    }
+                } else if self.nest_log <= 0.0 {
+                    self.nest_log = 4.0;
+                    println!("[hunter] {}", miss);
+                }
             }
         } else if dist > ROUTE_S {
             // Far target: walk the node graph instead of steering straight

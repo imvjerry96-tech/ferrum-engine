@@ -61,8 +61,8 @@ const SKY_CLIMB: f32 = 350.0;
 /// Shifter: hunters this close see through the disguise.
 const SHIFTER_REVEAL: f32 = 600.0;
 /// Abyssal: the canal it slips under, and the drag damage on a claw.
-const WATER: Vec3 = Vec3::new(0.0, -18000.0, 0.0);
-const WATER_R: f32 = 6000.0;
+pub const WATER: Vec3 = Vec3::new(0.0, -18000.0, 0.0);
+pub const WATER_R: f32 = 6000.0;
 const DRAG_DMG: f32 = 80.0;
 /// Mind-controller: reach, flip duration and cooldown.
 const MIND_R: f32 = 900.0;
