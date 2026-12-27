@@ -64,6 +64,18 @@ pub struct Anomaly {
     pub team: f32,
 
     movement: Handle<CharacterMovement>,
+    /// Seconds of sideways arc left; set when a progress window fails.
+    #[state]
+    arc_t: f32,
+    /// Which way the arc leans: +1 / -1, flips on every re-stuck.
+    #[state]
+    arc_side: f32,
+    /// Clock for the 1.5s progress window.
+    #[state]
+    probe_t: f32,
+    /// Distance to the chase target when the window opened.
+    #[state]
+    probe_dist: f32,
     /// Countdown while this Anomaly lies down between wipes.
     #[state]
     respawn_t: f32,
@@ -88,6 +100,10 @@ impl Default for Anomaly {
             movement: Handle::default(),
             t: 0.0,
             claw: 0.0,
+            arc_t: 0.0,
+            arc_side: 1.0,
+            probe_t: 0.0,
+            probe_dist: 0.0,
             respawn_t: 0.0,
             eat: 0.0,
         }
@@ -218,7 +234,7 @@ impl Anomaly {
                     .partial_cmp(&b.1.distance(me))
                     .unwrap_or(std::cmp::Ordering::Equal)
             });
-        let steer = match nearest {
+        let (dir, tdist) = match nearest {
             Some((id, pos)) if pos.distance(me) <= HUNT_STOP => {
                 // In reach: stop and claw on a cooldown.
                 self.claw -= dt;
@@ -231,11 +247,44 @@ impl Anomaly {
                         .ok();
                     println!("[anomaly] claws hunter: xp={:.0}", self.xp);
                 }
-                Vec3::ZERO
+                (Vec3::ZERO, 0.0)
             }
-            Some((_, pos)) => (pos - me).with_z(0.0).normalize_or_zero(),
-            None => Vec3::new(self.t.sin(), self.t.cos(), 0.0),
+            Some((_, pos)) => {
+                let v = (pos - me).with_z(0.0);
+                (v.normalize_or_zero(), v.length())
+            }
+            None => (Vec3::new(self.t.sin(), self.t.cos(), 0.0), 400.0),
         };
+        // Arc around blockers: poor progress over a 1.5s window leans the
+        // pack sideways for a beat, same trick the Hunters use.
+        let mut steer = dir;
+        if tdist > 0.0 {
+            if self.probe_t <= 0.0 {
+                self.probe_t = 1.5;
+                self.probe_dist = tdist;
+            } else {
+                self.probe_t -= dt;
+                if self.probe_t <= 0.0 {
+                    let progressed = self.probe_dist - tdist;
+                    if progressed < 50.0 {
+                        if std::env::var_os("F196X_STUCKLOG").is_some() {
+                            println!("[pack] stuck: +{:.0}cm in 1.5s", progressed);
+                        }
+                        self.arc_side = -self.arc_side;
+                        self.arc_t = 1.3;
+                    }
+                    self.probe_dist = tdist;
+                    self.probe_t = 1.5;
+                }
+            }
+        }
+        if self.arc_t > 0.0 {
+            self.arc_t -= dt;
+            if std::env::var_os("F196X_NOARC").is_none() && steer != Vec3::ZERO {
+                let perp = Vec3::new(-dir.y, dir.x, 0.0) * self.arc_side;
+                steer = (dir + perp * 0.9).normalize();
+            }
+        }
         if let Some(movement) = ctx.get_mut(self.movement) {
             movement.max_walk_speed = (380.0 + TIER_SPEED * self.tier) * kit(self.cls).0;
             movement.add_input(steer);

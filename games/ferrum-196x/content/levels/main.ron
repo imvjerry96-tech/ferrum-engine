@@ -31,6 +31,10 @@
         (class: "StaticMeshActor", name: "Stair2", location: (2120, 800, 105), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
         (class: "StaticMeshActor", name: "Stair3", location: (2360, 800, 175), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
         (class: "StaticMeshActor", name: "Stair4", location: (2600, 800, 245), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        // Corridor walls with a 400cm gap at y 200..600: the west lane forces
+        // walkers to steer *around* blockers, which is what the arc is for.
+        (class: "StaticMeshActor", name: "CorridorA", location: (-200, -500, 150), scale: (0.6, 14, 3), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.45, 0.45, 0.48)}),
+        (class: "StaticMeshActor", name: "CorridorB", location: (-200, 1100, 150), scale: (0.6, 10, 3), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.45, 0.45, 0.48)}),
         (class: "StaticMeshActor", name: "Stair5", location: (2840, 800, 315), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
         (class: "StaticMeshActor", name: "Stair6", location: (3080, 800, 385), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
         (class: "StaticMeshActor", name: "Stair7", location: (3320, 800, 455), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),

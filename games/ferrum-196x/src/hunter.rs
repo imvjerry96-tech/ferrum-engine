@@ -85,6 +85,18 @@ pub struct Hunter {
     /// Clock for the climb probe (F196X_CLIMB).
     #[state]
     climb_stage: f32,
+    /// Seconds blocked so far; past 1.2 the bot arcs around the blocker.
+    #[state]
+    arc_t: f32,
+    /// Which way the arc leans: +1 / -1, flips on every re-stuck.
+    #[state]
+    arc_side: f32,
+    /// Clock for the 1.5s progress window.
+    #[state]
+    probe_t: f32,
+    /// Distance to the steer target when the window opened.
+    #[state]
+    probe_dist: f32,
     movement: Handle<CharacterMovement>,
     capsule: Handle<Capsule>,
     #[state]
@@ -113,6 +125,10 @@ impl Default for Hunter {
             cls: 0.0,
             team: 0.0,
             climb_stage: 0.0,
+            arc_t: 0.0,
+            arc_side: 1.0,
+            probe_t: 0.0,
+            probe_dist: 0.0,
             movement: Handle::default(),
             capsule: Handle::default(),
             jump_pressed: 0.0,
@@ -208,7 +224,7 @@ impl Actor for Hunter {
         }
         // Bot Hunters: the faction's other half fights without a mouse.
         if self.bot > 0.5 {
-            self.bot_ai(ctx);
+            self.bot_ai(ctx, dt);
         }
     }
 
@@ -302,7 +318,7 @@ impl Hunter {
     }
 
     /// Bot Hunter: steer at the nearest Anomaly and swing when in reach.
-    fn bot_ai(&mut self, ctx: &mut Ctx) {
+    fn bot_ai(&mut self, ctx: &mut Ctx, dt: f32) {
         let me = ctx.location();
         // F196X_CLIMB walks a bot up the KioskEast stairs to prove the
         // vertical slice: stair mouth first, roof second.
@@ -326,9 +342,8 @@ impl Hunter {
                 roof
             };
             let dir = target - me;
-            if let Some(movement) = ctx.get_mut(self.movement) {
-                movement.add_input(dir / dir.length().max(1.0));
-            }
+            let tdist = dir.length();
+            self.steer(ctx, dir / tdist.max(1.0), dt, tdist);
             return;
         }
         let near = ctx
@@ -373,8 +388,46 @@ impl Hunter {
                 self.cooldown = self.attack_cooldown;
                 self.try_attack(ctx, Some(dir / dist.max(1.0)));
             }
-        } else if let Some(movement) = ctx.get_mut(self.movement) {
-            movement.add_input(dir / dist);
+        } else {
+            self.steer(ctx, dir / dist, dt, dist);
+        }
+    }
+
+    /// Steer toward `dir` at a target `tdist` away, arcing around whatever
+    /// keeps blocking us: a wall slide keeps velocity up but never gets the
+    /// bot *around* the blocker, so poor progress over a 1.5s window flips
+    /// the bot into a sideways arc for a beat.
+    fn steer(&mut self, ctx: &mut Ctx, dir: Vec3, dt: f32, tdist: f32) {
+        if self.probe_t <= 0.0 {
+            self.probe_t = 1.5;
+            self.probe_dist = tdist;
+        } else {
+            self.probe_t -= dt;
+            if self.probe_t <= 0.0 {
+                let progressed = self.probe_dist - tdist;
+                if progressed < 50.0 {
+                    if std::env::var_os("F196X_STUCKLOG").is_some() {
+                        println!("[bot] stuck: +{:.0}cm in 1.5s", progressed);
+                    }
+                    self.arc_side = -self.arc_side;
+                    self.arc_t = 1.3;
+                }
+                self.probe_dist = tdist;
+                self.probe_t = 1.5;
+            }
+        }
+        let mut steer = dir;
+        if self.arc_t > 0.0 {
+            if std::env::var_os("F196X_NOARC").is_none() {
+                self.arc_t -= dt;
+                let perp = Vec3::new(-dir.y, dir.x, 0.0) * self.arc_side;
+                steer = (dir + perp * 0.9).normalize();
+            } else {
+                self.arc_t -= dt;
+            }
+        }
+        if let Some(movement) = ctx.get_mut(self.movement) {
+            movement.add_input(steer);
         }
     }
 

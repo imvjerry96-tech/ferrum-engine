@@ -230,8 +230,20 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   "NEST 250 BIOMASS 10"; siege+F196X_BIOMASS=100000 → vision "HUNTERS WIN"
   + "NEST 0 BIOMASS 150"; `--check` pass.
 
+## Slice 18 — avoidance steering (arc quanh blocker)  [Done]
+- `steer()` trong `hunter.rs` + logic arc copy sang `anomaly.rs`: stuck =
+  progress kém (<50cm/cửa sổ 1.5s tới target — velocity-based fail vì
+  wall-slide vẫn giữ velocity) → flip `arc_side` + arc ngang 1.3s.
+- Map: `CorridorA/B` — hai tường ở x=-200 chừa khe 400cm (y 200..600):
+  lane tây buộc walker phải steer quanh blocker thay vì dán tường.
+- Knob: `F196X_STUCKLOG` (log stuck), `F196X_NOARC` (tắt arc, giữ detector).
+- Verify A/B 90s trên corridor map: no-arc 35 stuck / 111 kills; arc
+  9 stuck / 190 kills (stuck −74%, kills +71%); cả hai run
+  `hunters win: every nest is down`; regression `--check` pass.
+
 ### [To Do]
-- Slice 18 — navmesh pathfinding đô thị hoặc avoidance steering cho bot.
+- Slice 19 — map đọc theo key art: elevated highway + nest cluster +
+  nhà máy phát sáng (objective biomass).
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)
