@@ -49,6 +49,8 @@ pub struct Match {
     mecha_called: bool,
     /// One anomaly nest sacrificed into the surge, at most.
     sac_a_done: bool,
+    /// One-shot flag for the F196X_RIDE knob.
+    ride_done: bool,
     /// One reactor burned to call the mecha in, at most.
     sac_h_done: bool,
     /// Slice 50 hook: a burned reactor blacks the district out.
@@ -161,6 +163,15 @@ impl Actor for Match {
                 )
             })
             .count();
+        // F196X_RIDE: possess the nearest car at kickoff so headless runs can
+        // watch the drive math (ram/runover) without a player at the wheel.
+        if std::env::var_os("F196X_RIDE").is_some() && !self.ride_done {
+            self.ride_done = true;
+            if let Some(car) = ctx.world.actors_of_class("Car").first().copied() {
+                println!("[match] ride knob: possessing the car");
+                ctx.world.possess(car);
+            }
+        }
         // The dump's trump card: protect the nests, or sacrifice one into a
         // biomass surge that feeds the titan. F196X_SAC=A forces it headless.
         let sac_a = std::env::var("F196X_SAC").map(|v| v == "A" || v == "AH").unwrap_or(false);

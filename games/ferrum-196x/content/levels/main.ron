@@ -139,6 +139,6 @@
         (class: "Hunter", name: "HunterBot7", location: (1000, 22200, 100), properties: {"bot": 1.0, "cls": 6.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
 
         // The district car: stands within tap-in range of the Hunter's start.
-        (class: "Car", name: "CarA", location: (400, 23000, 80), scale: (2.2, 1.1, 0.7)),
+        (class: "Car", name: "CarA", location: (0, -3000, 80), scale: (2.2, 1.1, 0.7)),
     ],
 )

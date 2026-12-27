@@ -600,6 +600,14 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   khi class Rifle. Mecha-vs-Titan: `F196X_SAC=AH` → surge → `behemoth rises`
   + `[mecha] trading blows with the titan (hp 60→20→-20)` = mecha thắng.
   Nhận xét nhỏ: spring-arm camera kẹp trong capsule player (cosmetic).
+- Slice 52 — Car enter/drive/exit: **[Done]**. Mount/dismount wire sẵn từ slice
+  cũ (Drive=E, ENTER_RANGE 250, possess/exit + spring arm trên thân xe).
+  Verify: `enters the car` + `speed=900 ema=913` + `hunter exits at` (knob
+  AUTODRIVE + AUTOEXIT). Knob mới `F196X_RIDE`: referee possess xe one-shot
+  at started — bẫy: cửa sổ `t < 3` chết vì started gate mở muộn. Ram:
+  xe possesed lao qua disc channeler giữa plant = 15× `[car] rams an anomaly`;
+  runover citizen dùng cùng speed gate nhưng citizen xa nên chưa prove trong
+  run. CarA đậu (200,23900) cạnh player start.
 
 ## Slice 32 — biomass = devour + channel  [Done]
 - Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass
