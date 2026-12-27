@@ -82,9 +82,20 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   `ActionState` giữ vector ở `.value` → `move_steer.value.x/y`.
 - Ghi chú: citizen wander có thể ghim xe (emergent) — slice sau: xe cán citizen.
 
+## Slice 6 — 3 Anomaly + tier tiến hóa  [Done]
+- `anomaly.rs`: property `tier` (0/1/2); tick check biomass: `TIER2_XP 100`,
+  `TIER3_XP 250` → tier+1, `max_hp += 50`, heal full; claw damage
+  `CLAW_DAMAGE + 5*tier`; walk speed `380 + 60*tier`.
+- Level: AnomalyB (-1200,800,100) + AnomalyC (600,1400,100) — pack 3 con.
+- `main.rs`: status hiện `Anomaly t<tier> hp/xp`.
+- Verify headless 30s: cả 3 con `[anomaly] evolves to tier 1 (xp=100)` từ
+  devour citizen (25/bite) + claw (10/hit); xp cao nhất reached 175 trong 30s
+  (tier 2 cùng code path, cần 250).
+- Citizen respawn vô hạn = biomass tái tạo (đúng GDD: ăn thịt người → sinh khối).
+
 ### [To Do]
-- Slice 6 — 3 Anomaly + tier tiến hóa (GDD: ăn biomass → evolve).
 - Slice 7 — in-game HUD (hp/xp bars; title bar status đã có).
+- Slice 8 — xe cán citizen (squash) khi speed cao.
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)

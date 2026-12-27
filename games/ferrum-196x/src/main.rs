@@ -71,8 +71,9 @@ fn status(world: &World) -> String {
     for id in world.actors_of_class("Anomaly") {
         if let Some(Value::Float(hp)) = world.property(id, "hp")
             && let Some(Value::Float(xp)) = world.property(id, "xp")
+            && let Some(Value::Float(tier)) = world.property(id, "tier")
         {
-            line += &format!("  Anomaly hp {hp:.0}  xp {xp:.0}");
+            line += &format!("  Anomaly t{tier:.0} hp {hp:.0}  xp {xp:.0}");
         }
     }
     line

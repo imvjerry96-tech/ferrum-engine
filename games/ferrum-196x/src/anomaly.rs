@@ -28,6 +28,14 @@ const EAT_DAMAGE: f32 = 100.0;
 const EAT_XP: f32 = 25.0;
 /// Seconds between bites.
 const EAT_COOLDOWN: f32 = 2.0;
+/// Experience needed to reach tier 2 and tier 3.
+const TIER2_XP: f32 = 100.0;
+const TIER3_XP: f32 = 250.0;
+/// Extra hit points and claw damage per tier.
+const TIER_HP: f32 = 50.0;
+const TIER_DAMAGE: f32 = 5.0;
+/// Extra walk speed per tier, cm per second.
+const TIER_SPEED: f32 = 60.0;
 
 #[derive(Object)]
 pub struct Anomaly {
@@ -42,6 +50,9 @@ pub struct Anomaly {
     /// Biomass score: the hunt feeds it, death costs it.
     #[property(category = "Health", min = 0.0)]
     pub xp: f32,
+    /// Evolution tier: 0 base, 1 and 2 unlock with enough biomass.
+    #[property(category = "Health", min = 0.0)]
+    pub tier: f32,
 
     movement: Handle<CharacterMovement>,
     /// Patrol clock: drives the wander direction when no Hunter is near.
@@ -59,6 +70,7 @@ impl Default for Anomaly {
             max_hp: 100.0,
             damage: 0.0,
             xp: 0.0,
+            tier: 0.0,
             movement: Handle::default(),
             t: 0.0,
             claw: 0.0,
@@ -105,6 +117,14 @@ impl Actor for Anomaly {
             println!("[anomaly] died: xp={:.0}, wakes at the nest", self.xp);
             ctx.world.teleport(ctx.actor, Transform::at(RESPAWN));
             return;
+        }
+        // Biomass buys evolution: more hit points, sharper claws, longer legs.
+        let next_tier = if self.tier < 1.0 { TIER2_XP } else { TIER3_XP };
+        if self.tier < 2.0 && self.xp >= next_tier {
+            self.tier += 1.0;
+            self.max_hp += TIER_HP;
+            self.hp = self.max_hp;
+            println!("[anomaly] evolves to tier {:.0} (xp={:.0})", self.tier, self.xp);
         }
         self.hunt(ctx, dt);
     }
@@ -157,8 +177,9 @@ impl Anomaly {
                 if self.claw <= 0.0 {
                     self.claw = CLAW_COOLDOWN;
                     self.xp += CLAW_XP;
+                    let damage = CLAW_DAMAGE + TIER_DAMAGE * self.tier;
                     ctx.world
-                        .set_property(id, "damage", &Value::Float(f64::from(CLAW_DAMAGE)))
+                        .set_property(id, "damage", &Value::Float(f64::from(damage)))
                         .ok();
                     println!("[anomaly] claws hunter: xp={:.0}", self.xp);
                 }
@@ -168,6 +189,7 @@ impl Anomaly {
             None => Vec3::new(self.t.sin(), self.t.cos(), 0.0),
         };
         if let Some(movement) = ctx.get_mut(self.movement) {
+            movement.max_walk_speed = 380.0 + TIER_SPEED * self.tier;
             movement.add_input(steer);
         }
     }

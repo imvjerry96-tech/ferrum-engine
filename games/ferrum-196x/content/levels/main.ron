@@ -31,6 +31,9 @@
 
         // The first Anomaly: hunts the Hunter, dies, wakes at the nest.
         (class: "Anomaly", name: "AnomalyA", location: (1200, 600, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
+        // The pack: three Anomalies feed on the district's biomass.
+        (class: "Anomaly", name: "AnomalyB", location: (-1200, 800, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
+        (class: "Anomaly", name: "AnomalyC", location: (600, 1400, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
 
         // Civilians: CitizenA sits on the Anomaly's approach lane to the Hunter.
         (class: "Citizen", name: "CitizenA", location: (600, 300, 100)),
