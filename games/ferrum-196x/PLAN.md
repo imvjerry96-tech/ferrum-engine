@@ -974,6 +974,14 @@ Gap (phải build):
   (shared lowest-z target + mass override + nest 100 + CHANNEL_XP 0.12)
   holds 2/3 nests; the 3rd roof never receives the pack.
 
+## Slice 84/85 — Siege poke from any distance: [HUNTERS WIN]
+- hunter.rs:799 — the nest poke was gated on `miss.is_empty()` (reach/water/
+  roof gates), so only the ~1 bot past the gates damaged the nest. Now
+  `miss.is_empty() || (siege_forced && is_nest)`: every siege bot pokes the
+  shared nest from range. 900s SIEGE → **hunters win: every nest is down at
+  t=188** (biomass 172, far from 500). Both lines proven: anomalies win
+  (biomass 500) and hunters win (all nests down).
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.

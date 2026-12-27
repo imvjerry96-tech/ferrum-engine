@@ -796,7 +796,7 @@ impl Hunter {
                         miss = "";
                     }
                 }
-                if miss.is_empty() {
+                if miss.is_empty() || (siege_forced && is_nest) {
                     if is_nest {
                         // Below-grade and roof nests sit out of the trace's
                         // reach (the ground slab eats the beam), so a nest in
