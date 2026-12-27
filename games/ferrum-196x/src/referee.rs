@@ -14,6 +14,10 @@ const LOBBY_S: f32 = 8.0;
 const BIOMASS_WIN: f32 = 800.0;
 /// Biomass that calls the mecha in for the plant duel.
 const MECHA_BIO: f32 = 500.0;
+/// Anomaly sacrifice: the pack banks this much before giving up a nest.
+const SAC_BIO: f32 = 600.0;
+/// Biomass the sacrificed nest dumps into the pack (trips the titan gate).
+const SAC_SURGE: f32 = 250.0;
 
 /// Tech-tree kit prices: the Rifle is free, the rest are funded by credits.
 fn kit_cost(cls: f32) -> f32 {
@@ -41,6 +45,12 @@ pub struct Match {
     /// True once the mecha has been called in.
     #[state]
     mecha_called: bool,
+    /// One anomaly nest sacrificed into the surge, at most.
+    sac_a_done: bool,
+    /// One reactor burned to call the mecha in, at most.
+    sac_h_done: bool,
+    /// Slice 50 hook: a burned reactor blacks the district out.
+    pub blacked: bool,
     /// True once the F196X_WIPE dev sweep has zeroed the pack.
     #[state]
     wipe_done: bool,
@@ -149,12 +159,72 @@ impl Actor for Match {
                 )
             })
             .count();
+        // The dump's trump card: protect the nests, or sacrifice one into a
+        // biomass surge that feeds the titan. F196X_SAC=A forces it headless.
+        let sac_a = std::env::var("F196X_SAC").map(|v| v == "A").unwrap_or(false);
+        if !self.sac_a_done
+            && self.t >= 20.0
+            && (sac_a || biomass >= SAC_BIO)
+            && nests >= 2
+        {
+            let alive: Vec<_> = ctx
+                .world
+                .actors_of_class("Nest")
+                .into_iter()
+                .filter(|id| {
+                    matches!(
+                        ctx.world.property(*id, "hp"),
+                        Some(Value::Float(h)) if h > 0.0
+                    )
+                })
+                .collect();
+            let weakest = alive.iter().min_by(|a, b| {
+                    let ha = ctx.world.property(**a, "hp").and_then(|v| match v {
+                        Value::Float(h) => Some(h),
+                        _ => None,
+                    });
+                    let hb = ctx.world.property(**b, "hp").and_then(|v| match v {
+                        Value::Float(h) => Some(h),
+                        _ => None,
+                    });
+                    ha.partial_cmp(&hb).unwrap_or(std::cmp::Ordering::Equal)
+                });
+            if let Some(id) = weakest {
+                ctx.world.set_property(*id, "hp", &Value::Float(0.0)).ok();
+                // The surge lands on one pack member: the titan gate sums
+                // team biomass, so one big share trips it just the same.
+                if let Some(a) = ctx.world.actors_of_class("Anomaly").first().copied() {
+                    let cur = match ctx.world.property(a, "biomass") {
+                        Some(Value::Float(v)) => v as f32,
+                        _ => 0.0,
+                    };
+                    ctx.world
+                        .set_property(a, "biomass", &Value::Float(f64::from(cur + SAC_SURGE)))
+                        .ok();
+                }
+                println!("[match] nest sacrificed: the pack feeds the surge");
+                self.sac_a_done = true;
+            }
+        }
+        // Hunter sacrifice: key 8 burns a reactor to call the mecha in early;
+        // F196X_SAC=H forces it headless. Slice 50 hangs the blackout here.
+        let sac_h = std::env::var("F196X_SAC").map(|v| v == "H").unwrap_or(false);
+        if !self.sac_h_done
+            && self.t >= 20.0
+            && (sac_h || ctx.world.input.action("Sacrifice").active)
+        {
+            self.sac_h_done = true;
+            self.blacked = true;
+            ctx.world
+                .spawn(support::Mecha::default(), Transform::at(Vec3::new(0.0, 0.0, 400.0)));
+            println!("[match] reactor sacrificed: mecha called in");
+        }
         // Late-game call-in: once the line crosses the threshold the mecha
         // lands at the plant and duels whatever titan is up.
         if biomass >= MECHA_BIO && !self.mecha_called {
             self.mecha_called = true;
             ctx.world
-                .spawn(support::Mecha::default(), Transform::at(Vec3::new(6800.0, 200.0, 400.0)));
+                .spawn(support::Mecha::default(), Transform::at(Vec3::new(0.0, 0.0, 400.0)));
             println!("[match] mecha called in: the plant duel begins");
         }
         // The match line on the HUD: nest health, biomass and the clock.

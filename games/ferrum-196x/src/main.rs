@@ -72,6 +72,7 @@ fn bind_input(input: &mut PlayerInput) {
     // Lobby: class picks and the start gate (keys 1-7 and Space).
     input.bind("Class1", "1", Vec2::X).bind("Class2", "2", Vec2::X).bind("Class3", "3", Vec2::X);
     input.bind("Class4", "4", Vec2::X).bind("Class5", "5", Vec2::X).bind("Class6", "6", Vec2::X).bind("Class7", "7", Vec2::X);
+    input.bind("Sacrifice", "8", Vec2::X);
     input.bind("Skill", "f", Vec2::X);
     input.bind("Start", "SpaceBar", Vec2::X);
 }

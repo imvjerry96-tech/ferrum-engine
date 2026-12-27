@@ -581,8 +581,12 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   Bẫy: ADJ cũ hand-kept link 20–40k straight → bot zigzag stuck; thay bằng
   adjacency runtime LINK_R 22000. Verify siege 300s: 3× `[nest] destroyed`
   + `hunters win: every nest is down` + water-hides log + grind credits.
-- Slice 49 — Hiến tế: quái hiến 1 tổ → biomass dồn → Titan siêu khổng (mất tổ
-  + debuff spawn); hunter hiến 1 lò → Mecha triệu hồi.
+- Slice 49 — Hiến tế: **[Done]**. Quái: team biomass ≥ 600 (hoặc `F196X_SAC=A`)
+  → tổ yếu nhất hiến → surge +250 biomass dồn lên 1 pack member → gate Titan
+  250 trip sớm (`nest sacrificed` + `behemoth rises`). Hunter: phím 8 / action
+  Sacrifice (hoặc `F196X_SAC=H`) → `reactor sacrificed: mecha called in` +
+  state `blacked` (mồi blackout slice 50). Fix kèm: mecha spawn về (0,0,400).
+  Verify: SAC=A 120s + SAC=H 60s fire đúng 3 dòng log.
 - Slice 50 — Blackout: hiến lò → camera/trap tắt, orbital CD dài, trời tối;
   lò còn lại = điều kiện thua duy nhất.
 
