@@ -801,6 +801,15 @@ Gap (phải build):
 - Open: natural plague spits still 0 (spit system proven via F196X_SPIT
   fixture); the plague camp/movement is the remaining gap.
 
+## Slice 64 — Plague natural spit: [Done]
+- Two root causes found by probe: (1) the natural Spit was spawned with
+  `target: None` — it flew to nothing; (2) `spit_t` was set to 2.2 on fire
+  but never decremented, so the plague fired once and never again.
+- Fix: spawn with `target: Some(hunter)` and tick the cooldown down.
+- Measured 300s fight, no fixture: **14 natural `plague spits on hunter`**
+  (hp 72/20 shown in logs) + 365 kills. Fixture `F196X_SPIT` still 1 hit
+  (no regression).
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.

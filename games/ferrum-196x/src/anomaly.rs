@@ -687,6 +687,9 @@ impl Anomaly {
         // Plague spits launch before the chase early-return: a plague that
         // is already hunting must still throw a projectile at the hunter
         // it is chasing.
+        if self.spit_t > 0.0 {
+            self.spit_t -= dt;
+        }
         if self.cls == 2.0 && self.spit_t <= 0.0 {
             self.spit_t = 2.2;
             let me = ctx.world.actor_transform(ctx.actor).translation;
@@ -699,7 +702,7 @@ impl Anomaly {
             }
             if let Some((h, _)) = best {
                 let _ = ctx.world.spawn(
-                    crate::spit::Spit::default(),
+                    crate::spit::Spit { target: Some(h), ..Default::default() },
                     Transform::at(me + Vec3::new(0.0, 0.0, 120.0)),
                 );
             }
