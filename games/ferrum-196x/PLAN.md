@@ -132,9 +132,26 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 - Faction primitive: tạm dùng class-based targeting (Hunter↔Anomaly đối
   nhau sẵn); team system thật để slice sau nếu cần nhiều phe.
 
+## Slice 10 — win condition: referee + nest có thể bị phá  [Done]
+- `referee.rs` (class `Match`): scoreboard `[match] t= nests= anomalies=
+  biomass=` mỗi 5s; Hunters win khi mọi nest chết; Anomalies win khi
+  biomass (tổng xp) ≥ 300; knob `F196X_BIOMASS` nâng ngưỡng để probe.
+- `nest.rs` (class `Nest`): sphere + hp/max_hp/damage; tick apply damage
+  → hp ≤ 0 → `world.destroy` + `[nest] destroyed`. Level: `Mesh.collision:
+  true` (thiếu collider = nest bất tử, trace xuyên qua).
+- `bot_ai`: SIEGE_RANGE 600 — hết Anomaly gần thì siege nest; gate swing
+  `attack_range + 150` (bot áp collider lớn dừng thiếu một body-radius);
+  trace bắt đầu 400cm sau eye, clamp z ≥ 40 (origin chìm dưới ground slab
+  → trace hit slab trước → damage poke vào ground, nest không bao giờ
+  trúng). `F196X_SIEGE` ép đường siege.
+- Verify headless: biomass win (`biomass 305`, t≈16) + hunters win
+  (`[nest] destroyed` → `[match] hunters win`, t≈10 sau khi bots tới nest)
+  + regression 30s thường: 184 dòng combat 2 chiều còn nguyên.
+- Probe (nest hp / bot target / trace miss) đã dọn sạch.
+
 ### [To Do]
-- Slice 10 — team/faction primitive + win condition (GDD: Hunters phá Nest
-  hoặc diệt đội hình Quái; Anomalies biomass → chiếm Nhà máy).
+- Slice 11 — HUD trận: nest hp + biomass + đồng hồ lên widget UI (hud.ron
+  đã có slot giá trị từ slice 7).
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)

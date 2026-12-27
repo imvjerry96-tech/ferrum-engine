@@ -1,0 +1,54 @@
+//! The Anomaly nest: a red sphere the Hunters can grind down. Every nest
+//! turned to rubble wins the match for the Hunters.
+use ferrum_engine::{Actor, Ctx, Handle, Object, components::StaticMesh};
+
+/// Hit points a nest spawns with unless the level says otherwise.
+const MAX_HP: f32 = 250.0;
+
+#[derive(Object)]
+pub struct Nest {
+    /// Hit points left; zero and the nest is rubble.
+    #[property(category = "Health", min = 0.0)]
+    pub hp: f32,
+    /// Health the nest spawns with.
+    #[property(category = "Health", min = 0.0)]
+    pub max_hp: f32,
+    /// Damage poked in this tick by swings or car rams.
+    #[property(category = "Health", min = 0.0)]
+    pub damage: f32,
+    mesh: Handle<StaticMesh>,
+}
+
+impl Default for Nest {
+    fn default() -> Self {
+        Self {
+            hp: MAX_HP,
+            max_hp: MAX_HP,
+            damage: 0.0,
+            mesh: Handle::default(),
+        }
+    }
+}
+
+impl Actor for Nest {
+    fn construct(&mut self, ctx: &mut Ctx) {
+        self.mesh = ctx.add(
+            "Mesh",
+            StaticMesh {
+                mesh: "Sphere".into(),
+                ..Default::default()
+            },
+        );
+    }
+
+    fn tick(&mut self, ctx: &mut Ctx, _dt: f32) {
+        if self.damage > 0.0 {
+            self.hp -= self.damage;
+            self.damage = 0.0;
+        }
+        if self.hp <= 0.0 {
+            println!("[nest] destroyed");
+            ctx.world.destroy(ctx.actor);
+        }
+    }
+}

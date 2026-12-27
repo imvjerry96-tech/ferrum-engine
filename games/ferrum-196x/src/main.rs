@@ -4,6 +4,8 @@ mod anomaly;
 mod car;
 mod citizen;
 mod hunter;
+mod nest;
+mod referee;
 
 use std::process::ExitCode;
 
@@ -33,6 +35,8 @@ fn register(classes: &mut ClassRegistry) {
     classes.register::<anomaly::Anomaly>();
     classes.register::<citizen::Citizen>();
     classes.register::<car::Car>();
+    classes.register::<nest::Nest>();
+    classes.register::<referee::Match>();
 }
 
 /// Which keys do what.

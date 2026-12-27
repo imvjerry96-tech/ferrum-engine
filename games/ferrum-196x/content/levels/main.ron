@@ -27,7 +27,9 @@
         (class: "StaticMeshActor", name: "KioskEast", location: (4200, 800, 300), scale: (8, 10, 6), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.78, 0.60, 0.30)}),
 
         // The nest: a red placeholder until Phase 3 builds it properly.
-        (class: "StaticMeshActor", name: "Nest", location: (4400, -1400, 300), scale: (6, 6, 6), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12)}),
+        (class: "Nest", name: "Nest", location: (4400, -1400, 300), scale: (6, 6, 6), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true, "hp": 250.0, "max_hp": 250.0}),
+        // The referee calls the match: nests down, or biomass across the line.
+        (class: "Match", name: "Match"),
 
         // The first Anomaly: hunts the Hunter, dies, wakes at the nest.
         (class: "Anomaly", name: "AnomalyA", location: (1200, 600, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0}),

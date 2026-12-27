@@ -16,6 +16,9 @@ const START: Vec3 = Vec3::new(0.0, 0.0, 100.0);
 const ARRIVE: f32 = 200.0;
 /// How close the Hunter must stand to tap into a car.
 const ENTER_RANGE: f32 = 250.0;
+/// How close an Anomaly must be for a bot to fight it instead of sieging
+/// the nearest nest.
+const SIEGE_RANGE: f32 = 600.0;
 
 /// A jump pressed slightly too early still counts on landing.
 const JUMP_MEMORY: f32 = 0.12;
@@ -241,12 +244,34 @@ impl Hunter {
                     .partial_cmp(&b.1.distance(me))
                     .unwrap_or(std::cmp::Ordering::Equal)
             });
-        let Some((_, apos)) = near else {
+        let Some((_, apos)) = near.filter(|(_, p)| {
+            std::env::var_os("F196X_SIEGE").is_none() && p.distance(me) < SIEGE_RANGE
+        }).or_else(|| {
+            // Otherwise siege the nearest living nest: F196X_SIEGE forces
+            // this route so headless runs can verify the Hunters' win path.
+            ctx.world
+                .actors_of_class("Nest")
+                .into_iter()
+                .filter(|id| {
+                    matches!(
+                        ctx.world.property(*id, "hp"),
+                        Some(Value::Float(h)) if h > 0.0
+                    )
+                })
+                .map(|id| (id, ctx.world.actor_transform(id).translation))
+                .min_by(|a, b| {
+                    a.1.distance(me)
+                        .partial_cmp(&b.1.distance(me))
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
+        }) else {
             return;
         };
         let dir = apos - me;
         let dist = dir.length();
-        if dist < self.attack_range {
+        if dist < self.attack_range + 150.0 {
+            // A bot pressed against a big collider stops a body-radius short
+            // of its own attack range, so the gate leaves room for that.
             if self.cooldown <= 0.0 {
                 self.cooldown = self.attack_cooldown;
                 self.try_attack(ctx, Some(dir / dist.max(1.0)));
@@ -281,8 +306,16 @@ impl Hunter {
                 fallback
             }
         });
-        let to = eye + dir * self.attack_range;
-        let Some(hit) = ctx.world.physics.line_trace(eye, to, Some(ctx.actor.to_bits())) else {
+        // Start the trace well behind the eye: a bot pressed against a big
+        // collider (the nest sphere) stands with its eye near the mesh, and
+        // a trace starting inside never sees a front face.
+        let mut from = eye - dir * 400.0;
+        // Keep the trace origin above the ground slab: with an upward pitch
+        // the pulled-back origin sinks below z=0 and the trace hits the
+        // slab first, poking damage into the ground instead of the target.
+        from.z = from.z.max(40.0);
+        let to = from + dir * (self.attack_range + 700.0);
+        let Some(hit) = ctx.world.physics.line_trace(from, to, Some(ctx.actor.to_bits())) else {
             return;
         };
         if hit.owner == 0 {
