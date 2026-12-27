@@ -401,8 +401,20 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 - Chờ feedback người chơi để tune pace (slice 32).
 
 ### [To Do]
-- Slice 32 — tune pace từ playtest thật: biomass 71 @t=38 (~4.5 phút win nếu
+- Slice 33 — tune pace từ playtest thật: biomass 71 @t=38 (~4.5 phút win nếu
   uncontested) vs nest grind gated; đọc feedback + log trận của user.
+
+## Slice 32 — biomass = devour + channel  [Done]
+- Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass
+  (win ~2 phút, GDD 15-20). Root cause: referee Σ xp của anomaly.
+- Fix: property `biomass` riêng trên Anomaly — devour (+EAT_XP 60) và channel
+  (+1/s mỗi channeler) mới đếm; claw xp (10→2) chỉ feed tier tiến hóa.
+- Crowd channel linear: biomass += base rate mỗi channeler (n × 1/s), KHÔNG
+  bình phương (n × n) — xp tier vẫn giữ crowd boost.
+- Verify headless 120s: 2.9/s với crowd 3 guard (win 800 ≈ 4.6 phút nếu giữ
+  crowd; solo guard 13 phút) — contest lever = giết guard giảm n.
+- Trận window đầu kết thúc thật: `anomalies win: biomass 500` (binary cũ) —
+  biomass line end-to-end trong window mode ✓.
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)

@@ -9,7 +9,7 @@ use ferrum_engine::{Actor, Ctx, Object, Value, World};
 const LOBBY_S: f32 = 8.0;
 
 /// Biomass the Anomalies need to win the match.
-const BIOMASS_WIN: f32 = 500.0;
+const BIOMASS_WIN: f32 = 800.0;
 /// Seconds between scoreboard lines.
 const LOG_EVERY: f32 = 5.0;
 
@@ -64,8 +64,8 @@ impl Actor for Match {
             {
                 anomalies += 1;
             }
-            if let Some(Value::Float(xp)) = ctx.world.property(id, "xp") {
-                biomass += xp as f32;
+            if let Some(Value::Float(b)) = ctx.world.property(id, "biomass") {
+                biomass += b as f32;
             }
         }
         let nests = ctx

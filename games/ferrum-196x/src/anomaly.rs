@@ -25,7 +25,7 @@ const HUNT_STOP: f32 = 150.0;
 /// Hit points per claw.
 const CLAW_DAMAGE: f32 = 10.0;
 /// Experience per claw (GDD: the hunt feeds the Anomaly).
-const CLAW_XP: f32 = 10.0;
+const CLAW_XP: f32 = 2.0;
 /// Seconds between claws.
 const CLAW_COOLDOWN: f32 = 1.0;
 /// Distance at which a citizen counts as edible.
@@ -50,7 +50,7 @@ fn plant_range() -> f32 {
 /// Hit points per bite — citizens go down in one.
 const EAT_DAMAGE: f32 = 100.0;
 /// Experience per citizen devoured.
-const EAT_XP: f32 = 25.0;
+const EAT_XP: f32 = 60.0;
 /// Seconds between bites.
 const EAT_COOLDOWN: f32 = 2.0;
 /// Experience needed to reach tier 2 and tier 3.
@@ -109,6 +109,9 @@ pub struct Anomaly {
     eat: f32,
     /// Log throttle for the plant channel.
     channel_t: f32,
+    /// Team biomass score: devours + channels; claw xp feeds tiers only.
+    #[property(category = "Faction")]
+    pub biomass: f32,
 }
 
 impl Default for Anomaly {
@@ -131,6 +134,7 @@ impl Default for Anomaly {
             respawn_t: 0.0,
             eat: 0.0,
             channel_t: 0.0,
+            biomass: 0.0,
         }
     }
 }
@@ -242,6 +246,7 @@ impl Anomaly {
             if self.eat <= 0.0 {
                 self.eat = EAT_COOLDOWN;
                 self.xp += EAT_XP;
+                self.biomass += EAT_XP;
                 ctx.world
                     .set_property(cid, "damage", &Value::Float(f64::from(EAT_DAMAGE)))
                     .ok();
@@ -272,6 +277,9 @@ impl Anomaly {
                 .filter(|id| ctx.world.actor_transform(**id).translation.distance(PLANT) <= range)
                 .count() as f32;
             self.xp += CHANNEL_XP * channelers * dt;
+            // Biomass is a team score: each channeler adds the base rate, so
+            // a crowd is linear (n × 1/s) instead of squared (n × n).
+            self.biomass += CHANNEL_XP * dt;
             self.channel_t -= dt;
             if self.channel_t <= 0.0 {
                 self.channel_t = 2.0;
