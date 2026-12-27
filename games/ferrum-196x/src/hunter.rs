@@ -549,9 +549,26 @@ impl Hunter {
                 !matches!(ctx.world.property(*id, "hidden"), Some(Value::Float(v)) if v > 0.5)
             })
             .min_by(|a, b| {
-                a.1.distance(me)
-                    .partial_cmp(&b.1.distance(me))
-                    .unwrap_or(std::cmp::Ordering::Equal)
+                // Focus-fire: converge on the lowest-HP anomaly within a
+                // focus radius (else nearest) so the pack kills one target
+                // instead of spreading across many.
+                let fa = if a.1.distance(me) < 1500.0 { 0 } else { 1 };
+                let fb = if b.1.distance(me) < 1500.0 { 0 } else { 1 };
+                let ha = match ctx.world.property(a.0, "hp") {
+                    Some(Value::Float(h)) => h,
+                    _ => f64::INFINITY,
+                };
+                let hb = match ctx.world.property(b.0, "hp") {
+                    Some(Value::Float(h)) => h,
+                    _ => f64::INFINITY,
+                };
+                fa.cmp(&fb)
+                    .then(ha.partial_cmp(&hb).unwrap_or(std::cmp::Ordering::Equal))
+                    .then(
+                        a.1.distance(me)
+                            .partial_cmp(&b.1.distance(me))
+                            .unwrap_or(std::cmp::Ordering::Equal),
+                    )
             });
         // Mind-controlled: the flip treats its own faction as the prey.
         let near = if self.mind_t > 0.0 {
