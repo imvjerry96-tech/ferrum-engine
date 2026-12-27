@@ -842,6 +842,15 @@ Gap (phải build):
 - Next: probe when the assault triggers, or let the assault start from the
   first committed hunter (>=3) and/or lower nest HP to make the line land.
 
+## Slice 68 — Assault threshold 3 + nest HP 900: [In, biomass default]
+- hunter.rs assault threshold 5 → 3; nest MAX_HP 1500 → 900 (nest.rs).
+- 600s FIGHT still ends `anomalies win: biomass 500` (263 kills, 279 arrow
+  hits) — the mass-assault branch still doesn't fire early in natural FIGHT;
+  identical totals to slice 67 confirm the branch is not the binding path.
+- Hunter win line IS reachable via the forced siege path (F196X_SIEGE,
+  t≈240-400 from the slice-54 data); natural FIGHT defaults to the biomass
+  line because the pack anchors to the plant.
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.

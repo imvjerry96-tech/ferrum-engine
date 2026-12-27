@@ -693,7 +693,7 @@ impl Hunter {
                                     ctx.world.actor_transform(**h).translation.distance(np) < ENGAGE_R
                                 })
                                 .count() as f32
-                                >= 5.0
+                                >= 3.0
                         });
                     if !assault {
                         return None; // hold the line while the pack is close
