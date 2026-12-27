@@ -5,7 +5,7 @@ use std::{collections::BTreeMap, ops::Mul};
 use ferrum_core::{Quat, Rotator, Vec3};
 use serde::Deserialize;
 
-use crate::{AssetId, Pose, Skeleton, model::other_side};
+use crate::{AssetId, Pose, Skeleton, model::other_side, skeleton::mix};
 
 /// Values at points in time.
 #[derive(Clone, Debug, Default)]
@@ -182,6 +182,21 @@ pub struct ClipText {
     pub other_side: Option<f32>,
 }
 
+/// How a layer meets the pose underneath: added on top, blended in, or
+/// taking over.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum BlendMode {
+    /// The layer's turn multiplies the base and its translation adds.
+    #[default]
+    Additive,
+    /// The sampled layer pose blends into the base by the weight.
+    Mixed,
+    /// The masked joints take the layer pose whole; the weight only gates
+    /// the strip on and off.
+    Replace,
+}
+
 /// One additive pose layer: a clip folded into a base pose, joint by joint.
 /// The window makes it an NLA strip: it plays only between `start` and `end`.
 #[derive(Clone)]
@@ -195,6 +210,8 @@ pub struct Layer {
     pub start: f32,
     /// Seconds into the base clip the strip ends; 0 runs to the end.
     pub end: f32,
+    /// How the layer meets the pose underneath.
+    pub mode: BlendMode,
 }
 
 impl Layer {
@@ -211,8 +228,11 @@ impl Layer {
 }
 
 impl Layer {
-    /// Folds the layer into `pose`: rotations multiply (the layer's turn in
-    /// the base's own space), translations add, both scaled by the weight.
+    /// Folds the layer into `pose` according to its mode. Additive multiplies
+    /// the layer's turn into the base and adds its translation, both scaled by
+    /// the weight; mixed blends the sampled layer pose in by the weight;
+    /// replace takes the masked joints over whole, the weight only gating the
+    /// strip on and off.
     pub fn fold(&self, pose: &mut Pose, skeleton: &Skeleton, time: f32, weight: f32) {
         let Some(local) = self.strip(time) else {
             return;
@@ -227,12 +247,22 @@ impl Layer {
                 continue;
             }
             let d = &delta.0[slot];
-            let rest = &skeleton.joints[slot].rest;
-            // A sampled clip carries the joint's rest in it; the layer only
-            // means to add what the rest does not already say.
-            let turn = Quat::slerp(Quat::IDENTITY, rest.rotation.conjugate() * d.rotation, w);
-            pose.0[slot].rotation = pose.0[slot].rotation * turn;
-            pose.0[slot].translation += (d.translation - rest.translation) * w;
+            match self.mode {
+                BlendMode::Additive => {
+                    let rest = &skeleton.joints[slot].rest;
+                    // A sampled clip carries the joint's rest in it; the layer
+                    // only means to add what the rest does not already say.
+                    let turn = Quat::slerp(Quat::IDENTITY, rest.rotation.conjugate() * d.rotation, w);
+                    pose.0[slot].rotation = pose.0[slot].rotation * turn;
+                    pose.0[slot].translation += (d.translation - rest.translation) * w;
+                }
+                BlendMode::Mixed => {
+                    pose.0[slot] = mix(&pose.0[slot], d, w);
+                }
+                BlendMode::Replace => {
+                    pose.0[slot] = d.clone();
+                }
+            }
         }
     }
 }
@@ -251,6 +281,9 @@ pub struct LayerText {
     pub start: f32,
     #[serde(default)]
     pub end: f32,
+    /// How the layer meets the pose underneath; additive when unset.
+    #[serde(default)]
+    pub mode: BlendMode,
     pub clip: ClipText,
 }
 
@@ -285,6 +318,7 @@ impl LayerText {
             clip,
             start: self.start,
             end: self.end,
+            mode: self.mode,
         })
     }
 }
@@ -512,6 +546,30 @@ mod tests {
         assert_eq!(nod.strip(0.4), None);
         assert_eq!(nod.strip(1.0), Some(0.5));
         assert_eq!(nod.strip(2.0), None);
+    }
+
+    #[test]
+    fn a_mixed_layer_blends_while_a_replace_layer_takes_over() {
+        let skeleton = arm();
+        let layer = |mode: &str, weight: f32| -> Layer {
+            let text = format!(
+                "(name: \"w\", weight: {weight}, mode: {mode}, clip: (duration: 1, turn: {{\"elbow\": [(0, (0, 0, 0)), (1, (0, 90, 0))]}}))"
+            );
+            ron::from_str::<LayerText>(&text).expect("the text parses").build(&skeleton).expect("the layer builds")
+        };
+        // Halfway through a 90-degree turn the elbow sits at 45 degrees: a
+        // quat z of sin(22.5 deg).
+        let bend = |l: &Layer, weight: f32| -> f32 {
+            let mut pose = skeleton.rest_pose();
+            l.fold(&mut pose, &skeleton, 0.5, weight);
+            pose.0[1].rotation.z
+        };
+        let additive = bend(&layer("additive", 1.0), 1.0);
+        let replace = bend(&layer("replace", 0.5), 1.0);
+        let mixed = bend(&layer("mixed", 0.5), 1.0);
+        assert!(additive > 0.3 && additive < 0.45, "additive takes the full turn, got {additive}");
+        assert!(replace > 0.3 && replace < 0.45, "replace takes over regardless of weight, got {replace}");
+        assert!(mixed > 0.1 && mixed < 0.3, "mixed blends halfway, got {mixed}");
     }
 
     #[test]
