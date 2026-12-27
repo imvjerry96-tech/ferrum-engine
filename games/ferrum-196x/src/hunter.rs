@@ -21,6 +21,8 @@ const ENTER_RANGE: f32 = 250.0;
 const SIEGE_RANGE: f32 = 600.0;
 /// Beyond this distance bots route over the waypoint graph, not straight.
 const ROUTE_S: f32 = 4000.0;
+/// A pack within this range holds bots off the nest grind.
+const DISTRACT_S: f32 = 3500.0;
 
 /// A jump pressed slightly too early still counts on landing.
 const JUMP_MEMORY: f32 = 0.12;
@@ -373,6 +375,11 @@ impl Hunter {
                     .partial_cmp(&b.1.distance(me))
                     .unwrap_or(std::cmp::Ordering::Equal)
             });
+        // The pack only lets the nest grind start when it is distracted:
+        // five bots focused on one nest delete it in ~45s, which made the
+        // biomass line (8 min) dead on arrival. Siege is forced by env.
+        let siege_forced = std::env::var_os("F196X_SIEGE").is_some();
+        let pack_near = near.map_or(false, |(_, p)| p.distance(me) < DISTRACT_S);
         // Scouts skirmish from the viaduct: patrol the deck unless an
         // Anomaly is close enough to fight.
         let fight = near.filter(|(_, p)| {
@@ -437,6 +444,9 @@ impl Hunter {
             return;
         }
         let Some((_, apos)) = fight.or_else(|| {
+            if !siege_forced && pack_near {
+                return None; // hold the line while the pack is close
+            }
             // Otherwise siege the nearest living nest: F196X_SIEGE forces
             // this route so headless runs can verify the Hunters' win path.
             ctx.world

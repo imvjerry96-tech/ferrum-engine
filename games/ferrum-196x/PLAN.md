@@ -375,9 +375,23 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 - Ghi chú: BFS còn thừa sức cho graph 22 node — A* đầy đủ để phase graph phình
   (navmesh thật hoặc node auto-place).
 
+## Slice 30 — pace rebalance: nest grind gated by pack distraction  [Done]
+- Trước slice này 5 bot focus một nest = **2/3 nest down @t=43** (normal 180s) →
+  biomass line (~8 phút) chết trước khi kịp thành line; wipe-out line không
+  còn ai chết đủ.
+- `hunter.rs`: `DISTRACT_S = 3500` — pack còn trong bán kính thì bot **hold
+  line** (đi patrol/stand), chỉ grind nest khi pack distracted; `F196X_SIEGE`
+  bypass gate để verify win path headless.
+- A/B normal 120s: gate 2000 → nests=1 @t83; gate 3500 → **nests=2 @t83**,
+  biomass 475 @t83 (cả 2 line cùng chạy tới t≈90), devours=1, combat 100-137.
+- Win lines: biomass ✓ (`F196X_BIOMASS=1` → `anomalies win: biomass 10`);
+  nest ✓ siege 60s 4/4 (destroyed ×3 + win); wipe-out còn chưa fire trong
+  run gần (pack sống) — verify lại ở playtest.
+- Ghi chú: pace bot proxy ~1.5-2 phút/line; pace người thật = slice 31.
+
 ### [To Do]
-- Slice 30 — playtest pass với người thật: pace 3 win line (devour / plant /
-  nest grind) + đọc HUD; tune số từ đo thật thay vì bot proxy.
+- Slice 31 — playtest với người thật: launch window mode (DISPLAY=:0 +
+  XAUTHORITY), cầm chuột 1 trận, đọc pace 3 line + HUD; tune số từ đo thật.
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)
