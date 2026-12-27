@@ -211,8 +211,18 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   screenshot t=4 vision: "LOBBY 1 Scout · 2 Heavy · 3 Rifle · Space to
   start" + HP/XP bottom-left; `--check` pass.
 
+## Slice 16 — win path "diệt đội hình Quái"  [Done]
+- `anomaly.rs`: chết → `respawn_t = 15s` (`#[state]`), countdown trong
+  tick, hết giờ mới wake + teleport về nest; log `died … wakes in 15s` /
+  `wakes at the nest`.
+- `referee.rs`: `anomalies == 0` (cả pack nằm) → `[match] hunters win:
+  the pack is wiped` — cửa sổ 15s là khoảng thở cho wipe-out theo GDD.
+- Verify headless 120s (F196X_BIOMASS=100000 tắt biomass win): 3 con
+  chết trong cửa sổ → `hunters win: the pack is wiped`; regression 30s:
+  212 dòng combat 2 chiều; `--check` pass.
+
 ### [To Do]
-- Slice 16 — navmesh pathfinding đô thị hoặc menu class thật (widget menu).
+- Slice 17 — navmesh pathfinding đô thị hoặc menu class thật (widget menu).
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)

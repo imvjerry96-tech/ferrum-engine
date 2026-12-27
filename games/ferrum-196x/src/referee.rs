@@ -103,6 +103,9 @@ impl Actor for Match {
         if nests == 0 {
             println!("[match] hunters win: every nest is down");
             self.over = true;
+        } else if anomalies == 0 {
+            println!("[match] hunters win: the pack is wiped");
+            self.over = true;
         } else if biomass >= self.biomass_win() {
             println!("[match] anomalies win: biomass {:.0}", biomass);
             self.over = true;

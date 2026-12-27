@@ -7,6 +7,9 @@ use ferrum_engine::{
     components::{Capsule, CharacterMovement, StaticMesh},
 };
 
+/// Seconds an Anomaly stays down: that window is the wipe-out win path.
+const RESPAWN_S: f32 = 15.0;
+
 /// Experience lost when an Anomaly dies (GDD: death costs XP, respawn at nest).
 const XP_PENALTY: f32 = 50.0;
 /// Where a dead Anomaly wakes up: beside the nest, outside its collision
@@ -61,6 +64,9 @@ pub struct Anomaly {
     pub team: f32,
 
     movement: Handle<CharacterMovement>,
+    /// Countdown while this Anomaly lies down between wipes.
+    #[state]
+    respawn_t: f32,
     /// Patrol clock: drives the wander direction when no Hunter is near.
     t: f32,
     /// Seconds until the next claw when in reach.
@@ -82,6 +88,7 @@ impl Default for Anomaly {
             movement: Handle::default(),
             t: 0.0,
             claw: 0.0,
+            respawn_t: 0.0,
             eat: 0.0,
         }
     }
@@ -141,11 +148,22 @@ impl Actor for Anomaly {
             self.damage = 0.0;
             println!("[anomaly] hp={:.0}", self.hp);
         }
+        if self.respawn_t > 0.0 {
+            self.respawn_t -= dt;
+            if self.respawn_t <= 0.0 {
+                self.hp = self.max_hp;
+                println!("[anomaly] wakes at the nest");
+                ctx.world.teleport(ctx.actor, Transform::at(RESPAWN));
+            }
+            return;
+        }
         if self.hp <= 0.0 {
             self.xp = (self.xp - XP_PENALTY).max(0.0);
-            self.hp = self.max_hp;
-            println!("[anomaly] died: xp={:.0}, wakes at the nest", self.xp);
-            ctx.world.teleport(ctx.actor, Transform::at(RESPAWN));
+            self.respawn_t = RESPAWN_S;
+            println!(
+                "[anomaly] died: xp={:.0}, wakes in {:.0}s",
+                self.xp, RESPAWN_S
+            );
             return;
         }
         // Biomass buys evolution: more hit points, sharper claws, longer legs.
