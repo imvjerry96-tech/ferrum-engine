@@ -696,7 +696,7 @@ impl Hunter {
                             .world
                             .actors_of_class("Hunter")
                             .iter()
-                            .filter(|h| ctx.world.actor_transform(**h).translation.distance(pos) < 120.0)
+                            .filter(|h| ctx.world.actor_transform(**h).translation.distance(pos) < 500.0)
                             .count() as f32;
                         println!(
                             "[dbg] siege target nest {:#x} ({:.0},{:.0},{:.0}) hp {:.0} near {:.0} tight {:.0}",

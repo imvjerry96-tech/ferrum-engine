@@ -955,6 +955,12 @@ Gap (phải build):
   bottleneck is the standoff: bots never reach attack range. Next: close the
   standoff / raise the attack range so hunters land on the nest.
 
+## Slice 81 — Attack-range probe: [Root cause: ~1 hunter commits per nest]
+- tight at 500 (= attack_range+150) shows only **1 hunter** in attack position
+  on each nest while 2-3 are merely near (14000). The pack commits ~1 bot to
+  the nest at a time → ~600s/nest. Next: pull the whole siege pack into the
+  shared nest's attack radius instead of one bot closing at a time.
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.
