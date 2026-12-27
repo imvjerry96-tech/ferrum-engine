@@ -104,8 +104,24 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 - Verify: screenshot t=4 → vision: "HP 79 / 100  XP 0" + bar thu 79% — **live**
   (2 Anomaly đang cào Hunter, hp tụt thật). `--check` pass.
 
+## Slice 8 — xe cán citizen + ram Anomaly  [Done]
+- `car.rs`: gate EMA (`speed_ema`, dt*8) > 300:
+  - **Runover**: citizen trong 170cm → damage 100 + `vel *= 0.6`.
+  - **Ram**: Anomaly trong 180cm → damage 40 + shove 160cm (`physics.teleport`
+    body Anomaly) + `vel *= 0.5`.
+- **Arcade integration**: pose ghi bằng `physics.teleport(body, next, rot)`
+  mỗi tick, vel tự giữ (`self.vel`) — physics không đáp lại → hết weld.
+- Root-cause weld (probe `is_awake` + `velocity` readback + elimination):
+  dynamic box + ground slab = friction/contact cliff ở (770,-334): read
+  (0,0,0) exact, awake=true, citizen/anomaly cách 450-590cm, probe pose =
+  "body none" (citizen/anomaly không có physics body). Xe script-driven
+  không còn contact ⇒ không weld, không creep, speed clamp 900 giữ đúng.
+- Verify headless: `[car] runs over a citizen` (t≈0.4, CitizenD trên lane),
+  `[car] rams an anomaly` ×9 khi AnomalyA cắt đường, speed 900 clamp.
+- Probe GATEPROBE + gate_t đã dọn sạch sau verify.
+
 ### [To Do]
-- Slice 8 — xe cán citizen (squash) khi speed cao + slowdown khi cán.
+- Slice 9 — phase 2: faction/team primitive + 6 Hunter bots vs 3 Anomaly.
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)

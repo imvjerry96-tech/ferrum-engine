@@ -3,9 +3,24 @@
 //! exits, and the camera rides a spring arm on the body.
 
 use ferrum_engine::{
-    Actor, Ctx, Handle, Object, Rotator, Transform, Vec3,
+    Actor, Ctx, Handle, Object, Rotator, Transform, Value, Vec3,
     components::{Camera, SpringArm, StaticMesh},
 };
+
+/// Speed above which the car squashes a citizen it touches.
+const RUNOVER_SPEED: f32 = 300.0;
+/// How close the car's center must be to squash a citizen: the nose alone
+/// reaches ~134cm (car half-length 110 + citizen radius 24), a blocked car
+/// rests a bit closer, so leave margin.
+const RUNOVER_RANGE: f32 = 170.0;
+/// Speed above which the car rams an Anomaly in the road.
+const RAM_SPEED: f32 = 300.0;
+/// How close the car's center must be to ram an Anomaly.
+const RAM_RANGE: f32 = 180.0;
+/// How far an Anomaly gets shoved sideways by a ram, cm.
+const RAM_SHOVE: f32 = 160.0;
+/// Damage one ram deals to an Anomaly.
+const RAM_DAMAGE: f32 = 40.0;
 
 #[derive(Object)]
 pub struct Car {
@@ -27,6 +42,11 @@ pub struct Car {
     /// Drive clock: debug steer sweep and the auto-exit timer.
     t: f32,
     log_t: f32,
+    /// Rolling speed: what the car was doing a moment ago, not what physics
+    /// answered back this tick — a block kills the read, not the momentum.
+    speed_ema: f32,
+    /// The car's own velocity: script-driven, physics never answers back.
+    vel: Vec3,
 }
 
 impl Default for Car {
@@ -40,6 +60,8 @@ impl Default for Car {
             mesh: Handle::default(),
             t: 0.0,
             log_t: 0.0,
+            speed_ema: 0.0,
+            vel: Vec3::ZERO,
         }
     }
 }
@@ -73,7 +95,7 @@ impl Actor for Car {
             None => return,
         };
         let forward = Rotator::from_quat(ctx.transform().rotation).forward();
-        let mut vel = ctx.world.physics.velocity(body);
+        let mut vel = self.vel;
         let along = vel.dot(forward);
         if self.throttle.abs() > 0.0 && along.abs() < self.top_speed {
             vel += forward * (self.throttle * self.accel * dt);
@@ -91,11 +113,77 @@ impl Actor for Car {
         let vy = vel.x * sin + vel.y * cos;
         vel.x = vx;
         vel.y = vy;
-        ctx.world.physics.set_velocity(body, vel);
-        ctx.world.physics.set_rotation(
-            body,
-            Rotator::from_yaw(Rotator::from_quat(ctx.transform().rotation).yaw + turn).to_quat(),
-        );
+        // Running over a civilian at speed squashes them and drags the car.
+        // The gate reads a rolling speed: at a block onset the read velocity
+        // is already dead, but the momentum from a moment ago is what
+        // squashes — a 400kg car does not stop for a pedestrian.
+        self.speed_ema += (vel.length() - self.speed_ema) * (dt * 8.0).min(1.0);
+        if self.speed_ema > RUNOVER_SPEED {
+            let here = ctx.location();
+            let near = ctx
+                .world
+                .actors_of_class("Citizen")
+                .into_iter()
+                .map(|id| (id, ctx.world.actor_transform(id).translation))
+                .min_by(|a, b| {
+                    a.1.distance(here)
+                        .partial_cmp(&b.1.distance(here))
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                });
+            if let Some((cid, cpos)) = near
+                && cpos.distance(here) < RUNOVER_RANGE
+            {
+                ctx.world
+                    .set_property(cid, "damage", &Value::Float(100.0))
+                    .ok();
+                println!("[car] runs over a citizen");
+                vel *= 0.6;
+            }
+        }
+        // Anomalies standing in the road get rammed: damage plus a shove
+        // aside, or their capsule is a wall the car welds to for good.
+        if self.speed_ema > RAM_SPEED {
+            let here = ctx.location();
+            let heading = vel.normalize_or_zero();
+            let near = ctx
+                .world
+                .actors_of_class("Anomaly")
+                .into_iter()
+                .map(|id| (id, ctx.world.actor_transform(id).translation))
+                .min_by(|a, b| {
+                    a.1.distance(here)
+                        .partial_cmp(&b.1.distance(here))
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                });
+            if let Some((aid, apos)) = near
+                && apos.distance(here) < RAM_RANGE
+            {
+                ctx.world
+                    .set_property(aid, "damage", &Value::Float(f64::from(RAM_DAMAGE)))
+                    .ok();
+                if let Some(comp) = ctx.world.component_named(aid, "Mesh")
+                    && let Some((body, _)) = ctx.world.body_of(comp)
+                {
+                    let rot = ctx.world.physics.rotation(body);
+                    let shoved = apos + heading * RAM_SHOVE;
+                    ctx.world.physics.teleport(body, shoved, rot);
+                }
+                println!("[car] rams an anomaly");
+                vel *= 0.5;
+            }
+        }
+        // Arcade integration: the pose is written every tick and physics
+        // never answers back — no friction cliff, no welded capsule, no
+        // sleep. The dynamic body only exists so props can collide with it.
+        if vel.length() > self.top_speed {
+            vel = vel.normalize_or_zero() * self.top_speed;
+        }
+        self.vel = vel;
+        let rot =
+            Rotator::from_yaw(Rotator::from_quat(ctx.transform().rotation).yaw + turn).to_quat();
+        let here = ctx.location();
+        let next = Vec3::new(here.x + vel.x * dt, here.y + vel.y * dt, here.z);
+        ctx.world.physics.teleport(body, next, rot);
         // Debug log: where the car is and how fast, every two seconds.
         if std::env::var_os("F196X_AUTODRIVE").is_some() {
             self.log_t += dt;
@@ -103,9 +191,15 @@ impl Actor for Car {
                 self.log_t = 0.0;
                 let here = ctx.location();
                 let yaw = Rotator::from_quat(ctx.transform().rotation).yaw;
+                let citizen = ctx
+                    .world
+                    .actors_of_class("Citizen")
+                    .into_iter()
+                    .map(|id| ctx.world.actor_transform(id).translation.distance(here))
+                    .fold(f32::MAX, f32::min);
                 println!(
-                    "[car] pos=({:.0},{:.0}) yaw={:.0} speed={:.0}",
-                    here.x, here.y, yaw, vel.length()
+                    "[car] pos=({:.0},{:.0}) yaw={:.0} speed={:.0} ema={:.0} citizen={:.0}",
+                    here.x, here.y, yaw, vel.length(), self.speed_ema, citizen
                 );
             }
         }
@@ -143,6 +237,7 @@ impl Car {
         self.throttle = 0.0;
         self.steer = 0.0;
         self.t = 0.0;
+        self.vel = Vec3::ZERO;
         println!("[car] hunter exits at ({:.0},{:.0})", here.x, here.y);
     }
 }
