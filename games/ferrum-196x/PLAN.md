@@ -788,6 +788,19 @@ Gap (phải build):
   arrow system (fixture `F196X_ARROW` still proves flight + hit).
 - Next: roster fix — make a ticking bot a Scout (slice 63).
 
+## Slice 63 — Roster fix + whole-map engagement: [Done]
+- Root cause of 0 natural Scout fire: HunterBot1/2/4 never tick (fields 1/0/3
+  absent from the ticking set: tickers are Bot3/5/6/7 + player). Fixed by
+  making Bot3 (ticking) cls 1.0 → a ticking Scout exists. Bot2 also given
+  cls 1.0 but Bot2 does not tick either (roster quirk, noted).
+- Engagement: fight window 8000 → 30000 (whole map in fight mode) so the pack
+  pursues anomalies to the plant instead of patrolling; arrow fire search
+  6000 → 12000 so the Scout shoots on approach.
+- Measured 180s fight, no fixture: **311 kills · 383 `scout fires` ·
+  382 `scout arrow hits`** — hunter projectiles fully natural now.
+- Open: natural plague spits still 0 (spit system proven via F196X_SPIT
+  fixture); the plague camp/movement is the remaining gap.
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.
