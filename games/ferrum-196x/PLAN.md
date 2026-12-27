@@ -743,6 +743,14 @@ Gap (phải build):
 **Phase 9 — Release**
 - [ ] Packaging, README, playtest
 
+## Slice 59 — Biomass pace (fight mode, bot engage thật): [Done]
+- Chẩn đo: rate chậm không do CHANNEL_XP (2.0 không cải thiện) mà do respawn far
+  + plant holder chết giây (n=1 channeler: 0.375/s). Fix: respawn về rìa plant
+  (1400,−1400) + plant crowd-scaling cut `0.35/(1+0.15·(n-1))` (n=channelers
+  trong glow). Vụ rng: PLANT_RANGE 900 → 2000 cho biomass win t=83 (n≈3 → quá
+  nhanh) → trả về 900. Thử cuối: **biomass win t≈403 (6.8 phút)** với n=5
+  channelers, siege line giữ ~4–6 phút.
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.

@@ -19,7 +19,10 @@ const HUNT_CHASE: f32 = 1500.0;
 const XP_PENALTY: f32 = 50.0;
 /// Where a dead Anomaly wakes up: beside the nest, outside its collision
 /// sphere — spawning inside a body is how the Hunter fell through the floor.
-const RESPAWN: Vec3 = Vec3::new(3900.0, -1400.0, 300.0);
+/// Respawn spot: close enough to the plant that a dead channeler is back
+/// in the glow in a few seconds — at 4km the walk-back ate the whole
+/// channel window once the pack started engaging.
+const RESPAWN: Vec3 = Vec3::new(1400.0, -1400.0, 300.0);
 /// How close the hunt AI gets before it drifts again — also its claw range.
 const HUNT_STOP: f32 = 150.0;
 /// Hit points per claw.
@@ -310,7 +313,24 @@ impl Actor for Anomaly {
             return;
         }
         if self.damage > 0.0 {
-            self.hp -= self.damage;
+            // Plant contest: channeling anomalies tank a cut of every hit,
+            // scaled by the crowd — the more holders in the glow, the
+            // harder the pack has to work per kill. Engaged bots delete
+            // plant holders in seconds, so a flat cut leaves the biomass
+            // line never breathing.
+            let me = ctx.world.actor_transform(ctx.actor).translation;
+            let crowd = ctx
+                .world
+                .actors_of_class("Anomaly")
+                .iter()
+                .filter(|id| ctx.world.actor_transform(**id).translation.distance(PLANT) <= plant_range())
+                .count() as f32;
+            let cut = if me.distance(PLANT) <= plant_range() {
+                0.35 / (1.0 + 0.15 * (crowd - 1.0).max(0.0))
+            } else {
+                1.0
+            };
+            self.hp -= self.damage * cut;
             self.damage = 0.0;
             println!("[anomaly] hp={:.0}", self.hp);
         }
