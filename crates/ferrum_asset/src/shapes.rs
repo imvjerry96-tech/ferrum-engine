@@ -183,6 +183,12 @@ impl Geometry {
             let w = if mirrored { -point.tangent.w } else { point.tangent.w };
             point.tangent = Vec4::from((along.normalize_or_zero(), w));
         }
+        // A morph delta is an offset: it turns and scales with the piece.
+        for (_, deltas) in &mut self.morphs {
+            for delta in deltas.iter_mut() {
+                *delta = transform.rotation * (*delta * transform.scale);
+            }
+        }
         if mirrored {
             self.indices.as_chunks_mut::<3>().0.iter_mut().for_each(|t| t.swap(1, 2));
         }
@@ -191,7 +197,29 @@ impl Geometry {
 
     /// Appends another piece with the same material.
     pub fn append(&mut self, other: Self) {
-        let base = self.points.len() as u32;
+        let base = self.points.len();
+        let extra = other.points.len();
+        // Morphs stay one delta per vertex: pad what is here for the points
+        // about to arrive, then carry the other piece's deltas under their
+        // names, joining or starting each list.
+        for (_, deltas) in self.morphs.iter_mut() {
+            deltas.resize(base + extra, Vec3::ZERO);
+        }
+        for (name, deltas) in other.morphs {
+            match self.morphs.iter().position(|(n, _)| *n == name) {
+                Some(at) => {
+                    let own = &mut self.morphs[at].1;
+                    own.truncate(base);
+                    own.extend(deltas);
+                }
+                None => {
+                    let mut zeros = vec![Vec3::ZERO; base];
+                    zeros.extend(deltas);
+                    self.morphs.push((name, zeros));
+                }
+            }
+        }
+        let base = base as u32;
         self.points.extend(other.points);
         self.skin.extend(other.skin);
         self.indices.extend(other.indices.iter().map(|i| i + base));
@@ -212,6 +240,33 @@ pub fn on_sphere(around: f32, down: f32) -> Vec3 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn morphs_ride_an_append_and_a_mirror() {
+        let point = |x: f32| Point { position: vec3(x, 0.0, 0.0), ..Default::default() };
+        let mut a = Geometry::default();
+        a.points = (0..3).map(|i| point(i as f32)).collect();
+        a.morphs.push(("smile".to_owned(), vec![vec3(1.0, 2.0, 3.0); 3]));
+        let mut b = Geometry::default();
+        b.points = (0..2).map(|i| point(10.0 + i as f32)).collect();
+        b.morphs.push(("smile".to_owned(), vec![vec3(0.0, 1.0, 0.0); 2]));
+        b.morphs.push(("blink".to_owned(), vec![vec3(0.0, 0.0, 1.0); 2]));
+        a.append(b);
+        assert_eq!(a.points.len(), 5);
+        assert_eq!(a.morphs.len(), 2);
+        let smile = a.morphs.iter().find(|(n, _)| n == "smile").unwrap();
+        assert_eq!(smile.1.len(), 5);
+        assert_eq!(smile.1[0], vec3(1.0, 2.0, 3.0));
+        assert_eq!(smile.1[3], vec3(0.0, 1.0, 0.0));
+        let blink = a.morphs.iter().find(|(n, _)| n == "blink").unwrap();
+        assert_eq!(blink.1.len(), 5);
+        assert_eq!(blink.1[0], Vec3::ZERO);
+        assert_eq!(blink.1[3], vec3(0.0, 0.0, 1.0));
+        // A mirror flips the y of every delta.
+        let flipped = a.transformed(&ferrum_core::Transform::IDENTITY.with_scale(vec3(1.0, -1.0, 1.0)));
+        let smile = flipped.morphs.iter().find(|(n, _)| n == "smile").unwrap();
+        assert_eq!(smile.1[0], vec3(1.0, -2.0, 3.0));
+    }
 
     #[test]
     fn shapes_are_closed_and_face_outwards() {

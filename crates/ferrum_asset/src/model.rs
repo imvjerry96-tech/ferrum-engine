@@ -278,6 +278,12 @@ pub struct Part {
     /// this many centimetres apart.
     #[serde(default)]
     pub relief: Option<f32>,
+    /// Shape keys, by name: one delta per vertex of the shape, in build order.
+    /// A delta is an offset in centimetres, added to its vertex while the
+    /// morph's weight goes from 0 to 1. Vertices at the same spot share the
+    /// last delta written for it.
+    #[serde(default)]
+    pub morphs: BTreeMap<String, Vec<Triple>>,
 }
 
 fn one() -> Triple {
@@ -552,6 +558,18 @@ impl ModelText {
                 }
                 for modifier in &part.modifiers {
                     piece = modifier.applied(&piece)?;
+                }
+                // Shape keys ride the piece into the mesh, one delta per vertex.
+                for (name, deltas) in &part.morphs {
+                    let deltas: Vec<Vec3> = deltas.iter().map(|d| Vec3::from(*d)).collect();
+                    if deltas.len() != piece.points.len() {
+                        return Err(context(format!(
+                            "the {name} morph has {} deltas but the shape builds {} vertices",
+                            deltas.len(),
+                            piece.points.len()
+                        )));
+                    }
+                    piece.morphs.push((name.clone(), deltas));
                 }
                 let turn = Rotator::new(part.turn.0, part.turn.1, part.turn.2);
                 let placed = Transform::new(part.at.into(), turn, part.scale.into());
@@ -1273,6 +1291,52 @@ mod tests {
 
     fn shape(text: &str) -> Geometry {
         crate::library::from_ron::<Shape>(text).unwrap().geometry().unwrap()
+    }
+
+    #[test]
+    fn a_morph_written_in_text_bends_the_mesh() {
+        // The box's vertex count is discovered, not guessed: the deltas are
+        // written to match whatever the shape builds.
+        let n = shape("Box(size: (10, 10, 10), bevel: 0)").points.len();
+        let deltas: Vec<String> = (0..n).map(|_| "(0, 0, -2)".to_owned()).collect();
+        let text = format!(
+            r#"(
+                materials: {{}},
+                joints: [(name: "root")],
+                parts: [(shape: Box(size: (10, 10, 10), bevel: 0),
+                         morphs: {{"squash": [{}]}})],
+                clips: {{}},
+            )"#,
+            deltas.join(", ")
+        );
+        let model = build(&text).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(model.mesh.morphs.len(), 1);
+        assert_eq!(model.mesh.morphs[0].name, "squash");
+        assert_eq!(model.mesh.morphs[0].deltas.len(), model.mesh.vertices.len());
+        let flat = model.mesh.morphed(&[0.0]);
+        assert_eq!(flat.vertices.len(), model.mesh.vertices.len());
+        let bent = model.mesh.morphed(&[1.0]);
+        for (a, b) in model.mesh.vertices.iter().zip(&bent.vertices) {
+            assert!((a.position.z - b.position.z - 2.0).abs() < 1e-3, "{} vs {}", a.position.z, b.position.z);
+        }
+    }
+
+    #[test]
+    fn a_morph_with_the_wrong_number_of_deltas_is_named() {
+        let text = r#"(
+            materials: {},
+            joints: [(name: "root")],
+            parts: [(shape: Box(size: (10, 10, 10), bevel: 0),
+                     morphs: {"squash": [(0, 0, -2)]})],
+            clips: {},
+        )"#;
+        let err = match build(text) {
+            Ok(_) => panic!("a one-delta morph on a box should not build"),
+            Err(e) => e,
+        };
+        assert!(err.contains("squash"), "{err}");
+        assert!(err.contains("deltas"), "{err}");
+        assert!(err.contains("vertices"), "{err}");
     }
 
     #[test]
