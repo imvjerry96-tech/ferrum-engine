@@ -823,6 +823,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferrum-196x"
+version = "1.0.0"
+dependencies = [
+ "ferrum_asset",
+ "ferrum_core",
+ "ferrum_editor",
+ "ferrum_engine",
+ "ferrum_launch",
+ "ferrum_object",
+]
+
+[[package]]
 name = "ferrum_asset"
 version = "1.0.0"
 dependencies = [

@@ -6,7 +6,7 @@ use ferrum_engine::{ClassRegistry, PlayerInput, Vec2, World};
 use ferrum_launch::Game;
 
 const GAME: Game = Game {
-    title: "Moba",
+    title: "Ferrum 196X",
     content: concat!(env!("CARGO_MANIFEST_DIR"), "/content"),
     level: "levels/main.ron",
     register,

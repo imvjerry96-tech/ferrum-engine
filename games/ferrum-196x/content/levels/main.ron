@@ -1,6 +1,6 @@
 // Moba: start here. Add actors in the editor or by hand.
 (
-    name: "Moba",
+    name: "Ferrum 196X",
     actors: [
         (class: "PlayerStart", location: (0, 0, 100), rotation: (0, 0, 0)),
         (class: "DirectionalLight", name: "Sun", rotation: (-38, 35, 0), properties: {"Light.intensity": 10.0, "Light.color": (1.0, 0.94, 0.86), "Light.shadow_distance": 60000.0}),
