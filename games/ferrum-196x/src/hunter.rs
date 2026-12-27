@@ -71,6 +71,9 @@ pub struct Hunter {
     /// 0 = Rifle, 1 = Scout (fast, light, rapid), 2 = Heavy (slow, hard, thick).
     #[property(category = "Faction")]
     pub cls: f32,
+    /// Faction number: 0 Hunters, 1 Anomalies, 2 civilians.
+    #[property(category = "Faction")]
+    pub team: f32,
     /// Clock for the climb probe (F196X_CLIMB).
     #[state]
     climb_stage: f32,
@@ -100,6 +103,7 @@ impl Default for Hunter {
             alert_y: 0.0,
             bot: 0.0,
             cls: 0.0,
+            team: 0.0,
             climb_stage: 0.0,
             movement: Handle::default(),
             capsule: Handle::default(),
@@ -131,8 +135,9 @@ impl Actor for Hunter {
             _ => {}
         }
         println!(
-            "[class] Hunter {} speed={:.0} dmg={:.0} cd={:.2} hp={:.0}",
+            "[class] Hunter {} id={} speed={:.0} dmg={:.0} cd={:.2} hp={:.0}",
             class_name(self.cls),
+            ctx.actor.to_bits(),
             self.walk_speed,
             self.attack_damage,
             self.attack_cooldown,
@@ -397,6 +402,12 @@ impl Hunter {
             return;
         }
         let target = ActorId::from_bits(hit.owner);
+        // Teams: a swing never fires into its own faction.
+        if let Some(Value::Float(t)) = ctx.world.property(target, "team")
+            && (t as i32) == self.team as i32
+        {
+            return;
+        }
         // A swing that empties the target's health is a kill: bank the XP.
         if let Some(Value::Float(hp)) = ctx.world.property(target, "hp")
             && hp <= f64::from(self.attack_damage)

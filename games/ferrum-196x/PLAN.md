@@ -184,9 +184,18 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   Heavy speed=384 dmg=40 cd=0.84 hp=130, Brute hp=140 x0.85/x1.5,
   Stalker x1.30/x0.8; regression 20s: 132 dòng combat 2 chiều.
 
+## Slice 14 — team primitive: hết friendly fire  [Done]
+- Property `team` (category Faction): Hunter 0, Anomaly 1, Citizen 2 —
+  default trong `Default` impl của từng class, level không cần ghi.
+- `try_attack`: hit cùng team → return sớm (swing không bao giờ bắn vào
+  phe mình); actor không có team property (nest, tòa nhà) → vẫn trúng.
+- `[class]` log thêm `id=` để đối chiếu owner khi verify.
+- Verify headless 30s: 15 dòng `[class]` (6 Hunter + 3 Anomaly + ...);
+  owners của `[hunter] attack:` = 4294967317/318/319 (đúng 3 Anomaly);
+  giao với hunter ids = 0; regression 165 dòng combat 2 chiều.
+
 ### [To Do]
-- Slice 14 — team primitive + win condition mới theo class (hoặc HUD chọn
-  class trước trận).
+- Slice 15 — HUD chọn class trước trận (menu flow) hoặc navmesh pathfinding.
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)

@@ -56,6 +56,9 @@ pub struct Anomaly {
     /// 0 = Stalker (fast, light claws), 1 = Brute (slow, heavy claws, thick).
     #[property(category = "Faction")]
     pub cls: f32,
+    /// Faction number: 0 Hunters, 1 Anomalies, 2 civilians.
+    #[property(category = "Faction")]
+    pub team: f32,
 
     movement: Handle<CharacterMovement>,
     /// Patrol clock: drives the wander direction when no Hunter is near.
@@ -75,6 +78,7 @@ impl Default for Anomaly {
             xp: 0.0,
             tier: 0.0,
             cls: 0.0,
+            team: 1.0,
             movement: Handle::default(),
             t: 0.0,
             claw: 0.0,
@@ -92,8 +96,9 @@ impl Actor for Anomaly {
             self.hp = self.max_hp;
         }
         println!(
-            "[class] Anomaly {} hp={:.0} speed x{:.2} dmg x{:.1}",
+            "[class] Anomaly {} id={} hp={:.0} speed x{:.2} dmg x{:.1}",
             class_name(self.cls),
+            ctx.actor.to_bits(),
             self.max_hp,
             kit(self.cls).0,
             kit(self.cls).1

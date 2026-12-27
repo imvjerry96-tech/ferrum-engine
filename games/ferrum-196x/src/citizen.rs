@@ -20,6 +20,9 @@ pub struct Citizen {
     /// Damage applied since the last tick.
     #[property(category = "Health", min = 0.0)]
     pub damage: f32,
+    /// Faction number: 0 Hunters, 1 Anomalies, 2 civilians.
+    #[property(category = "Faction")]
+    pub team: f32,
 
     movement: Handle<CharacterMovement>,
     /// Wander clock: drives the patrol direction.
@@ -36,6 +39,7 @@ impl Default for Citizen {
             hp: 100.0,
             max_hp: 100.0,
             damage: 0.0,
+            team: 2.0,
             movement: Handle::default(),
             t: 0.0,
             panic: false,
