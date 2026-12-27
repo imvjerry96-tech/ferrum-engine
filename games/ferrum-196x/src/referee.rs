@@ -14,6 +14,19 @@ const LOBBY_S: f32 = 8.0;
 const BIOMASS_WIN: f32 = 800.0;
 /// Biomass that calls the mecha in for the plant duel.
 const MECHA_BIO: f32 = 500.0;
+
+/// Tech-tree kit prices: the Rifle is free, the rest are funded by credits.
+fn kit_cost(cls: f32) -> f32 {
+    match cls as i32 {
+        1 => 50.0,
+        2 => 100.0,
+        3 => 150.0,
+        4 => 150.0,
+        5 => 200.0,
+        6 => 150.0,
+        _ => 0.0,
+    }
+}
 /// Seconds between scoreboard lines.
 const LOG_EVERY: f32 = 5.0;
 
@@ -31,6 +44,12 @@ pub struct Match {
     /// True once the F196X_WIPE dev sweep has zeroed the pack.
     #[state]
     wipe_done: bool,
+    /// Nest health at the previous tick, for the grind credit delta.
+    #[state]
+    prev_nest: f32,
+    /// Credits accumulated since the last nest-grind log.
+    #[state]
+    credit_log: f32,
     /// Match clock, for the scoreboard.
     #[state]
     t: f32,
@@ -48,14 +67,45 @@ impl Actor for Match {
         // Lobby: class picks and the start gate; everyone else idles.
         if self.started < 0.5 {
             ctx.world.ui.set("phase", 0.0);
-            for (act, cls) in [("Class1", 1.0), ("Class2", 2.0), ("Class3", 0.0)] {
+            let mut pack_credits = 0.0;
+            if let Some(pawn) = ctx.world.player.pawn
+                && let Some(h) = ctx.world.actor_mut::<hunter::Hunter>(pawn)
+            {
+                pack_credits = h.credits;
+            }
+            ctx.world.ui.set("credits", pack_credits);
+            for (act, cls) in [
+                ("Class1", 1.0),
+                ("Class2", 2.0),
+                ("Class3", 0.0),
+                ("Class4", 3.0),
+                ("Class5", 4.0),
+                ("Class6", 5.0),
+                ("Class7", 6.0),
+            ] {
                 if ctx.world.input.action(act).active
                     && let Some(pawn) = ctx.world.player.pawn
                     && let Some(h) = ctx.world.actor_mut::<hunter::Hunter>(pawn)
                 {
-                    h.cls = cls;
-                    h.apply_kit();
-                    println!("[match] player picks {}", hunter::class_name(h.cls));
+                    let cost = kit_cost(cls);
+                    if h.credits >= cost {
+                        h.credits -= cost;
+                        h.cls = cls;
+                        h.apply_kit();
+                        println!(
+                            "[match] player buys {} for {:.0} credits ({:.0} left)",
+                            hunter::class_name(cls),
+                            cost,
+                            h.credits
+                        );
+                    } else {
+                        println!(
+                            "[match] kit locked: {} costs {:.0}, pack has {:.0}",
+                            hunter::class_name(cls),
+                            cost,
+                            h.credits
+                        );
+                    }
                 }
             }
             if ctx.world.input.action("Start").active || self.t > LOBBY_S {
@@ -119,6 +169,21 @@ impl Actor for Match {
             .unwrap_or(0.0);
         ctx.world.ui.set("nest_hp", nest_hp);
         ctx.world.ui.set("biomass", biomass);
+        // Nest grind funds the pack: every 25 nest damage is a credit.
+        let dn = self.prev_nest - nest_hp;
+        if dn > 0.0 {
+            if let Some(pawn) = ctx.world.player.pawn
+                && let Some(h) = ctx.world.actor_mut::<hunter::Hunter>(pawn)
+            {
+                h.credits += dn / 25.0;
+                self.credit_log += dn / 25.0;
+                if self.credit_log >= 25.0 {
+                    self.credit_log = 0.0;
+                    println!("[match] nest grind credits: pack {:.0}", h.credits);
+                }
+            }
+        }
+        self.prev_nest = nest_hp;
         ctx.world.ui.set("clock", self.t as i32 as f32);
         if self.log_t > LOG_EVERY {
             self.log_t = 0.0;

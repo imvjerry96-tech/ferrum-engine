@@ -547,6 +547,28 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   dưới health bar; hunter tick `ui.set("cls")` chỉ khi player (`bot < 0.5`).
 - Verify: `F196X_CLASS=5` screenshot → `HP 110/110` + `KIT: JETPACK` đọc được.
 
+## Slice 46 — Tech economy: credits fund tech tree  [Done]
+- Hunter property `credits`: +10/kill (`kill: xp=… credits=…`), nest grind
+  +1 credit/25 nest damage (referee delta `prev_nest`, log mỗi 25).
+- Lobby keys 1–7 (bind Class4–7) mua kit theo giá `kit_cost` (Scout 50 →
+  Jetpack 200): `player buys …` / `kit locked: …`. HUD dòng `CREDITS {credits}`.
+- Bẫy borrow: `actor_mut::<Hunter>` giữ mutable borrow của `ctx.world` → copy
+  credits ra local rồi mới `ui.set` (E0499); log nest-grind ngưỡng 50 quá cao
+  so với pace (nest đầu = 40 credits) → hạ 25.
+- Verify siege 120s: `nest grind credits: pack 27` + kill credits fire.
+  Mua kit trong lobby chưa test headless (không có input) — ghi chú.
+
+## Phase 3 — design dump (Desktop/idea)  [To Do]
+- Slice 47 — Map scale + 4 phân khu: test 20–30s bike từ base ra mid; dời
+  plant/node xa ~2.5–3×; thêm zone Bắc (chỉ huy) / Đông-Tây (dân cư) / Nam (kênh).
+- Slice 48 — 3 tổ ở 3 tầng: Sunken (đáy kênh Nam) · Skyscraper (mái nhà) ·
+  Underground (cống giữa map); gate counter theo tầng: orbital vô hiệu dưới
+  bê tông (gate z), sonar camera trên nước, jetpack/drone lên mái.
+- Slice 49 — Hiến tế: quái hiến 1 tổ → biomass dồn → Titan siêu khổng (mất tổ
+  + debuff spawn); hunter hiến 1 lò → Mecha triệu hồi.
+- Slice 50 — Blackout: hiến lò → camera/trap tắt, orbital CD dài, trời tối;
+  lò còn lại = điều kiện thua duy nhất.
+
 ## Slice 32 — biomass = devour + channel  [Done]
 - Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass
   (win ~2 phút, GDD 15-20). Root cause: referee Σ xp của anomaly.

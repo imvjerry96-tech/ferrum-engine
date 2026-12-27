@@ -1,14 +1,14 @@
 // In-game HUD, bottom-left: the Hunter's health bar, XP and the pack's reach.
 // Values are refreshed every frame by the Hunter's tick through world.ui.set.
 (
-    values: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "nest_hp": 250.0, "biomass": 0.0, "clock": 0.0, "phase": 0.0, "result": 0.0, "cls": 0.0},
+    values: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "nest_hp": 250.0, "biomass": 0.0, "clock": 0.0, "phase": 0.0, "result": 0.0, "cls": 0.0, "credits": 0.0},
     root: (
         children: [
             // ---- The lobby line, top-center ----
             (
                 at: (0.5, 0), offset: (0, 18), size: 24, color: "#f8efdc",
                 visible: "phase < 0.5",
-                text: "LOBBY   1 Scout · 2 Heavy · 3 Rifle · Space to start",
+                text: "LOBBY   1-7 pick kit · credits fund tech · Space to start",
             ),
             // ---- The match line, top-center: refreshed by the Match tick ----
             (
@@ -57,6 +57,12 @@
                 at: (0, 1), offset: (24, -124), size: 18, color: "#c9b892",
                 visible: "phase > 0.5 and cls > 5.5",
                 text: "KIT: BIKE",
+            ),
+            // ---- The tech-tree wallet, under the kit name ----
+            (
+                at: (0, 1), offset: (24, -146), size: 18, color: "#c9b892",
+                visible: "phase > 0.5",
+                text: "CREDITS {credits}",
             ),
             // ---- Match end: the verdict, centre screen ----
             (

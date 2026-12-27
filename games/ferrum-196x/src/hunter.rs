@@ -72,6 +72,9 @@ pub struct Hunter {
     /// Hunt score: earned per Anomaly killed, lost on death.
     #[property(category = "Health", min = 0.0)]
     pub xp: f32,
+    /// Tech-tree credits: kills and nest grind fund kit purchases.
+    #[property(category = "Faction", min = 0.0)]
+    pub credits: f32,
     /// Set by a citizen's cry: run here when the player isn't steering.
     #[property(category = "Alert")]
     pub alerted: bool,
@@ -146,6 +149,7 @@ impl Default for Hunter {
             max_hp: 100.0,
             damage: 0.0,
             xp: 0.0,
+            credits: 0.0,
             alerted: false,
             alert_x: 0.0,
             alert_y: 0.0,
@@ -242,6 +246,7 @@ impl Actor for Hunter {
         ctx.world.ui.set("xp", self.xp);
         if self.bot < 0.5 {
             ctx.world.ui.set("cls", self.cls);
+            ctx.world.ui.set("credits", self.credits);
         }
         // The vertical slice lives on max_step_height: stairs and kerbs.
         if let Some(m) = ctx.get_mut(self.movement) {
@@ -751,7 +756,8 @@ impl Hunter {
             && hp <= f64::from(dmg)
         {
             self.xp += KILL_XP;
-            println!("[hunter] kill: xp={:.0}", self.xp);
+            self.credits += 10.0;
+            println!("[hunter] kill: xp={:.0} credits={:.0}", self.xp, self.credits);
         }
         ctx.world
             .set_property(target, "damage", &Value::Float(f64::from(dmg)))
