@@ -409,6 +409,10 @@ impl Hunter {
             .actors_of_class("Anomaly")
             .into_iter()
             .map(|id| (id, ctx.world.actor_transform(id).translation))
+            // An Abyssal under the canal is hidden from the hunt.
+            .filter(|(id, _)| {
+                !matches!(ctx.world.property(*id, "hidden"), Some(Value::Float(v)) if v > 0.5)
+            })
             .min_by(|a, b| {
                 a.1.distance(me)
                     .partial_cmp(&b.1.distance(me))

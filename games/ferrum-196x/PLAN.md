@@ -432,9 +432,18 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   (in bảng index + tên mỗi lần open); mặc định giữ HighPerformance.
 - Launch: `FERRUM_GPU=0` → iGPU present native lên display.
 
-## Slice 36 — Shapeshifter + Abyssal (ẩn nấp tầng 2)  [To Do]
-- Shapeshifter: giả dạng prop (mesh/scale đổi) + hunter gần soi ra;
-  Abyssal: vùng nước (cần volume nước trên map) + immunity + kéo mồi xuống.
+## Slice 36 — Shapeshifter + Abyssal  [Done]
+- Anomaly **cls 5 = Shifter**: mặc crate (mesh Cube + tint xám)crawl chậm;
+  hunter <600 → reveal (mesh anomaly + tint tím) + log; hết hunter 4s → dons
+  crate lại. Body handle giữ từ spawn để swap mesh runtime.
+- Anomaly **cls 6 = Abyssal**: vùng nước = canal (-4000,-4500) radius 3500;
+  trong nước → property `hidden`=1 (hunter filter bỏ qua khi chọn target) +
+  claw trong nước → +80 drag (`abyssal drags a hunter under`).
+- Pack 5 quái: A Shifter, B SkyTerror, C Plague, D Abyssal (canal), E Jumper.
+- Verify siege 90s: revealed d=316, slips under water, dons crate again;
+  `drags` chưa fire (hunter chưa vào canal) — UNVERIFIED, chờ playtest.
+- Bẫy: `ctx.attach` trả handle phải giữ lại được (body swap); duplicate attach
+  = moved value.
 
 ## Slice 32 — biomass = devour + channel  [Done]
 - Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass

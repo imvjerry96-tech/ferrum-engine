@@ -58,6 +58,12 @@ const JUMP_CHASE: f32 = 1500.0;
 /// Sky terror hover height and climb rate.
 const SKY_HOVER: f32 = 700.0;
 const SKY_CLIMB: f32 = 350.0;
+/// Shifter: hunters this close see through the disguise.
+const SHIFTER_REVEAL: f32 = 600.0;
+/// Abyssal: the canal it slips under, and the drag damage on a claw.
+const WATER: Vec3 = Vec3::new(-4000.0, -4500.0, 0.0);
+const WATER_R: f32 = 3500.0;
+const DRAG_DMG: f32 = 80.0;
 /// Seconds between bites.
 const EAT_COOLDOWN: f32 = 2.0;
 /// Experience needed to reach tier 2 and tier 3.
@@ -124,6 +130,16 @@ pub struct Anomaly {
     jump_cd: f32,
     #[state]
     sky_logged: bool,
+    /// Shifter disguise state and the re-disguise timer.
+    #[state]
+    disguised: bool,
+    #[state]
+    reveal_t: f32,
+    /// Walk speed at spawn, so the disguise crawl can restore it.
+    #[state]
+    base_speed: f32,
+    /// The body mesh, swapped while disguised.
+    body: Handle<StaticMesh>,
     /// Team biomass score: devours + channels; claw xp feeds tiers only.
     #[property(category = "Faction")]
     pub biomass: f32,
@@ -152,6 +168,10 @@ impl Default for Anomaly {
             plague_t: 0.0,
             jump_cd: 0.0,
             sky_logged: false,
+            disguised: true,
+            reveal_t: 0.0,
+            base_speed: 0.0,
+            body: Handle::default(),
             biomass: 0.0,
         }
     }
@@ -194,7 +214,14 @@ impl Actor for Anomaly {
             tint: LinearColor::new(0.62, 0.30, 0.72),
             ..Default::default()
         };
-        ctx.attach("Body", body, root, Transform::IDENTITY);
+        self.body = ctx.attach("Body", body, root, Transform::IDENTITY);
+        // The disguise crawl needs the spawn speed to restore afterwards.
+        if let Some(m) = ctx.get_mut(self.movement) {
+            self.base_speed = m.max_walk_speed;
+            if self.cls == 5.0 {
+                m.max_walk_speed = self.base_speed * 0.35;
+            }
+        }
     }
 
     fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
@@ -290,6 +317,54 @@ impl Actor for Anomaly {
             if !self.sky_logged && t.translation.z > SKY_HOVER - 50.0 {
                 self.sky_logged = true;
                 println!("[anomaly] sky terror holds z={:.0}", t.translation.z);
+            }
+        }
+        // Shifter: wears a crate until a hunter is close, then reveals and
+        // ambushes; slips back into disguise after the coast is clear.
+        if self.cls == 5.0 && self.respawn_t <= 0.0 {
+            let me = ctx.world.actor_transform(ctx.actor).translation;
+            let mut near = f32::MAX;
+            for h in ctx.world.actors_of_class("Hunter") {
+                near = near.min(ctx.world.actor_transform(h).translation.distance(me));
+            }
+            if near < SHIFTER_REVEAL && self.disguised {
+                self.disguised = false;
+                self.reveal_t = 4.0;
+                if let Some(m) = ctx.get_mut(self.body) {
+                    m.mesh = "models/anomaly.ron".into();
+                    m.tint = LinearColor::new(0.62, 0.30, 0.72);
+                }
+                if let Some(m) = ctx.get_mut(self.movement) {
+                    m.max_walk_speed = self.base_speed;
+                }
+                println!("[anomaly] shifter revealed at d={:.0}", near);
+            } else if !self.disguised {
+                self.reveal_t -= dt;
+                if self.reveal_t <= 0.0 && near > SHIFTER_REVEAL {
+                    self.disguised = true;
+                    if let Some(m) = ctx.get_mut(self.body) {
+                        m.mesh = "Cube".into();
+                        m.tint = LinearColor::new(0.35, 0.35, 0.38);
+                    }
+                    if let Some(m) = ctx.get_mut(self.movement) {
+                        m.max_walk_speed = self.base_speed * 0.35;
+                    }
+                    println!("[anomaly] shifter dons a crate again");
+                }
+            }
+        }
+        // Abyssal: slips under the canal, hidden from the hunt, and drags.
+        if self.cls == 6.0 && self.respawn_t <= 0.0 {
+            let me = ctx.world.actor_transform(ctx.actor).translation;
+            let in_water = me.distance(WATER) <= WATER_R;
+            ctx.world
+                .set_property(ctx.actor, "hidden", &Value::Float(if in_water { 1.0 } else { 0.0 }))
+                .ok();
+            if in_water && !self.sky_logged {
+                self.sky_logged = true;
+                println!("[anomaly] abyssal slips under the water");
+            } else if !in_water && self.sky_logged {
+                self.sky_logged = false;
             }
         }
         if self.respawn_t > 0.0 {
@@ -403,6 +478,17 @@ impl Anomaly {
                         .set_property(id, "damage", &Value::Float(f64::from(damage)))
                         .ok();
                     println!("[anomaly] claws hunter: xp={:.0}", self.xp);
+                    // Abyssal in the canal: the claw drags the hunter under.
+                    if self.cls == 6.0 && me.distance(WATER) <= WATER_R {
+                        let cur = match ctx.world.property(id, "damage") {
+                            Some(Value::Float(v)) => v as f32,
+                            _ => 0.0,
+                        };
+                        ctx.world
+                            .set_property(id, "damage", &Value::Float(f64::from(cur + DRAG_DMG)))
+                            .ok();
+                        println!("[anomaly] abyssal drags a hunter under");
+                    }
                 }
                 (Vec3::ZERO, 0.0)
             }
@@ -468,6 +554,8 @@ pub fn kit(cls: f32) -> (f32, f32) {
         2 => (0.9, 0.6),
         3 => (1.1, 0.9),
         4 => (1.15, 1.0),
+        5 => (1.0, 1.0),
+        6 => (1.05, 1.1),
         _ => (1.3, 0.8),
     }
 }
@@ -479,6 +567,8 @@ pub fn class_name(cls: f32) -> &'static str {
         2 => "Plague",
         3 => "Jumper",
         4 => "SkyTerror",
+        5 => "Shifter",
+        6 => "Abyssal",
         _ => "Stalker",
     }
 }

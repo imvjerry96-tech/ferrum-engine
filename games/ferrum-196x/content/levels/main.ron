@@ -25,6 +25,7 @@
         (class: "StaticMeshActor", name: "BlockWest", location: (-4400, 1800, 600), scale: (12, 22, 12), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.34, 0.24)}),
         (class: "StaticMeshActor", name: "BlockSouth", location: (-600, 3400, 900), scale: (26, 12, 18), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.30, 0.36, 0.48)}),
         (class: "StaticMeshActor", name: "KioskEast", location: (4200, 800, 300), scale: (8, 10, 6), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.78, 0.60, 0.30)}),
+        (class: "StaticMeshActor", name: "Canal", location: (-4000, -4500, 5), scale: (30, 10, 1), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.10, 0.25, 0.45), "Mesh.collision": false}),
         // Nine 70cm steps up to the KioskEast roof (vertical slice; the
         // walkers climb them on max_step_height = 80).
         (class: "StaticMeshActor", name: "Stair1", location: (1880, 800, 35), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
@@ -85,10 +86,12 @@
         (class: "Match", name: "Match"),
 
         // The first Anomaly: hunts the Hunter, dies, wakes at the nest.
-        (class: "Anomaly", name: "AnomalyA", location: (1200, 600, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 3.0}),
+        (class: "Anomaly", name: "AnomalyA", location: (1200, 600, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 5.0}),
         // The pack: three Anomalies feed on the district's biomass.
         (class: "Anomaly", name: "AnomalyB", location: (-1200, 800, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 4.0}),
         (class: "Anomaly", name: "AnomalyC", location: (7600, 200, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 2.0}),
+        (class: "Anomaly", name: "AnomalyD", location: (-3000, -3500, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 6.0}),
+        (class: "Anomaly", name: "AnomalyE", location: (-2000, -2000, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 3.0}),
 
         // Civilians: CitizenA sits on the Anomaly's approach lane to the Hunter.
         (class: "Citizen", name: "CitizenA", location: (600, 300, 100)),
