@@ -38,7 +38,7 @@ const RADIUS: f32 = 34.0;
 /// class mid-lobby never compounds.
 const BASE_WALK: f32 = 480.0;
 const BASE_SPRINT: f32 = 760.0;
-const BASE_DAMAGE: f32 = 25.0;
+const BASE_DAMAGE: f32 = 40.0;
 const BASE_COOLDOWN: f32 = 0.6;
 const BASE_HP: f32 = 100.0;
 
@@ -156,7 +156,7 @@ impl Default for Hunter {
             walk_speed: 480.0,
             sprint_speed: 760.0,
             look_sensitivity: 0.1,
-            attack_damage: 25.0,
+            attack_damage: 40.0,
             attack_range: 350.0,
             attack_cooldown: 0.6,
             arrow_cd: 0.0,

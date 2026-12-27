@@ -941,6 +941,13 @@ Gap (phải build):
   target split. Next: raise per-hunter siege damage (attack_damage) to cut
   the ~600s/nest.
 
+## Slice 79 — BASE_DAMAGE 40: [No pace change — reach/commit, not DPS]
+- 25→40 per-hunter damage did NOT move the 2-nest count by t=898 → the siege
+  pace is bound by reach/commit (how many hunters actually reach and attack),
+  not per-hunter damage. Combined with slice 78 (mass works, ~600s/nest),
+  the remaining lever is getting the full pack onto the last roof nest, not
+  more damage per bot.
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.
