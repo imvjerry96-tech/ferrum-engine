@@ -859,6 +859,15 @@ Gap (phải build):
   a 300s window cannot show the hunter win; longer window or slower biomass
   needed to prove it.
 
+## Slice 70 — Siege balance race: [Near-miss, tuning]
+- Forced siege now lands: 1 nest down by t≈140-198 (nest HP 900→600→400,
+  full damage, reachable-nest preference). But biomass closes first:
+  at t=198 nests=2 / biomass=489 → `anomalies win` before the 2nd nest.
+- CHANNEL_XP 1.25 → 1.0 → 0.8 (biomass ~200s at 3 channelers). The assault
+  pace (~1 nest/140s) needs the biomass under ~420s to become a race.
+- Current: nest 400, CHANNEL_XP 0.8 — biomass slower, hunter assault faster
+  than before, but not yet a proven hunter win.
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.
