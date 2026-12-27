@@ -10,29 +10,30 @@
 
 use ferrum_core::Vec3;
 
-/// Every walkable node.
+/// Every walkable node. Phase 3 layout: north command, mid plant, south
+/// canal mouth, west/east district hubs, east stairs and roof, mid ring.
 pub const NODES: [(f32, f32, f32); 22] = [
-    (0.0, 0.0, 100.0),        // 0  town square
-    (-900.0, -500.0, 100.0),  // 1  west town
-    (500.0, -700.0, 100.0),   // 2  south town
-    (1100.0, 300.0, 100.0),   // 3  east town
-    (0.0, 800.0, 100.0),      // 4  street west
-    (1760.0, 800.0, 100.0),   // 5  stair foot
-    (3900.0, 800.0, 100.0),   // 6  street east (kiosk)
-    (2000.0, 800.0, 170.0),   // 7  stairs 1
-    (2500.0, 800.0, 310.0),   // 8  stairs 2
-    (3000.0, 800.0, 450.0),   // 9  stairs 3
-    (3500.0, 800.0, 590.0),   // 10 stairs 4
-    (3800.0, 800.0, 650.0),   // 11 stairs head
-    (4200.0, 800.0, 700.0),   // 12 roof east
-    (3400.0, 800.0, 700.0),   // 13 roof west
-    (0.0, -800.0, 100.0),     // 14 south street west
-    (1600.0, -1000.0, 100.0), // 15 south street mid
-    (2800.0, -1400.0, 100.0), // 16 nest row junction
-    (4400.0, -1400.0, 100.0), // 17 nest A
-    (2800.0, -2400.0, 100.0), // 18 nest B
-    (5600.0, 200.0, 100.0),   // 19 nest C
-    (6800.0, 200.0, 100.0),   // 20 plant
+    (0.0, 24000.0, 100.0),    // 0  base square (north command)
+    (-2500.0, 23500.0, 100.0), // 1  west town
+    (0.0, -16000.0, 100.0),   // 2  canal mouth (south)
+    (16000.0, 4000.0, 100.0), // 3  east hub
+    (-2500.0, 20000.0, 100.0), // 4  base road west
+    (18500.0, 800.0, 100.0),  // 5  stair foot (east)
+    (20500.0, 800.0, 100.0),  // 6  street east (kiosk)
+    (18880.0, 800.0, 170.0),  // 7  stairs 1
+    (19300.0, 800.0, 310.0),  // 8  stairs 2
+    (19700.0, 800.0, 450.0),  // 9  stairs 3
+    (20100.0, 800.0, 590.0),  // 10 stairs 4
+    (20600.0, 800.0, 650.0),  // 11 stairs head
+    (21200.0, 800.0, 700.0),  // 12 roof east
+    (20000.0, 800.0, 700.0),  // 13 roof west
+    (-2000.0, 16000.0, 100.0), // 14 base road south end
+    (0.0, 10000.0, 100.0),    // 15 mid road
+    (0.0, 5000.0, 100.0),     // 16 junction
+    (-13000.0, 2500.0, 100.0), // 17 west nest approach
+    (13000.0, -2500.0, 100.0), // 18 east nest approach
+    (4000.0, 0.0, 100.0),     // 19 mid ring
+    (0.0, 0.0, 100.0),        // 20 plant
     (-200.0, 400.0, 100.0),   // 21 corridor gap (y 200..600)
 ];
 

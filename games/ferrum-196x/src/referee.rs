@@ -111,6 +111,7 @@ impl Actor for Match {
             if ctx.world.input.action("Start").active || self.t > LOBBY_S {
                 self.started = 1.0;
                 println!("[match] started");
+                println!("[match] layout: base->mid 240m = {:.0}s bike / {:.0}s foot", 24000.0 / 768.0, 24000.0 / 480.0);
             }
             return;
         }

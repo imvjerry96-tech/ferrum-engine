@@ -559,8 +559,17 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   Mua kit trong lobby chưa test headless (không có input) — ghi chú.
 
 ## Phase 3 — design dump (Desktop/idea)  [To Do]
-- Slice 47 — Map scale + 4 phân khu: test 20–30s bike từ base ra mid; dời
-  plant/node xa ~2.5–3×; thêm zone Bắc (chỉ huy) / Đông-Tây (dân cư) / Nam (kênh).
+- Slice 47 — Map scale + 4 phân khu: **[Done]**. Layout: Bắc base (0,24000)
+  · Trung tâm plant (0,0) · Nam kênh (0,−18000) · Đông/Tây (±16000); ground
+  460×460m; graph 22 node + const PLANT/WATER/START/CLIMB/mecha đồng bộ.
+  Log `layout: base->mid 240m = 31s bike / 50s foot` khớp mốc dump; abyssal
+  lặn/nổi kênh Nam + camera sonar + SkyTerror z=654 + respawn về nest đều fire.
+  Pace tự nhiên: march ~65s rồi channel 1/s/channeler (14 channeler → 14/s),
+  biomass 45 @t88 → win ~t140. Devour = 0 trong bot sim (citizen flee nhanh
+  hơn march) — eat path đã prove ở layout cũ, giữ cho pressure phe Người.
+  Bẫy: verify chạy song song 2 run → contention 0.37×→0.106× sim rate; một
+  run một lúc thì 90s sim = ~1s wall. pkill -f match cả wrapper shell (cd
+  path chứa tên crate) → chỉ kill theo PID.
 - Slice 48 — 3 tổ ở 3 tầng: Sunken (đáy kênh Nam) · Skyscraper (mái nhà) ·
   Underground (cống giữa map); gate counter theo tầng: orbital vô hiệu dưới
   bê tông (gate z), sonar camera trên nước, jetpack/drone lên mái.

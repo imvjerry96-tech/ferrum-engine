@@ -1,48 +1,50 @@
-// District 196X — the first vertical slice: a street block with five
-// retro-futurist buildings, one nest placeholder, and a Hunter on spawn.
+// District 196X — Phase 3 layout: four districts on a ~400m span.
+// North: Hunter command. Centre: the atom plant (mid objective).
+// South: canal and swamp (monster turf). West/East: residential blocks.
+// Location là CM: nhân ×100 so với số mét trong đầu thiết kế.
 (
     name: "District 196X",
     game_mode: (
         default_pawn: "Hunter", kill_z: -2500.0,
     ),
     actors: [
-        // Where a Hunter appears when the level starts.
-        (class: "PlayerStart", location: (0, 0, 100), rotation: (0, 0, 0)),
+        // Where a Hunter appears when the level starts: the north command.
+        (class: "PlayerStart", location: (0, 24000, 100), rotation: (0, 0, 0)),
 
         // Sun, air, and a hint of bloom for the neon to come.
         (class: "DirectionalLight", name: "Sun", rotation: (-38, 35, 0), properties: {"Light.intensity": 10.0, "Light.color": (1.0, 0.94, 0.86), "Light.shadow_distance": 60000.0}),
         (class: "SkyAtmosphere", name: "Sky", properties: {"Sky.luminance": 1.4, "Sky.fog_density": 0.012, "Sky.ground_albedo": (0.25, 0.28, 0.16)}),
         (class: "PostProcessVolume", name: "Look", properties: {"Settings.exposure_compensation": -0.15, "Settings.bloom_intensity": 0.07}),
 
-        // Street block: 120 by 90 metres of asphalt. Dày 1m + collision explicit
-        // theo đúng công thức ground của rivet (pawn đứng được, không xuyên slab).
-        (class: "StaticMeshActor", name: "Ground", location: (0, 0, -50), scale: (160, 90, 1), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.17, 0.17, 0.19), "Mesh.collision": true}),
+        // The city slab: 460 by 460 metres so every district has ground.
+        (class: "StaticMeshActor", name: "Ground", location: (0, 0, -50), scale: (460, 460, 1), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.17, 0.17, 0.19), "Mesh.collision": true}),
 
-        // Buildings in teal, cream, rust and slate — the retro-futurist block.
-        // Location là CM: nhân ×100 so với số mét trong đầu thiết kế.
-        (class: "StaticMeshActor", name: "TowerNorth", location: (-3800, -3000, 1000), scale: (16, 14, 20), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.24, 0.44, 0.44)}),
-        (class: "StaticMeshActor", name: "TowerNorthEast", location: (3000, -3200, 750), scale: (14, 12, 15), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.72, 0.66, 0.54)}),
-        (class: "StaticMeshActor", name: "BlockWest", location: (-4400, 1800, 600), scale: (12, 22, 12), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.34, 0.24)}),
-        (class: "StaticMeshActor", name: "BlockSouth", location: (-600, 3400, 900), scale: (26, 12, 18), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.30, 0.36, 0.48)}),
-        (class: "StaticMeshActor", name: "KioskEast", location: (4200, 800, 300), scale: (8, 10, 6), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.78, 0.60, 0.30)}),
-        (class: "StaticMeshActor", name: "Canal", location: (-4000, -4500, 5), scale: (30, 10, 1), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.10, 0.25, 0.45), "Mesh.collision": false}),
-        // Counter-play layer: scan cameras over the canal and the plant,
+        // West district: residential blocks.
+        (class: "StaticMeshActor", name: "TowerNorth", location: (-18000, 6000, 1000), scale: (16, 14, 20), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.24, 0.44, 0.44)}),
+        (class: "StaticMeshActor", name: "BlockWest", location: (-18000, -4000, 600), scale: (12, 22, 12), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.34, 0.24)}),
+        // East district: the kiosk block with the stair to its roof.
+        (class: "StaticMeshActor", name: "TowerNorthEast", location: (18000, 6000, 750), scale: (14, 12, 15), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.72, 0.66, 0.54)}),
+        (class: "StaticMeshActor", name: "KioskEast", location: (21200, 800, 300), scale: (8, 10, 6), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.78, 0.60, 0.30)}),
+        // South district: the swamp block beside the canal.
+        (class: "StaticMeshActor", name: "BlockSouth", location: (-4000, -16000, 900), scale: (26, 12, 18), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.30, 0.36, 0.48)}),
+        (class: "StaticMeshActor", name: "Canal", location: (0, -18000, 5), scale: (60, 15, 1), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.10, 0.25, 0.45), "Mesh.collision": false}),
+        // Counter-play layer: scan cameras over the canal mouth and the plant,
         // traps at a sewer mouth and the plant ring.
-        (class: "Camera", name: "CameraCanal", location: (-3200, -3200, 400)),
-        (class: "Camera", name: "CameraPlant", location: (6600, 300, 500)),
-        (class: "Trap", name: "TrapSewer", location: (-900, -500, 100)),
-        (class: "Trap", name: "TrapPlant", location: (6800, 200, 100)),
+        (class: "Camera", name: "CameraCanal", location: (0, -13000, 400)),
+        (class: "Camera", name: "CameraPlant", location: (1500, 500, 500)),
+        (class: "Trap", name: "TrapSewer", location: (0, -14500, 100)),
+        (class: "Trap", name: "TrapPlant", location: (1000, 500, 100)),
         // Support hardware: a drone over the squad and two combat robots.
-        (class: "Drone", name: "DroneA", location: (-300, 100, 500)),
-        (class: "Robot", name: "RobotA", location: (-600, -300, 100)),
-        (class: "Robot", name: "RobotB", location: (200, -400, 100)),
+        (class: "Drone", name: "DroneA", location: (0, 24000, 500)),
+        (class: "Robot", name: "RobotA", location: (-600, 23500, 100)),
+        (class: "Robot", name: "RobotB", location: (300, 23200, 100)),
         // Nine 70cm steps up to the KioskEast roof (vertical slice; the
         // walkers climb them on max_step_height = 80).
-        (class: "StaticMeshActor", name: "Stair1", location: (1880, 800, 35), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
-        (class: "StaticMeshActor", name: "Stair2", location: (2120, 800, 105), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
-        (class: "StaticMeshActor", name: "Stair3", location: (2360, 800, 175), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
-        (class: "StaticMeshActor", name: "Stair4", location: (2600, 800, 245), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
-        // Corridor walls with a 400cm gap at y 200..600: the west lane forces
+        (class: "StaticMeshActor", name: "Stair1", location: (18880, 800, 35), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "Stair2", location: (19120, 800, 105), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "Stair3", location: (19360, 800, 175), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "Stair4", location: (19600, 800, 245), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        // Corridor walls with a 400cm gap at y 200..600: the mid lane forces
         // walkers to steer *around* blockers, which is what the arc is for.
         (class: "StaticMeshActor", name: "CorridorA", location: (-200, -500, 150), scale: (0.6, 14, 3), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.45, 0.45, 0.48)}),
         (class: "StaticMeshActor", name: "CorridorB", location: (-200, 1100, 150), scale: (0.6, 10, 3), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.45, 0.45, 0.48)}),
@@ -53,77 +55,90 @@
         (class: "StaticMeshActor", name: "HighwayE", location: (1500, 2400, 450), scale: (30, 8, 0.6), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.42, 0.42, 0.45)}),
         (class: "StaticMeshActor", name: "RampW", location: (-3900, 2400, 260), rotation: (12.5, 0, 0), scale: (18.5, 4, 0.6), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.48, 0.48, 0.50)}),
         (class: "StaticMeshActor", name: "RampE", location: (3900, 2400, 260), rotation: (-12.5, 0, 0), scale: (18.5, 4, 0.6), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.48, 0.48, 0.50)}),
-        // The atom plant, east: emissive cooling towers + green lamps.
-        (class: "StaticMeshActor", name: "PlantHall", location: (6800, 200, 300), scale: (10, 8, 6), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.30, 0.34, 0.33)}),
-        (class: "LabelActor", name: "PlantMarker", location: (6800, 200, 950), properties: {"Label.text": "PLANT", "Label.through_walls": true, "Label.full_size": 0.0}),
-        (class: "StaticMeshActor", name: "Tower1", location: (6500, -800, 500), scale: (8, 8, 14), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
-        (class: "StaticMeshActor", name: "Tower2", location: (7100, 200, 500), scale: (8, 8, 14), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
-        (class: "StaticMeshActor", name: "Tower3", location: (6600, 1200, 450), scale: (7, 7, 12), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
-        (class: "PointLight", name: "PlantGlow1", location: (6500, -800, 1000), properties: {"Light.intensity": 8.0, "Light.color": (0.40, 1.00, 0.60), "Light.attenuation_radius": 2500.0}),
-        (class: "PointLight", name: "PlantGlow2", location: (7100, 200, 1000), properties: {"Light.intensity": 8.0, "Light.color": (0.40, 1.00, 0.60), "Light.attenuation_radius": 2500.0}),
-        (class: "StaticMeshActor", name: "Stair5", location: (2840, 800, 315), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
-        (class: "StaticMeshActor", name: "Stair6", location: (3080, 800, 385), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
-        (class: "StaticMeshActor", name: "Stair7", location: (3320, 800, 455), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
-        (class: "StaticMeshActor", name: "Stair8", location: (3560, 800, 525), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
-        (class: "StaticMeshActor", name: "Stair9", location: (3800, 800, 595), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        // The atom plant at mid: emissive cooling towers + green lamps.
+        (class: "StaticMeshActor", name: "PlantHall", location: (0, 0, 300), scale: (10, 8, 6), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.30, 0.34, 0.33)}),
+        (class: "LabelActor", name: "PlantMarker", location: (0, 0, 950), properties: {"Label.text": "MID PLANT", "Label.through_walls": true, "Label.full_size": 0.0}),
+        (class: "StaticMeshActor", name: "Tower1", location: (-300, -1000, 500), scale: (8, 8, 14), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
+        (class: "StaticMeshActor", name: "Tower2", location: (300, 200, 500), scale: (8, 8, 14), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
+        (class: "StaticMeshActor", name: "Tower3", location: (-200, 1200, 450), scale: (7, 7, 12), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
+        (class: "PointLight", name: "PlantGlow1", location: (-300, -1000, 1000), properties: {"Light.intensity": 8.0, "Light.color": (0.40, 1.00, 0.60), "Light.attenuation_radius": 2500.0}),
+        (class: "PointLight", name: "PlantGlow2", location: (300, 200, 1000), properties: {"Light.intensity": 8.0, "Light.color": (0.40, 1.00, 0.60), "Light.attenuation_radius": 2500.0}),
+        (class: "StaticMeshActor", name: "Stair5", location: (19840, 800, 315), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "Stair6", location: (20080, 800, 385), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "Stair7", location: (20320, 800, 455), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "Stair8", location: (20560, 800, 525), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
+        (class: "StaticMeshActor", name: "Stair9", location: (20800, 800, 595), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
 
-        // The nest: a red placeholder until Phase 3 builds it properly.
-        (class: "Nest", name: "Nest", location: (4400, -1400, 300), scale: (6, 6, 6), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true, "hp": 1000.0, "max_hp": 1000.0}),
-        // Nest cluster, east and centre: the key art's biomass blobs.
-        (class: "Nest", name: "NestB", location: (2800, -2400, 300), scale: (5, 5, 5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true, "hp": 1000.0, "max_hp": 1000.0}),
-        (class: "Nest", name: "NestC", location: (5600, 200, 300), scale: (5, 5, 5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true, "hp": 1000.0, "max_hp": 1000.0}),
+        // District markers: the four quadrants of the design dump.
+        (class: "LabelActor", name: "NorthCommand", location: (0, 24000, 900), properties: {"Label.text": "N COMMAND", "Label.through_walls": true, "Label.full_size": 0.0}),
+        (class: "LabelActor", name: "WestDistrict", location: (-16000, 4000, 900), properties: {"Label.text": "W DISTRICT", "Label.through_walls": true, "Label.full_size": 0.0}),
+        (class: "LabelActor", name: "EastDistrict", location: (16000, 4000, 900), properties: {"Label.text": "E DISTRICT", "Label.through_walls": true, "Label.full_size": 0.0}),
+        (class: "LabelActor", name: "SouthCanal", location: (0, -16000, 900), properties: {"Label.text": "S CANAL", "Label.through_walls": true, "Label.full_size": 0.0}),
+
+        // The nests: west and east districts farm early, the third guards the
+        // south approach to the plant.
+        (class: "Nest", name: "Nest", location: (-16000, 3000, 300), scale: (6, 6, 6), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true, "hp": 1000.0, "max_hp": 1000.0}),
+        (class: "Nest", name: "NestB", location: (16000, -3000, 300), scale: (5, 5, 5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true, "hp": 1000.0, "max_hp": 1000.0}),
+        (class: "Nest", name: "NestC", location: (0, -9000, 300), scale: (5, 5, 5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true, "hp": 1000.0, "max_hp": 1000.0}),
         // Biomass cluster shells around each nest core (visual only).
-        (class: "StaticMeshActor", name: "NestDeco1", location: (4750, -1400, 220), scale: (1.8, 1.8, 1.8), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
-        (class: "StaticMeshActor", name: "NestDeco2", location: (4400, -1780, 220), scale: (1.5, 1.5, 1.5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
-        (class: "StaticMeshActor", name: "NestDeco3", location: (4080, -1120, 220), scale: (1.5, 1.5, 1.5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
-        (class: "StaticMeshActor", name: "NestBDeco1", location: (3130, -2400, 220), scale: (1.8, 1.8, 1.8), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
-        (class: "StaticMeshActor", name: "NestBDeco2", location: (2800, -2760, 220), scale: (1.5, 1.5, 1.5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
-        (class: "StaticMeshActor", name: "NestBDeco3", location: (2500, -2120, 220), scale: (1.5, 1.5, 1.5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
-        (class: "StaticMeshActor", name: "NestCDeco1", location: (5930, 200, 220), scale: (1.8, 1.8, 1.8), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
-        (class: "StaticMeshActor", name: "NestCDeco2", location: (5600, -160, 220), scale: (1.5, 1.5, 1.5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
-        (class: "StaticMeshActor", name: "NestCDeco3", location: (5300, 520, 220), scale: (1.5, 1.5, 1.5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestDeco1", location: (-15650, 3000, 220), scale: (1.8, 1.8, 1.8), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestDeco2", location: (-16000, 2620, 220), scale: (1.5, 1.5, 1.5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestDeco3", location: (-16320, 3280, 220), scale: (1.5, 1.5, 1.5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestBDeco1", location: (16350, -3000, 220), scale: (1.8, 1.8, 1.8), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestBDeco2", location: (16000, -3380, 220), scale: (1.5, 1.5, 1.5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestBDeco3", location: (15680, -2720, 220), scale: (1.5, 1.5, 1.5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestCDeco1", location: (350, -9000, 220), scale: (1.8, 1.8, 1.8), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestCDeco2", location: (0, -9380, 220), scale: (1.5, 1.5, 1.5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestCDeco3", location: (-320, -8720, 220), scale: (1.5, 1.5, 1.5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
         // Biomass spines raking out of each nest: the key art's thicket.
-        (class: "StaticMeshActor", name: "NestSpike1", location: (4700, -1400, 350), rotation: (55, 0, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
-        (class: "StaticMeshActor", name: "NestSpike2", location: (4250, -1650, 350), rotation: (55, 120, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
-        (class: "StaticMeshActor", name: "NestSpike3", location: (4250, -1150, 350), rotation: (55, 240, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
-        (class: "StaticMeshActor", name: "NestBSpike1", location: (3100, -2400, 320), rotation: (55, 0, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
-        (class: "StaticMeshActor", name: "NestBSpike2", location: (2650, -2650, 320), rotation: (55, 120, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
-        (class: "StaticMeshActor", name: "NestBSpike3", location: (2650, -2150, 320), rotation: (55, 240, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
-        (class: "StaticMeshActor", name: "NestCSpike1", location: (5900, 200, 320), rotation: (55, 0, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
-        (class: "StaticMeshActor", name: "NestCSpike2", location: (5450, -50, 320), rotation: (55, 120, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
-        (class: "StaticMeshActor", name: "NestCSpike3", location: (5450, 450, 320), rotation: (55, 240, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestSpike1", location: (-15700, 3000, 350), rotation: (55, 0, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestSpike2", location: (-16150, 2750, 350), rotation: (55, 120, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestSpike3", location: (-16150, 3250, 350), rotation: (55, 240, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestBSpike1", location: (16300, -3000, 320), rotation: (55, 0, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestBSpike2", location: (15850, -3250, 320), rotation: (55, 120, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestBSpike3", location: (15850, -2750, 320), rotation: (55, 240, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestCSpike1", location: (300, -9000, 320), rotation: (55, 0, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestCSpike2", location: (-150, -9250, 320), rotation: (55, 120, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NestCSpike3", location: (-150, -8750, 320), rotation: (55, 240, 0), scale: (1.2, 1.2, 3), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.08, 0.14), "Mesh.emissive": 0.3, "Mesh.collision": false}),
         // The referee calls the match: nests down, or biomass across the line.
         (class: "Match", name: "Match"),
 
-        // The first Anomaly: hunts the Hunter, dies, wakes at the nest.
-        (class: "Anomaly", name: "AnomalyA", location: (1200, 600, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 5.0}),
-        // The pack: three Anomalies feed on the district's biomass.
-        (class: "Anomaly", name: "AnomalyB", location: (-1250, 550, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 4.0}),
-        (class: "Anomaly", name: "AnomalyC", location: (7600, 200, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 2.0}),
-        (class: "Anomaly", name: "AnomalyD", location: (-3000, -3500, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 6.0}),
-        (class: "Anomaly", name: "AnomalyE", location: (-2000, -2000, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 3.0}),
-        (class: "Anomaly", name: "AnomalyF", location: (2500, -2000, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 7.0}),
-        (class: "Anomaly", name: "AnomalyG", location: (-6000, 2000, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 8.0}),
-        (class: "Anomaly", name: "AnomalyH", location: (6400, 400, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 12.0}),
-        (class: "Anomaly", name: "AnomalyI", location: (3500, 3000, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 10.0}),
-        (class: "Anomaly", name: "AnomalyJ", location: (-5000, -1500, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 11.0}),
+        // The pack, homed to its district: west shifter, east sky terror,
+        // south plague, canal abyssal, mid sewer jumper, and the rest spread.
+        (class: "Anomaly", name: "AnomalyA", location: (-14000, -2000, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 5.0}),
+        (class: "Anomaly", name: "AnomalyB", location: (14000, 1500, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 4.0}),
+        (class: "Anomaly", name: "AnomalyC", location: (1500, -8000, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 2.0}),
+        (class: "Anomaly", name: "AnomalyD", location: (0, -18000, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 6.0}),
+        (class: "Anomaly", name: "AnomalyE", location: (0, -3000, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 3.0}),
+        (class: "Anomaly", name: "AnomalyF", location: (-16000, 5000, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 7.0}),
+        (class: "Anomaly", name: "AnomalyG", location: (16000, -5000, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 8.0}),
+        (class: "Anomaly", name: "AnomalyH", location: (2500, 1500, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 12.0}),
+        (class: "Anomaly", name: "AnomalyI", location: (14000, 4000, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 10.0}),
+        (class: "Anomaly", name: "AnomalyJ", location: (-3000, -16000, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 11.0}),
 
-        // Civilians: CitizenA sits on the Anomaly's approach lane to the Hunter.
+        // Civilians: two per residential district plus the mid lane pair.
         (class: "Citizen", name: "CitizenA", location: (600, 300, 100)),
-        (class: "Citizen", name: "CitizenB", location: (-500, -200, 100)),
-        (class: "Citizen", name: "CitizenC", location: (900, -400, 100)),
+        (class: "Citizen", name: "CitizenB", location: (-13500, 500, 100)),
+        (class: "Citizen", name: "CitizenC", location: (13500, 500, 100)),
         (class: "Citizen", name: "CitizenD", location: (350, -120, 100)),
+        // District-hub civilians: farm targets inside each anomaly's turf so
+        // the biomass pace survives the 400m span (EAT_RANGE is 400).
+        (class: "Citizen", name: "CitizenE", location: (-15000, 1500, 100)),
+        (class: "Citizen", name: "CitizenF", location: (15000, 2000, 100)),
+        (class: "Citizen", name: "CitizenG", location: (0, -13000, 100)),
+        (class: "Citizen", name: "CitizenH", location: (0, 8000, 100)),
 
-        // The Hunter squad: five bots hunt the Anomalies without a mouse.
-        (class: "Hunter", name: "HunterBot1", location: (-900, -500, 100), properties: {"bot": 1.0, "cls": 1.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
-        (class: "Hunter", name: "HunterBot2", location: (-300, 700, 100), properties: {"bot": 1.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
-        (class: "Hunter", name: "HunterBot3", location: (500, -700, 100), properties: {"bot": 1.0, "cls": 2.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
-        (class: "Hunter", name: "HunterBot4", location: (1100, 300, 100), properties: {"bot": 1.0, "cls": 3.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
-        (class: "Hunter", name: "HunterBot5", location: (-1300, 300, 100), properties: {"bot": 1.0, "cls": 4.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
-        (class: "Hunter", name: "HunterBot6", location: (100, 900, 100), properties: {"bot": 1.0, "cls": 5.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
-        (class: "Hunter", name: "HunterBot7", location: (300, -1000, 100), properties: {"bot": 1.0, "cls": 6.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
+        // The Hunter squad at the north command: seven bots hunt without a
+        // mouse, one per kit class.
+        (class: "Hunter", name: "HunterBot1", location: (-2000, 23500, 100), properties: {"bot": 1.0, "cls": 1.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
+        (class: "Hunter", name: "HunterBot2", location: (-800, 24500, 100), properties: {"bot": 1.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
+        (class: "Hunter", name: "HunterBot3", location: (600, 23000, 100), properties: {"bot": 1.0, "cls": 2.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
+        (class: "Hunter", name: "HunterBot4", location: (1400, 24000, 100), properties: {"bot": 1.0, "cls": 3.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
+        (class: "Hunter", name: "HunterBot5", location: (-1800, 22500, 100), properties: {"bot": 1.0, "cls": 4.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
+        (class: "Hunter", name: "HunterBot6", location: (400, 24800, 100), properties: {"bot": 1.0, "cls": 5.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
+        (class: "Hunter", name: "HunterBot7", location: (1000, 22200, 100), properties: {"bot": 1.0, "cls": 6.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
 
         // The district car: stands within tap-in range of the Hunter's start.
-        (class: "Car", name: "CarA", location: (200, -80, 80), scale: (2.2, 1.1, 0.7)),
+        (class: "Car", name: "CarA", location: (400, 23000, 80), scale: (2.2, 1.1, 0.7)),
     ],
 )

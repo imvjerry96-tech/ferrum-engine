@@ -11,7 +11,7 @@ const XP_PENALTY: f32 = 50.0;
 /// Experience earned per Anomaly killed.
 const KILL_XP: f32 = 25.0;
 /// Where a dead Hunter wakes: the district's PlayerStart.
-const START: Vec3 = Vec3::new(0.0, 0.0, 100.0);
+const START: Vec3 = Vec3::new(0.0, 24000.0, 100.0);
 /// Distance at which a citizen's alert counts as reached.
 const ARRIVE: f32 = 200.0;
 /// How close the Hunter must stand to tap into a car.
@@ -457,8 +457,8 @@ impl Hunter {
         if std::env::var_os("F196X_CLIMB").is_some() {
             // One lane per bot so five capsules do not pile up at the mouth.
             let lane = (ctx.actor.to_bits() % 3) as f32 - 1.0;
-            let mouth = Vec3::new(1760.0, 800.0 + lane * 120.0, 35.0);
-            let roof = Vec3::new(3900.0, 800.0 + lane * 120.0, 650.0);
+            let mouth = Vec3::new(18760.0, 800.0 + lane * 120.0, 35.0);
+            let roof = Vec3::new(20900.0, 800.0 + lane * 120.0, 650.0);
             let target = if self.climb_stage < 0.5 {
                 if me.distance(mouth) < 250.0 {
                     self.climb_stage = 1.0;

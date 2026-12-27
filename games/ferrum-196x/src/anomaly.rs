@@ -32,7 +32,7 @@ const CLAW_COOLDOWN: f32 = 1.0;
 const EAT_RANGE: f32 = 400.0;
 
 /// The atom plant (PlantHall in the level): the Anomalies' seize objective.
-const PLANT: Vec3 = Vec3::new(6800.0, 200.0, 300.0);
+const PLANT: Vec3 = Vec3::new(0.0, 0.0, 300.0);
 /// Standing spot where the pack rallies to channel.
 const PLANT_ARRIVE: Vec3 = Vec3::new(6200.0, 200.0, 100.0);
 /// Glow radius in which standing still channels biomass.
@@ -61,8 +61,8 @@ const SKY_CLIMB: f32 = 350.0;
 /// Shifter: hunters this close see through the disguise.
 const SHIFTER_REVEAL: f32 = 600.0;
 /// Abyssal: the canal it slips under, and the drag damage on a claw.
-const WATER: Vec3 = Vec3::new(-4000.0, -4500.0, 0.0);
-const WATER_R: f32 = 3500.0;
+const WATER: Vec3 = Vec3::new(0.0, -18000.0, 0.0);
+const WATER_R: f32 = 6000.0;
 const DRAG_DMG: f32 = 80.0;
 /// Mind-controller: reach, flip duration and cooldown.
 const MIND_R: f32 = 900.0;

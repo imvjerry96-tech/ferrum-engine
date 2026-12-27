@@ -218,7 +218,7 @@ const MECHA_CD: f32 = 1.5;
 const MECHA_DMG: f32 = 40.0;
 const MECHA_SPEED: f32 = 450.0;
 /// The plant the mecha lands at and idles over.
-const PLANT: Vec3 = Vec3::new(6800.0, 200.0, 100.0);
+const PLANT: Vec3 = Vec3::new(0.0, 0.0, 100.0);
 
 impl Actor for Mecha {
     fn construct(&mut self, ctx: &mut Ctx) {
