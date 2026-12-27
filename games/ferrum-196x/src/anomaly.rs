@@ -442,8 +442,20 @@ impl Actor for Anomaly {
                     }
                 }
                 if total < NECRO_MAX {
-                    let pos = ctx.world.actor_transform(ctx.actor).translation
-                        + Vec3::new(120.0, 0.0, 0.0);
+                    // Raise them at the front: beside the nearest hunter, so
+                    // the wave actually meets the Saber's edge.
+                    let me = ctx.world.actor_transform(ctx.actor).translation;
+                    let mut front = me;
+                    let mut bd = f32::MAX;
+                    for h in ctx.world.actors_of_class("Hunter") {
+                        let p = ctx.world.actor_transform(h).translation;
+                        let d = p.distance(me);
+                        if d < bd {
+                            bd = d;
+                            front = p;
+                        }
+                    }
+                    let pos = front + Vec3::new(200.0, 200.0, 0.0);
                     let mut z = Anomaly::default();
                     z.cls = 9.0;
                     z.hp = 100.0;

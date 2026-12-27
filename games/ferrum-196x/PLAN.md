@@ -475,10 +475,24 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   tick (xp/biomass tiếp tục) — đừng lẫn "line dừng" với "sim dừng"; run dài cần
   exit-after ≥ 240 wall vì sim ~0.25× wall dưới GPU contention.
 
-## Slice 39 — Hunter tech: Light Saber + Laser  [To Do]
-- Hunter cls 3 = Saber: dmg cận chiến cực lớn + bonus chặt echo/clone/zombie
-  (cls 9/10/13); cls 4 = Laser: tầm xa xuyên giáp, bonus khắc chế SkyTerror
-  (cls 4 quái) và quái bay z>400.
+## Slice 39 — Hunter tech: Light Saber + Laser  [Done]
+- Hunter **cls 3 = Saber**: kit (1.15, 2.6, 0.8) — dmg ×2.6; gate chặt
+  Shifter/spawn (cls 5/9/10/13) ×2 — đúng GDD "chặt clone + quái biến hình".
+- Hunter **cls 4 = Laser**: kit (1.0, 1.2, 0.6) — rapid-fire; gate xuyên
+  giáp/bay (cls 1/12/4 hoặc z>400) ×2 — đúng GDD "xuyên giáp, khắc chế bay".
+- Bot4 = Saber, Bot5 = Laser (main.ron); SkyTerror dời (-1250,550) vào lane
+  laser để counter-play exposure tự nhiên.
+- Attack log thêm `tcls/tz` — expose ra 2 bẫy: siege mode bot grind nest
+  (tcls=-1, bonus không bao giờ fire — verify bonus phải chạy FIGHT mode);
+  zombie spawn cạnh hunter gần necro nên hút hết swing laser.
+- Verify fight-mode 150s: `saber cleaves` ×32, `laser pierces` ×1, match
+  biomass 790 @t=118.
+
+## Slice 40 — Camera quét + bẫy cửa cống/nhà máy  [To Do]
+- Camera: actor tĩnh soi hình chiếu — reveal Shifter/Abyssal/Jumper trong
+  bán kính (xóa disguise/hidden); hunter đứng gần camera = info.
+- Bẫy: vùng đặt ở cửa cống (node graph) + quanh plant — quái đi qua =
+  rooted/dmg chậm; counter-play cho Jumper/Abyssal.
 
 ## Slice 32 — biomass = devour + channel  [Done]
 - Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass

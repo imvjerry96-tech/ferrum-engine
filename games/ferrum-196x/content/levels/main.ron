@@ -88,7 +88,7 @@
         // The first Anomaly: hunts the Hunter, dies, wakes at the nest.
         (class: "Anomaly", name: "AnomalyA", location: (1200, 600, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 5.0}),
         // The pack: three Anomalies feed on the district's biomass.
-        (class: "Anomaly", name: "AnomalyB", location: (-1200, 800, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 4.0}),
+        (class: "Anomaly", name: "AnomalyB", location: (-1250, 550, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 4.0}),
         (class: "Anomaly", name: "AnomalyC", location: (7600, 200, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 2.0}),
         (class: "Anomaly", name: "AnomalyD", location: (-3000, -3500, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 6.0}),
         (class: "Anomaly", name: "AnomalyE", location: (-2000, -2000, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 3.0}),
@@ -108,8 +108,8 @@
         (class: "Hunter", name: "HunterBot1", location: (-900, -500, 100), properties: {"bot": 1.0, "cls": 1.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
         (class: "Hunter", name: "HunterBot2", location: (-300, 700, 100), properties: {"bot": 1.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
         (class: "Hunter", name: "HunterBot3", location: (500, -700, 100), properties: {"bot": 1.0, "cls": 2.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
-        (class: "Hunter", name: "HunterBot4", location: (1100, 300, 100), properties: {"bot": 1.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
-        (class: "Hunter", name: "HunterBot5", location: (-1300, 300, 100), properties: {"bot": 1.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
+        (class: "Hunter", name: "HunterBot4", location: (1100, 300, 100), properties: {"bot": 1.0, "cls": 3.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
+        (class: "Hunter", name: "HunterBot5", location: (-1300, 300, 100), properties: {"bot": 1.0, "cls": 4.0, "hp": 100.0, "max_hp": 100.0, "xp": 0.0}),
 
         // The district car: stands within tap-in range of the Hunter's start.
         (class: "Car", name: "CarA", location: (200, -80, 80), scale: (2.2, 1.1, 0.7)),

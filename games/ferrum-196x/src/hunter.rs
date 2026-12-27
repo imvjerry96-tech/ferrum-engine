@@ -368,6 +368,8 @@ pub fn class_name(cls: f32) -> &'static str {
     match cls as i32 {
         1 => "Scout",
         2 => "Heavy",
+        3 => "Saber",
+        4 => "Laser",
         _ => "Rifle",
     }
 }
@@ -379,6 +381,8 @@ impl Hunter {
         let (sp, dmg, cd, hp) = match self.cls as i32 {
             1 => (1.35, 0.7, 0.7, 1.0),
             2 => (0.8, 1.6, 1.4, 1.3),
+            3 => (1.15, 2.6, 0.8, 1.0),
+            4 => (1.0, 1.2, 0.6, 0.9),
             _ => (1.0, 1.0, 1.0, 1.0),
         };
         self.walk_speed = BASE_WALK * sp;
@@ -666,16 +670,51 @@ impl Hunter {
         {
             return;
         }
+        // Saber: cleaves spawns and shapeshifters — the GDD's close-quarters
+        // answer to clones, zombies and the Shifter; Laser: pierces armor
+        // (Brute, Titan) and flyers (Sky Terror, anything above the roofs).
+        let mut dmg = self.attack_damage;
+        if self.cls == 3.0 {
+            if let Some(Value::Float(c)) = ctx.world.property(target, "cls") {
+                let c = c as i32;
+                if c == 5 || c == 9 || c == 10 || c == 13 {
+                    dmg *= 2.0;
+                    println!("[hunter] saber cleaves a shifter or spawn (x2)");
+                }
+            }
+        }
+        if self.cls == 4.0 {
+            let tz = ctx.world.actor_transform(target).translation.z;
+            let armored = matches!(
+                ctx.world.property(target, "cls"),
+                Some(Value::Float(f)) if (f as i32) == 1 || (f as i32) == 12
+            );
+            if tz > 400.0 || armored || ctx.world.property(target, "cls") == Some(Value::Float(4.0))
+            {
+                dmg *= 2.0;
+                println!("[hunter] laser pierces the flyer or armor (x2)");
+            }
+        }
         // A swing that empties the target's health is a kill: bank the XP.
         if let Some(Value::Float(hp)) = ctx.world.property(target, "hp")
-            && hp <= f64::from(self.attack_damage)
+            && hp <= f64::from(dmg)
         {
             self.xp += KILL_XP;
             println!("[hunter] kill: xp={:.0}", self.xp);
         }
         ctx.world
-            .set_property(target, "damage", &Value::Float(f64::from(self.attack_damage)))
+            .set_property(target, "damage", &Value::Float(f64::from(dmg)))
             .ok();
-        println!("[hunter] attack: owner={} damage={}", hit.owner, self.attack_damage);
+        let tcls = ctx.world.property(target, "cls").map_or(-1.0, |v| match v {
+            Value::Float(f) => f as f64,
+            _ => -1.0,
+        });
+        println!(
+            "[hunter] attack: owner={} damage={} tcls={:.0} tz={:.0}",
+            hit.owner,
+            dmg,
+            tcls,
+            ctx.world.actor_transform(target).translation.z
+        );
     }
 }
