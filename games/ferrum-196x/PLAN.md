@@ -868,6 +868,14 @@ Gap (phải build):
 - Current: nest 400, CHANNEL_XP 0.8 — biomass slower, hunter assault faster
   than before, but not yet a proven hunter win.
 
+## Slice 71 — CHANNEL_XP 0.4: [Still biomass, assault pace is the bottleneck]
+- SIEGE 500: at t=358 nests=2 / biomass=496 → biomass closes just before the
+  2nd nest. The assault pace got slower with nest HP 400 (1 nest per ~2-6 min
+  across runs) → the bottleneck is nest DPS/commitment in siege, not the
+  biomass rate alone.
+- Current: nest 400, CHANNEL_XP 0.4 — biomass slower, hunter closer but the
+  hunter win is not yet proven.
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.
