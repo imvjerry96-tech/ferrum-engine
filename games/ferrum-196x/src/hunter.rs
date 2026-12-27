@@ -21,7 +21,7 @@ const ENTER_RANGE: f32 = 250.0;
 const SIEGE_RANGE: f32 = 600.0;
 /// Fight-mode engagement window: the pack closes on anomalies this far
 /// instead of ignoring everything past the melee window.
-const ENGAGE_R: f32 = 30000.0;
+const ENGAGE_R: f32 = 14000.0;
 /// Beyond this distance bots route over the waypoint graph, not straight.
 const ROUTE_S: f32 = 4000.0;
 /// A pack within this range holds bots off the nest grind.

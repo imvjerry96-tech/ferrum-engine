@@ -810,6 +810,16 @@ Gap (phải build):
   (hp 72/20 shown in logs) + 365 kills. Fixture `F196X_SPIT` still 1 hit
   (no regression).
 
+## Slice 65 — Full match smoke: [Done]
+- 600s full match, no fixture: **anomalies win: biomass 500** (match completes,
+  no crash). 263 kills · 279 scout arrow hits · 21 plague spit hits.
+- First smoke (ENGAGE_R 30000, whole-map chase) dragged the pack off the
+  plant: biomass only 344 at t=598, no win. Fix: anomalies now rally to the
+  plant when fewer than two channelers hold it (in anomaly.rs), so the biomass
+  line stays reachable while combat still runs.
+- Hunter line (every nest down) not observed in this run — pack anchors to the
+  plant and biomass closes first; balance note for the next slice.
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.

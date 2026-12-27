@@ -747,7 +747,19 @@ impl Anomaly {
         }
         // The plague camps the plant instead of roaming: it is the zone
         // controller, so it holds the glow and spits at anyone who comes.
+        let plant_channelers = ctx
+            .world
+            .actors_of_class("Anomaly")
+            .iter()
+            .filter(|id| ctx.world.actor_transform(**id).translation.distance(PLANT) <= plant_range())
+            .count() as f32;
+        // Keep the pack anchored: if fewer than two channelers hold the plant,
+        // everyone away from it rallies back instead of chasing a hunter
+        // across the map (the biomass win line needs a steady crowd).
+        let rally = plant_channelers < 2.0 && me.distance(PLANT) > plant_range() * 2.0;
         let chase_target = if self.cls == 2.0 && me.distance(PLANT) > plant_range() + 150.0 {
+            Some((ctx.actor, PLANT))
+        } else if rally {
             Some((ctx.actor, PLANT))
         } else {
             nearest
