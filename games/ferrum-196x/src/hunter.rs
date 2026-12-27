@@ -380,17 +380,32 @@ impl Hunter {
         });
         // Answer a citizen's cry before anything else: the GDD's rescue loop.
         if fight.is_none() && self.alerted {
-            let to = Vec3::new(self.alert_x, self.alert_y, 0.0) - me.with_z(0.0);
-            if to.length() > ARRIVE {
+            let tp = Vec3::new(self.alert_x, self.alert_y, me.z);
+            let to = tp - me;
+            let dl = to.length();
+            if dl > ARRIVE {
                 if !self.answering {
                     self.answering = true;
-                    println!(
-                        "[bot] answers the call to ({:.0},{:.0})",
-                        self.alert_x, self.alert_y
-                    );
+                    if dl > ROUTE_S {
+                        println!(
+                            "[bot] answers the call to ({:.0},{:.0}) via graph",
+                            self.alert_x, self.alert_y
+                        );
+                    } else {
+                        println!(
+                            "[bot] answers the call to ({:.0},{:.0})",
+                            self.alert_x, self.alert_y
+                        );
+                    }
                 }
+                // Far cry: walk the graph, not straight through the blocks.
+                let step = if dl > ROUTE_S {
+                    path::hop(me, tp).map_or(to, |h| h - me)
+                } else {
+                    to
+                };
                 if let Some(movement) = ctx.get_mut(self.movement) {
-                    movement.add_input(to.with_z(0.0).normalize_or_zero());
+                    movement.add_input(step.with_z(0.0).normalize_or_zero());
                 }
                 return;
             }

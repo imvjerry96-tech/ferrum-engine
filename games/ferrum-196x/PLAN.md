@@ -365,9 +365,19 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 - Verify siege 60s @4000: 8 `routes via graph` + 3 nest destroyed +
   `hunters win: every nest is down` + combat 127 dòng; `--check` pass.
 
+## Slice 29 — rescue path qua graph  [Done]
+- Nhánh answer-call: cry xa (`dl > ROUTE_S 4000`) thì bot đi graph
+  (`path::hop`) thay vì steer thẳng xuyên block; log tách
+  `answers the call … via graph`. Alert point giờ dùng `me.z` thay vì 0 để
+  hop/steer đúng tầng.
+- Verify siege 90s: `[citizen] alerts` ×73 → `answers` ×56 (**8 via graph**) →
+  `reached the alert` ×8; combat 127 dòng; 3 nest destroyed; `--check` pass.
+- Ghi chú: BFS còn thừa sức cho graph 22 node — A* đầy đủ để phase graph phình
+  (navmesh thật hoặc node auto-place).
+
 ### [To Do]
-- Slice 29 — bot dùng graph cho alert/rescue path (hiện steer thẳng tới
-  alert_x/y) + A* đầy đủ thay BFS nếu graph phình.
+- Slice 30 — playtest pass với người thật: pace 3 win line (devour / plant /
+  nest grind) + đọc HUD; tune số từ đo thật thay vì bot proxy.
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)
