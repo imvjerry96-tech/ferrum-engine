@@ -284,10 +284,23 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   screenshot: cluster nest đỏ + shell emissive + HUD `BIOMASS 8` ở t=11;
   `--check` pass.
 
+## Slice 22 — plant seize line: rally + crowd channel  [Done]
+- `anomaly.rs`: patrol Kiosk thay bằng **rally to plant** — không còn Hunter trong
+  chase range (1500) thì cả pack đi về `PLANT_ARRIVE (6200,200,100)` và channel
+  (GDD: seize the plant là win line thứ hai của Anomalies).
+- Crowd channel: mỗi channeler nhận `CHANNEL_XP × n` xp/s (n = số Anomaly trong
+  bán kính) — sync đông thì biomass chảy nhanh theo nhóm. `CHANNEL_XP` 2 → 1 để
+  solo guard chậm (1 xp/s) và crowd là line chiến thuật thật.
+- Log `[anomaly] channels the plant: id=… xp=… n=…` (id để đo per-actor headless).
+- Verify siege 90s + `F196X_PLANTRANGE=2500`: per-actor rate **n=1 → d=2/2s ×12**,
+  **n=2 → d=4/2s ×53** (base × n đúng); normal 30s combat 113 dòng nguyên;
+  siege win line còn sống (3 nest destroyed → hunters win); `--check` pass.
+- Ghi chú balance: normal mode pack ít sync (combat kéo A/B khỏi rally) — contest
+  tension tự nhiên; tune số ở phase balance.
+
 ### [To Do]
-- Slice 22 — biomass win qua plant đủ nhanh để thành line chiến thuật thật
-  (hiện 2 xp/s × 1 guard = 150s để đạt 300): thêm channel boost khi đủ Anomaly
-  quanh plant, hoặc nest art thật (mesh model thay sphere).
+- Slice 23 — balance pass: tốc độ biomass 3 line (devour / plant solo / plant
+  crowd) vs tốc độ hunters phá nest; match pace 15-20 phút.
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)

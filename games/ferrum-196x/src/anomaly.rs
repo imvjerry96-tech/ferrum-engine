@@ -14,17 +14,6 @@ const RESPAWN_S: f32 = 15.0;
 /// chasing across the whole map.
 const HUNT_CHASE: f32 = 1500.0;
 
-/// Patrol loop: stair feet, on-line mid nodes, deck, deck, deck, mid
-/// node, other foot, then across town — mid nodes keep the pack on the
-/// stair centreline instead of hugging the slab edges.
-const PATROL: [Vec3; 6] = [
-    Vec3::new(-100.0, 800.0, 100.0),
-    Vec3::new(1760.0, 800.0, 100.0),
-    Vec3::new(3900.0, 800.0, 650.0),
-    Vec3::new(1760.0, 800.0, 100.0),
-    Vec3::new(-100.0, 800.0, 100.0),
-    Vec3::new(0.0, 0.0, 100.0),
-];
 
 /// Experience lost when an Anomaly dies (GDD: death costs XP, respawn at nest).
 const XP_PENALTY: f32 = 50.0;
@@ -44,10 +33,12 @@ const EAT_RANGE: f32 = 150.0;
 
 /// The atom plant (PlantHall in the level): the Anomalies' seize objective.
 const PLANT: Vec3 = Vec3::new(6800.0, 200.0, 300.0);
+/// Standing spot where the pack rallies to channel.
+const PLANT_ARRIVE: Vec3 = Vec3::new(6200.0, 200.0, 100.0);
 /// Glow radius in which standing still channels biomass.
 const PLANT_RANGE: f32 = 900.0;
-/// Biomass per second while channeling the plant.
-const CHANNEL_XP: f32 = 2.0;
+/// Biomass per second per channeler while channeling the plant.
+const CHANNEL_XP: f32 = 1.0;
 
 /// Channel radius, overridable for headless verification.
 fn plant_range() -> f32 {
@@ -107,9 +98,6 @@ pub struct Anomaly {
     /// Distance to the chase target when the window opened.
     #[state]
     probe_dist: f32,
-    /// Index into PATROL while the pack has no hunter in chase range.
-    #[state]
-    wp: f32,
     /// Countdown while this Anomaly lies down between wipes.
     #[state]
     respawn_t: f32,
@@ -140,7 +128,6 @@ impl Default for Anomaly {
             arc_side: 1.0,
             probe_t: 0.0,
             probe_dist: 0.0,
-            wp: 0.0,
             respawn_t: 0.0,
             eat: 0.0,
             channel_t: 0.0,
@@ -275,12 +262,25 @@ impl Anomaly {
             });
         // The atom plant is the Anomalies' objective: standing in its glow
         // channels biomass straight into the pack (GDD: seize the plant).
-        if me.distance(PLANT) <= plant_range() {
-            self.xp += CHANNEL_XP * dt;
+        // More channelers sync harder: each gains base rate × the crowd.
+        let range = plant_range();
+        if me.distance(PLANT) <= range {
+            let channelers = ctx
+                .world
+                .actors_of_class("Anomaly")
+                .iter()
+                .filter(|id| ctx.world.actor_transform(**id).translation.distance(PLANT) <= range)
+                .count() as f32;
+            self.xp += CHANNEL_XP * channelers * dt;
             self.channel_t -= dt;
             if self.channel_t <= 0.0 {
                 self.channel_t = 2.0;
-                println!("[anomaly] channels the plant: xp={:.0}", self.xp);
+                println!(
+                    "[anomaly] channels the plant: id={} xp={:.0} n={:.0}",
+                    ctx.actor.to_bits(),
+                    self.xp,
+                    channelers
+                );
             }
             return;
         }
@@ -304,17 +304,14 @@ impl Anomaly {
                 (v.normalize_or_zero(), v.length())
             }
             None => {
-                // Patrol: cycle the waypoints; reaching a deck node while up
-                // there is the viaduct fight the key art promises.
-                let wp = PATROL[self.wp as usize % PATROL.len()];
-                let v = wp - me;
-                if v.length() < 150.0 {
-                    self.wp = (self.wp + 1.0) % PATROL.len() as f32;
-                    if me.z > 550.0 {
-                        println!("[pack] patrols the roof z={:.0}", me.z);
-                    }
+                // No hunter in chase range: rally to the plant and channel
+                // there — seizing the plant is the pack's other win line.
+                let v = PLANT_ARRIVE - me;
+                if v.length() < 250.0 {
+                    (Vec3::ZERO, 0.0)
+                } else {
+                    (v.with_z(0.0).normalize_or_zero(), v.length())
                 }
-                (v.with_z(0.0).normalize_or_zero(), v.length())
             }
         };
         // Arc around blockers: poor progress over a 1.5s window leans the
