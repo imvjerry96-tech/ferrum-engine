@@ -71,6 +71,13 @@ const MIND_CD: f32 = 12.0;
 /// Necro-biomass: raise interval and the zombie cap.
 const NECRO_T: f32 = 6.0;
 const NECRO_MAX: usize = 3;
+/// Cloner: echo interval and cap; Mimic: copy interval and reach.
+const CLONE_T: f32 = 8.0;
+const CLONE_MAX: usize = 2;
+const MIMIC_T: f32 = 10.0;
+const MIMIC_R: f32 = 1200.0;
+/// Titan: the biomass its own feeding must reach before the rise.
+const TITAN_BIO: f32 = 120.0;
 /// Seconds between bites.
 const EAT_COOLDOWN: f32 = 2.0;
 /// Experience needed to reach tier 2 and tier 3.
@@ -150,6 +157,16 @@ pub struct Anomaly {
     mind_cd: f32,
     #[state]
     necro_t: f32,
+    /// Mimic copy timer and the copied hunter damage.
+    #[state]
+    mimic_t: f32,
+    #[state]
+    mimic_dmg: f32,
+    /// Cloner echo timer and the titan rise flag.
+    #[state]
+    clone_t: f32,
+    #[state]
+    titan_logged: bool,
     /// The body mesh, swapped while disguised.
     body: Handle<StaticMesh>,
     /// Team biomass score: devours + channels; claw xp feeds tiers only.
@@ -185,6 +202,10 @@ impl Default for Anomaly {
             base_speed: 0.0,
             mind_cd: 0.0,
             necro_t: 0.0,
+            mimic_t: 0.0,
+            mimic_dmg: 0.0,
+            clone_t: 0.0,
+            titan_logged: false,
             body: Handle::default(),
             biomass: 0.0,
         }
@@ -432,6 +453,64 @@ impl Actor for Anomaly {
                 }
             }
         }
+        // Cloner: casts echoes that confuse the hunt's target choice.
+        if self.cls == 10.0 && self.respawn_t <= 0.0 {
+            self.clone_t -= dt;
+            if self.clone_t <= 0.0 {
+                self.clone_t = CLONE_T;
+                let mut total = 0usize;
+                for a in ctx.world.actors_of_class("Anomaly") {
+                    if ctx.world.property(a, "cls") == Some(Value::Float(13.0)) {
+                        total += 1;
+                    }
+                }
+                if total < CLONE_MAX {
+                    let pos = ctx.world.actor_transform(ctx.actor).translation
+                        + Vec3::new(120.0, 120.0, 0.0);
+                    let mut e = Anomaly::default();
+                    e.cls = 13.0;
+                    e.hp = 60.0;
+                    e.max_hp = 60.0;
+                    ctx.world.spawn(e, Transform::at(pos));
+                    println!("[anomaly] cloner casts an echo ({} total)", total + 1);
+                }
+            }
+        }
+        // Energy Mimic: copies the nearest hunter's swing damage.
+        if self.cls == 11.0 && self.respawn_t <= 0.0 {
+            self.mimic_t -= dt;
+            if self.mimic_t <= 0.0 {
+                self.mimic_t = MIMIC_T;
+                let me = ctx.world.actor_transform(ctx.actor).translation;
+                let mut pick: Option<(ferrum_engine::ActorId, f32)> = None;
+                for h in ctx.world.actors_of_class("Hunter") {
+                    let d = ctx.world.actor_transform(h).translation.distance(me);
+                    if d < MIMIC_R && pick.map_or(true, |(_, pd)| d < pd) {
+                        pick = Some((h, d));
+                    }
+                }
+                if let Some((h, _)) = pick {
+                    if let Some(Value::Float(dmg)) = ctx.world.property(h, "attack_damage") {
+                        self.mimic_dmg = dmg as f32;
+                        println!(
+                            "[anomaly] energy mimic copies hunter tech: dmg {:.0}",
+                            self.mimic_dmg
+                        );
+                    }
+                }
+            }
+        }
+        // Titan: enough biomass and the pack's apex rise at the plant.
+        if self.cls == 12.0 && !self.titan_logged && self.biomass >= TITAN_BIO {
+            self.titan_logged = true;
+            let mut t = ctx.world.actor_transform(ctx.actor);
+            t.scale = Vec3::new(2.5, 2.5, 2.5);
+            ctx.world.teleport(ctx.actor, t);
+            println!(
+                "[anomaly] behemoth rises: biomass {:.0} feeds it",
+                self.biomass
+            );
+        }
         if self.respawn_t > 0.0 {
             self.respawn_t -= dt;
             if self.respawn_t <= 0.0 {
@@ -538,7 +617,17 @@ impl Anomaly {
                 if self.claw <= 0.0 {
                     self.claw = CLAW_COOLDOWN;
                     self.xp += CLAW_XP;
-                    let damage = (CLAW_DAMAGE + TIER_DAMAGE * self.tier) * kit(self.cls).1;
+                    let damage = (CLAW_DAMAGE + TIER_DAMAGE * self.tier) * kit(self.cls).1
+                        * (if self.cls == 11.0 {
+                            1.0 + self.mimic_dmg / 100.0
+                        } else {
+                            1.0
+                        })
+                        * (if self.cls == 12.0 && self.titan_logged {
+                            2.0
+                        } else {
+                            1.0
+                        });
                     ctx.world
                         .set_property(id, "damage", &Value::Float(f64::from(damage)))
                         .ok();
@@ -624,6 +713,10 @@ pub fn kit(cls: f32) -> (f32, f32) {
         7 => (1.0, 1.0),
         8 => (0.95, 0.9),
         9 => (0.9, 0.7),
+        10 => (1.0, 1.0),
+        11 => (1.0, 1.0),
+        12 => (0.8, 1.6),
+        13 => (1.0, 0.8),
         _ => (1.3, 0.8),
     }
 }
@@ -640,6 +733,10 @@ pub fn class_name(cls: f32) -> &'static str {
         7 => "Mind",
         8 => "Necro",
         9 => "Zombie",
+        10 => "Cloner",
+        11 => "Mimic",
+        12 => "Titan",
+        13 => "Echo",
         _ => "Stalker",
     }
 }

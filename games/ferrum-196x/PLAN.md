@@ -459,6 +459,27 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   field giữa doc-comment + attribute của field khác làm lệch thứ tự
   (route_log mất #[state]) — kiểm tra diff từng patch.
 
+## Slice 38 — Cloner + Energy Mimic + Behemoth/Titan  [Done]
+- Anomaly **cls 10 = Cloner**: mỗi 8s cast echo (cls 13, hp 60, cap 2) qua
+  `ctx.world.spawn` — echo lừa target choice của hunt (hunter gần nhất có thể
+  là echo).
+- Anomaly **cls 11 = Mimic**: mỗi 10s đọc `attack_damage` của hunter gần nhất
+  <1200 → `mimic_dmg`; claw damage ×(1 + mimic_dmg/100). Copy đổi theo dmg
+  hunter (25 rifle → 40 heavy).
+- Anomaly **cls 12 = Titan** (gần plant): own biomass ≥ TITAN_BIO 120 →
+  scale ×2.5 (teleport Transform có scale) + claw ×2; log một lần.
+  Pace channeler ~2/s ⇒ rise ~60s, trước biomass win 800.
+- Pack 10 quái: +H Titan (6400,400), +I Cloner (3500,3000), +J Mimic (-5000,-1500).
+- Verify siege: echo ×2 cap, mimic copy 25→40, `behemoth rises: biomass 120`.
+- Bẫy: siege mode nest down ~t48 → referee dừng match line nhưng anomaly vẫn
+  tick (xp/biomass tiếp tục) — đừng lẫn "line dừng" với "sim dừng"; run dài cần
+  exit-after ≥ 240 wall vì sim ~0.25× wall dưới GPU contention.
+
+## Slice 39 — Hunter tech: Light Saber + Laser  [To Do]
+- Hunter cls 3 = Saber: dmg cận chiến cực lớn + bonus chặt echo/clone/zombie
+  (cls 9/10/13); cls 4 = Laser: tầm xa xuyên giáp, bonus khắc chế SkyTerror
+  (cls 4 quái) và quái bay z>400.
+
 ## Slice 32 — biomass = devour + channel  [Done]
 - Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass
   (win ~2 phút, GDD 15-20). Root cause: referee Σ xp của anomaly.
