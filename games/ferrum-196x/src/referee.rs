@@ -51,6 +51,8 @@ pub struct Match {
     sac_a_done: bool,
     /// One-shot flag for the F196X_RIDE knob.
     ride_done: bool,
+    /// One-shot flag for the F196X_VPOSE knob.
+    vpose_done: bool,
     /// One reactor burned to call the mecha in, at most.
     sac_h_done: bool,
     /// Slice 50 hook: a burned reactor blacks the district out.
@@ -170,6 +172,34 @@ impl Actor for Match {
             if let Some(car) = ctx.world.actors_of_class("Car").first().copied() {
                 println!("[match] ride knob: possessing the car");
                 ctx.world.possess(car);
+            }
+        }
+        // F196X_VPOSE="x,y,z": teleport the possessed pawn once so headless
+        // screenshots can sweep the district from a chosen vantage.
+        if !self.vpose_done {
+            if let Ok(pose) = std::env::var("F196X_VPOSE") {
+                // The pawn only exists after the first tick: wait for it.
+                if let Some(pawn) = ctx.world.player.pawn {
+                    self.vpose_done = true;
+                    let parts: Vec<f32> =
+                        pose.split(',').filter_map(|p| p.trim().parse().ok()).collect();
+                    if parts.len() == 3 {
+                        let pose = Vec3::new(parts[0], parts[1], parts[2]);
+                        ctx.world.teleport(pawn, Transform::at(pose));
+                        // CharacterMovement owns the physics body and snaps the
+                        // pawn back every tick: move the body too.
+                        if let Some(comp) = ctx.world.component_named(pawn, "Capsule")
+                            && let Some((body, _)) = ctx.world.body_of(comp)
+                        {
+                            let rot = ctx.world.physics.rotation(body);
+                            ctx.world.physics.teleport(body, pose, rot);
+                        }
+                        println!(
+                            "[match] vpose teleport to ({:.0},{:.0},{:.0})",
+                            parts[0], parts[1], parts[2]
+                        );
+                    }
+                }
             }
         }
         // The dump's trump card: protect the nests, or sacrifice one into a

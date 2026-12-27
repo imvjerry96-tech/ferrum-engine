@@ -626,6 +626,15 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   (6.6 phút)**; wipe = knob debug (t≈18, pace n/a). MAX_HP thử 3000/6000/9000
   không đổi pace (DPS poke ~96/s do 7 bot focus-fire) → giữ 6000. Pace người
   thật sẽ kéo dài cả hai line; pace bot là floor, không phải target.
+- Slice 55 — Visual sweep 3 vantage + fix HP source of truth: **[Done]**. Knob
+  `F196X_VPOSE="x,y,z"` teleport pawn (actor + body "Capsule"; CharacterMovement
+  snap về cũ nếu chỉ teleport actor). Headless `--screenshot` bắt frame offscreen
+  cố định (3 pose = 1 md5) → dùng **window mode** (`renderer.capture()`): 3 ảnh
+  khác nhau, vision đọc: base (capsule+BOT+wedge+HUD), roof (dome nest đỏ +
+  anomaly tím, HP 86/100), canal (pawn tint trong nước). Root cause `NEST 1000`:
+  main.ron spawn Nest ghi properties `hp/max_hp` đè component MAX_HP → damage
+  ăn property, knob MAX_HP vô hiệu. Thống nhất ron+component **1500/nest**:
+  siege ≈ t=340–400 · biomass 500 ≈ t=310–400 → hai line thành race thật.
 
 ## Slice 32 — biomass = devour + channel  [Done]
 - Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass
