@@ -64,6 +64,10 @@ pub struct Hunter {
     /// Seconds between swings.
     #[property(category = "Combat", min = 0.0)]
     attack_cooldown: f32,
+    /// Lingering plague burn: ticks down after the cloud lets go.
+    pub dot_t: f32,
+    pub dot_dps: f32,
+    dot_log: f32,
     /// Current hit points; Anomalies poke this through "damage".
     #[property(category = "Health", min = 0.0)]
     pub hp: f32,
@@ -150,6 +154,9 @@ impl Default for Hunter {
             attack_damage: 25.0,
             attack_range: 350.0,
             attack_cooldown: 0.6,
+            dot_t: 0.0,
+            dot_dps: 0.0,
+            dot_log: 0.0,
             hp: 100.0,
             max_hp: 100.0,
             damage: 0.0,
@@ -300,6 +307,15 @@ impl Actor for Hunter {
                 );
             } else if self.bot > 0.5 {
                 self.strike_cd = 5.0;
+            }
+        }
+        if self.dot_t > 0.0 {
+            self.dot_t -= dt;
+            self.dot_log -= dt;
+            self.hp -= self.dot_dps * dt;
+            if self.dot_log <= 0.0 {
+                self.dot_log = 1.0;
+                println!("[skill] plague ticks on hunter (hp {:.0})", self.hp);
             }
         }
         if self.damage > 0.0 {
@@ -823,6 +839,13 @@ impl Hunter {
             {
                 dmg *= 2.0;
                 println!("[hunter] laser pierces the flyer or armor (x2)");
+            }
+            // The beam leaves a slowing burn on whatever it pierces.
+            if let Some(a) = ctx.world.actor_mut::<crate::anomaly::Anomaly>(target) {
+                if a.slow_t <= 0.0 {
+                    println!("[skill] laser slows an anomaly");
+                }
+                a.slow_t = 3.0;
             }
         }
         // A swing that empties the target's health is a kill: bank the XP.

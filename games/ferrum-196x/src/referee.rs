@@ -60,6 +60,8 @@ pub struct Match {
     civrun_target: Option<ActorId>,
     /// Where the fixture citizen is pinned.
     civrun_pos: Option<Vec3>,
+    /// One-shot flag for the F196X_CIVFIGHT fixture.
+    fight_done: bool,
     /// One reactor burned to call the mecha in, at most.
     sac_h_done: bool,
     /// Slice 50 hook: a burned reactor blacks the district out.
@@ -220,6 +222,45 @@ impl Actor for Match {
             // resyncs its internal position; a raw body teleport gets snapped
             // back by the next movement tick.
             ctx.world.teleport(id, Transform::at(pos));
+        }
+        // F196X_CIVFIGHT: test fixture — the bot packs never actually meet
+        // anomalies (siege keeps them on nests, chase range never closes), so
+        // drop a plague and a stray anomaly onto the laser bot to exercise
+        // the status gates headless.
+        if !self.fight_done && self.t > LOBBY_S + 1.0 {
+            if std::env::var_os("F196X_CIVFIGHT").is_some() {
+                self.fight_done = true;
+                let lpos = ctx
+                    .world
+                    .actors_of_class("Hunter")
+                    .into_iter()
+                    .filter_map(|h| {
+                        ctx.world
+                            .actor::<Hunter>(h)
+                            .map(|a| (h, a.cls, ctx.world.actor_transform(h).translation))
+                    })
+                    .find(|(_, cls, _)| *cls == 4.0)
+                    .map(|(_, _, p)| p);
+                if let Some(lp) = lpos {
+                    let mut moved = 0;
+                    for a in ctx.world.actors_of_class("Anomaly") {
+                        if moved >= 2 {
+                            break;
+                        }
+                        let cls = match ctx.world.property(a, "cls") {
+                            Some(Value::Float(v)) => v as i32,
+                            _ => -1,
+                        };
+                        if moved == 0 && cls != 2 {
+                            continue; // plague first: its cloud feeds the DoT
+                        }
+                        let off = if moved == 0 { Vec3::X * 150.0 } else { Vec3::X * -150.0 };
+                        ctx.world.teleport(a, Transform::at(lp + off));
+                        moved += 1;
+                    }
+                    println!("[match] civfight fixture: {moved} anomalies dropped on the laser bot");
+                }
+            }
         }
         // F196X_CIVRUN="x,y": test fixture — once the ridden car clears the
         // runover speed gate, drop a citizen exactly on its path so the

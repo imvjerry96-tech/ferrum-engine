@@ -178,6 +178,8 @@ pub struct Anomaly {
     /// Camera scan mark: forces the disguise and the water hide open.
     #[property(category = "Faction")]
     pub spotted: f32,
+    /// Laser burn: slows the chase for a few seconds.
+    pub slow_t: f32,
     /// Trap mark: slowed and ground while inside a trap.
     #[property(category = "Faction")]
     pub trapped: f32,
@@ -222,6 +224,7 @@ impl Default for Anomaly {
             body: Handle::default(),
             biomass: 0.0,
             spotted: 0.0,
+            slow_t: 0.0,
             trapped: 0.0,
             risen: 0.0,
         }
@@ -321,6 +324,19 @@ impl Actor for Anomaly {
                 crate::skill::PLAGUE_DPS * dt,
                 "Hunter",
             );
+            // Hunters the cloud touches carry a burn for a moment after
+            // they step out of it.
+            if hits > 0 {
+                for hid in ctx.world.actors_of_class("Hunter") {
+                    if ctx.world.actor_transform(hid).translation.distance(pos)
+                        <= crate::skill::PLAGUE_R
+                        && let Some(h) = ctx.world.actor_mut::<crate::hunter::Hunter>(hid)
+                    {
+                        h.dot_t = 1.5;
+                        h.dot_dps = 4.0;
+                    }
+                }
+            }
             self.plague_t -= dt;
             if self.plague_t <= 0.0 {
                 self.plague_t = 2.0;
@@ -559,7 +575,13 @@ impl Actor for Anomaly {
         }
         // Traps grind and the shifter's disguise crawls: one absolute speed
         // read from the spawn base so nothing compounds.
-        if self.cls == 5.0 || self.trapped > 0.0 {
+        let slow_mul = if self.slow_t > 0.0 {
+            self.slow_t -= dt;
+            0.6
+        } else {
+            1.0
+        };
+        if self.cls == 5.0 || self.trapped > 0.0 || slow_mul < 1.0 {
             if let Some(m) = ctx.get_mut(self.movement) {
                 let factor = if self.trapped > 0.0 {
                     0.4
@@ -568,7 +590,7 @@ impl Actor for Anomaly {
                 } else {
                     1.0
                 };
-                m.max_walk_speed = self.base_speed * factor;
+                m.max_walk_speed = self.base_speed * factor * slow_mul;
             }
             if self.trapped > 0.0 {
                 self.trap_t -= dt;

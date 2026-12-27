@@ -644,6 +644,18 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   (2) probe `F196X_CIVDBG` + len-probe chốt citizen spawn vào
   `actors_of_class` đúng (before=7 after=8, class=Citizen) — gate sai nằm ở
   pin, không ở registry. Probe CIVDBG/len gỡ sạch sau khi prove.
+- Slice 57 — Status effects (Phase 4 mở màn): **[Done]**. Hunter carry DoT
+  (`dot_t/dot_dps`, tick consume + log throttle 1s); Anomaly carry `slow_t`
+  (speed block absolute-read nhân `slow_mul` 0.6, condition thêm `slow_mul < 1.0`
+  để override shifter/trap writes cùng tick). Laser (`cls 4`) reapplies
+  `slow_t = 3` mỗi hit; plague cloud trong PLAGUE_R để lại burn 1.5s/4dps sau
+  khi hunter ra cloud. Fixture `F196X_CIVFIGHT`: pack bot không bao giờ meet
+  anomaly thật (siege giữ bot ở nest, chase range không đóng) → drop plague +
+  1 anomaly lên laser bot → `[skill] laser slows an anomaly` ×2 +
+  `[skill] plague ticks on hunter` ×6 (hp 90→26) prove cả 2 gate.
+  Bẫy derive: chèn field vào giữa doc-comment + `#[property]` của `hp` làm hp
+  mất attribute → ron parse fail ("Hunter has no property hp") — field mới
+  phải đứng TRƯỚC doc của field có attribute.
 
 ## Slice 32 — biomass = devour + channel  [Done]
 - Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass
