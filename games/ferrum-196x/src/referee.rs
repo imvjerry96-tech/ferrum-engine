@@ -51,6 +51,20 @@ impl Actor for Match {
                 )
             })
             .count();
+        // The match line on the HUD: nest health, biomass and the clock.
+        let nest_hp = ctx
+            .world
+            .actors_of_class("Nest")
+            .first()
+            .and_then(|h| ctx.world.property(*h, "hp"))
+            .and_then(|v| match v {
+                Value::Float(h) => Some(h as f32),
+                _ => None,
+            })
+            .unwrap_or(0.0);
+        ctx.world.ui.set("nest_hp", nest_hp);
+        ctx.world.ui.set("biomass", biomass);
+        ctx.world.ui.set("clock", self.t as i32 as f32);
         if self.log_t > LOG_EVERY {
             self.log_t = 0.0;
             println!(

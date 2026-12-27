@@ -149,9 +149,17 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   + regression 30s thường: 184 dòng combat 2 chiều còn nguyên.
 - Probe (nest hp / bot target / trace miss) đã dọn sạch.
 
+## Slice 11 — HUD trận: nest hp + biomass + đồng hồ  [Done]
+- `hud.ron`: thêm values `nest_hp`/`biomass`/`clock` + dòng text top-center
+  (`at: (0.5, 0)`, anchor như rivet) `"NEST {nest_hp}   BIOMASS {biomass}   {clock}"`.
+- `referee.rs`: tick set 3 giá trị mỗi frame (nest hp = hp Nest đầu tiên,
+  biomass đã tính, clock = `t as i32`).
+- Verify: `--check` pass + screenshot t=8 vision: "NEST 250  BIOMASS 30  8"
+  + "HP 100 / 100  XP 0" bottom-left — cả hai block live.
+
 ### [To Do]
-- Slice 11 — HUD trận: nest hp + biomass + đồng hồ lên widget UI (hud.ron
-  đã có slot giá trị từ slice 7).
+- Slice 12 — phase 3: map đa tầng (mái nhà/lối lên) hoặc class system 2 phe
+  theo GDD.
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)
