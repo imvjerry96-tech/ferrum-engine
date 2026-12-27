@@ -128,6 +128,11 @@ impl Actor for Hunter {
     }
 
     fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
+        // In-game HUD: health bar and XP, bottom-left, refreshed every frame.
+        ctx.world.ui.show("ui/hud.ron");
+        ctx.world.ui.set("hp", self.hp);
+        ctx.world.ui.set("max_hp", self.max_hp);
+        ctx.world.ui.set("xp", self.xp);
         if self.damage > 0.0 {
             self.hp -= self.damage;
             self.damage = 0.0;

@@ -93,9 +93,19 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   (tier 2 cùng code path, cần 250).
 - Citizen respawn vô hạn = biomass tái tạo (đúng GDD: ăn thịt người → sinh khối).
 
+## Slice 7 — in-game HUD (widget UI engine)  [Done]
+- Engine KHÔNG có egui trong game (gap list Phase 0 đúng) — đường native:
+  `world.ui.show(widget)` + `world.ui.set(name, value)` (rivet props.rs dùng
+  pattern này cho ember counter). Label component chỉ là nametag world-space.
+- `content/ui/hud.ron`: widget góc dưới-trái — trough HP tối + fill đỏ
+  `width: "hp / max_hp * 240"` (expression trong Amount) + text
+  `"HP {hp} / {max_hp}    XP {xp}"` (interpolation `{value}` như name.ron).
+- `hunter.rs` tick: show + set hp/max_hp/xp mỗi frame.
+- Verify: screenshot t=4 → vision: "HP 79 / 100  XP 0" + bar thu 79% — **live**
+  (2 Anomaly đang cào Hunter, hp tụt thật). `--check` pass.
+
 ### [To Do]
-- Slice 7 — in-game HUD (hp/xp bars; title bar status đã có).
-- Slice 8 — xe cán citizen (squash) khi speed cao.
+- Slice 8 — xe cán citizen (squash) khi speed cao + slowdown khi cán.
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)

@@ -1,0 +1,17 @@
+// In-game HUD, bottom-left: the Hunter's health bar, XP and the pack's reach.
+// Values are refreshed every frame by the Hunter's tick through world.ui.set.
+(
+    values: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0},
+    root: (
+        children: [
+            // ---- The health bar: dark trough, red fill that shrinks ----
+            (at: (0, 1), offset: (24, -96), width: 244, height: 14, background: "#0b141878", radius: 7),
+            (at: (0, 1), offset: (26, -94), width: "hp / max_hp * 240", height: 10, background: "#d84343", radius: 5),
+            // ---- The numbers under it ----
+            (
+                at: (0, 1), offset: (24, -128), size: 22, color: "#f8efdc",
+                text: "HP {hp} / {max_hp}    XP {xp}",
+            ),
+        ],
+    ),
+)
