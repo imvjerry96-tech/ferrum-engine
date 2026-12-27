@@ -777,6 +777,17 @@ Gap (phải build):
   target instead.)
 - Same segment fix applied to `spit.rs` for consistency.
 
+## Slice 62 — Natural Scout fire audit: [Done with gap]
+- Arrow range 2200 → 6000 so the Scout fires on approach, not just in melee.
+- Audit 120s fight (no fixture): 80 kills (bots engage ✓) but
+  `scout fires` 0 / `scout arrow hits` 0. Root cause found by tick probe:
+  ticking hunters are Rifle(player)/Heavy/Laser/Jetpack/Bike — **no cls 1
+  hunter ticks**; the Scout entry exists in logs but never runs the tick, and
+  the `cls` property is None on every hunter (field is authoritative, so the
+  field check is correct). Natural Scout fire blocked by roster, not by the
+  arrow system (fixture `F196X_ARROW` still proves flight + hit).
+- Next: roster fix — make a ticking bot a Scout (slice 63).
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.
