@@ -635,6 +635,15 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   main.ron spawn Nest ghi properties `hp/max_hp` đè component MAX_HP → damage
   ăn property, knob MAX_HP vô hiệu. Thống nhất ron+component **1500/nest**:
   siege ≈ t=340–400 · biomass 500 ≈ t=310–400 → hai line thành race thật.
+- Slice 56 — Runover gate prove bằng fixture: **[Done]**. `F196X_CIVRUN="x,y"`:
+  khi xe possess (RIDE) và `speed_ema > 300` thì referee drop citizen 300uu
+  trước đầu xe (`[car] runs over a citizen` ×11 trong run 30s). Hai bẫy bắt
+  được từ probe: (1) citizen panic-flee 670 cm/s outruns cửa đóng của xe →
+  pin position bằng **`world.teleport`** (fire hook `teleported()` để
+  CharacterMovement resync; physics.teleport trần bị movement tick snap về);
+  (2) probe `F196X_CIVDBG` + len-probe chốt citizen spawn vào
+  `actors_of_class` đúng (before=7 after=8, class=Citizen) — gate sai nằm ở
+  pin, không ở registry. Probe CIVDBG/len gỡ sạch sau khi prove.
 
 ## Slice 32 — biomass = devour + channel  [Done]
 - Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass

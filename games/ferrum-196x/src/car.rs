@@ -8,7 +8,7 @@ use ferrum_engine::{
 };
 
 /// Speed above which the car squashes a citizen it touches.
-const RUNOVER_SPEED: f32 = 300.0;
+pub const RUNOVER_SPEED: f32 = 300.0;
 /// How close the car's center must be to squash a citizen: the nose alone
 /// reaches ~134cm (car half-length 110 + citizen radius 24), a blocked car
 /// rests a bit closer, so leave margin.
@@ -225,6 +225,11 @@ impl Actor for Car {
 }
 
 impl Car {
+    /// Smoothed speed, for the referee's runover fixture.
+    pub fn ema(&self) -> f32 {
+        self.speed_ema
+    }
+
     /// Hand the player back to the nearest Hunter, standing beside the car.
     fn exit(&mut self, ctx: &mut Ctx) {
         let Some(hunter) = ctx.world.actors_of_class("Hunter").first().copied() else {

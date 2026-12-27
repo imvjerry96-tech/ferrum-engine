@@ -4,10 +4,11 @@
 //! Also runs the lobby: class picks and the start gate live here.
 use crate::hunter::Hunter;
 use crate::spotter::{Camera, Trap};
+use crate::car;
 use crate::hunter;
 use crate::support;
 use ferrum_core::{Transform, Vec3};
-use ferrum_engine::{Actor, Ctx, Object, Value, World};
+use ferrum_engine::{Actor, ActorId, Ctx, Object, Value, World};
 
 /// Lobby seconds before the match starts on its own.
 const LOBBY_S: f32 = 8.0;
@@ -53,6 +54,12 @@ pub struct Match {
     ride_done: bool,
     /// One-shot flag for the F196X_VPOSE knob.
     vpose_done: bool,
+    /// One-shot flag for the F196X_CIVRUN fixture.
+    civrun_done: bool,
+    /// The fixture citizen, pinned calm so it does not flee the car.
+    civrun_target: Option<ActorId>,
+    /// Where the fixture citizen is pinned.
+    civrun_pos: Option<Vec3>,
     /// One reactor burned to call the mecha in, at most.
     sac_h_done: bool,
     /// Slice 50 hook: a burned reactor blacks the district out.
@@ -199,6 +206,46 @@ impl Actor for Match {
                             parts[0], parts[1], parts[2]
                         );
                     }
+                }
+            }
+        }
+        // Pin the fixture citizen in place: a panicking citizen outruns the
+        // closing car (670 vs 900 cm/s) and the runover gate never closes.
+        // Panic is re-raised inside the citizen's own tick before ours runs,
+        // so the body teleport is the pin that actually holds.
+        if let Some(id) = self.civrun_target
+            && let Some(pos) = self.civrun_pos
+        {
+            // world.teleport fires the teleported() hook so CharacterMovement
+            // resyncs its internal position; a raw body teleport gets snapped
+            // back by the next movement tick.
+            ctx.world.teleport(id, Transform::at(pos));
+        }
+        // F196X_CIVRUN="x,y": test fixture — once the ridden car clears the
+        // runover speed gate, drop a citizen exactly on its path so the
+        // runover gate fires headless (citizens panic-flee otherwise).
+        if !self.civrun_done {
+            if let Ok(at) = std::env::var("F196X_CIVRUN") {
+                let parts: Vec<f32> =
+                    at.split(',').filter_map(|p| p.trim().parse().ok()).collect();
+                if parts.len() == 2
+                    && let Some(car) = ctx.world.actors_of_class("Car").first().copied()
+                    && ctx
+                        .world
+                        .actor::<car::Car>(car)
+                        .is_some_and(|c| c.ema() > car::RUNOVER_SPEED)
+                {
+                    self.civrun_done = true;
+                    let tr = ctx.world.actor_transform(car);
+                    let fwd = tr.rotation * Vec3::X;
+                    let pos = tr.translation + fwd * 300.0;
+                    self.civrun_target =
+                        Some(ctx.world.spawn(crate::citizen::Citizen::default(), Transform::at(pos)));
+                    self.civrun_pos = Some(pos);
+                    println!(
+                        "[match] civrun fixture: citizen dropped at ({:.0},{:.0})",
+                        pos.x, pos.y
+                    );
                 }
             }
         }
