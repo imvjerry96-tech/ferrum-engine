@@ -5,6 +5,7 @@
 //! of time and writes what happened to images and text.
 
 mod check;
+mod clips;
 mod controls;
 mod describe;
 mod extract;
@@ -34,6 +35,7 @@ use std::{
 use ferrum_engine::{ClassRegistry, PlayerInput, World};
 
 pub use check::{check, check_file};
+pub use clips::{clip_to_ron, clips_to_ron, splice_clips};
 pub use controls::{Controls, capture_mouse};
 pub use describe::describe;
 pub use extract::{Looks, extract};
