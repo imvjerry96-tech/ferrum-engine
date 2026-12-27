@@ -44,6 +44,7 @@
         (class: "StaticMeshActor", name: "RampE", location: (3900, 2400, 260), rotation: (-12.5, 0, 0), scale: (18.5, 4, 0.6), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.48, 0.48, 0.50)}),
         // The atom plant, east: emissive cooling towers + green lamps.
         (class: "StaticMeshActor", name: "PlantHall", location: (6800, 200, 300), scale: (10, 8, 6), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.30, 0.34, 0.33)}),
+        (class: "LabelActor", name: "PlantMarker", location: (6800, 200, 950), properties: {"Label.text": "PLANT", "Label.through_walls": true, "Label.full_size": 0.0}),
         (class: "StaticMeshActor", name: "Tower1", location: (6500, -800, 500), scale: (8, 8, 14), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
         (class: "StaticMeshActor", name: "Tower2", location: (7100, 200, 500), scale: (8, 8, 14), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
         (class: "StaticMeshActor", name: "Tower3", location: (6600, 1200, 450), scale: (7, 7, 12), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),

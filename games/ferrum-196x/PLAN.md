@@ -312,9 +312,19 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   finale ở phase playtest với người thật.
 - Verify: `--check` pass; build sạch; combat regression 712 dòng/run partial.
 
+## Slice 24 — objective markers  [Done]
+- `nest.rs`: `Label` part trong nest ("NEST", `full_size: 0` không nhỏ khi xa,
+  `through_walls: true`) — marker chết cùng nest khi thành rubble.
+- `main.ron`: `LabelActor` "PLANT" trên Nhà máy (6800,200,950).
+- `hud.ron`: dòng objective dưới match line: "GRIND THE NESTS — OR STOP THE
+  CHANNEL" (`phase > 0.5`).
+- Verify screenshot t=12: vision thấy 3 label "NEST" trên nest cluster + "PLANT"
+  trên tháp giải nhiệt + objective line dưới "NEST 1000 BIOMASS 4" (channel chạy);
+  `--check` pass.
+
 ### [To Do]
-- Slice 24 — objective markers: `Label` world-space trên nest + PlantHall
-  ("NEST" / "PLANT") + dòng objective trên HUD để người chơi đọc được bản đồ.
+- Slice 25 — citizen alert loop: kêu cứu → alert_x/y → Hunter bot quay lại cứu;
+  verify headless bằng log `[citizen] cry` + `[bot]` pivot.
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)

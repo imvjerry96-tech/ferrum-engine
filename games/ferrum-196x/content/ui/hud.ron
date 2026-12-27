@@ -16,6 +16,12 @@
                 visible: "phase > 0.5",
                 text: "NEST {nest_hp}   BIOMASS {biomass}   {clock}",
             ),
+            // ---- The objective line under the match line ----
+            (
+                at: (0.5, 0), offset: (0, 46), size: 18, color: "#c9b892",
+                visible: "phase > 0.5",
+                text: "GRIND THE NESTS — OR STOP THE CHANNEL",
+            ),
             // ---- Match end: the verdict, centre screen ----
             (
                 at: (0.5, 0.5), size: 64, color: "#9fd8ff",

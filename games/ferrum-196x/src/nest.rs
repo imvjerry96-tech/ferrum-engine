@@ -1,6 +1,6 @@
 //! The Anomaly nest: a red sphere the Hunters can grind down. Every nest
 //! turned to rubble wins the match for the Hunters.
-use ferrum_engine::{Actor, Ctx, Handle, Object, components::StaticMesh};
+use ferrum_engine::{Actor, Ctx, Handle, Object, components::Label, components::StaticMesh};
 use ferrum_core::LinearColor;
 
 /// Hit points a nest spawns with unless the level says otherwise.
@@ -44,6 +44,11 @@ impl Actor for Nest {
                 ..Default::default()
             },
         );
+        // World-space marker: dies with the nest when it is rubble.
+        let mut marker = Label::new("engine/label.ron", "NEST");
+        marker.full_size = 0.0;
+        marker.through_walls = true;
+        ctx.add("Label", marker);
     }
 
     fn tick(&mut self, ctx: &mut Ctx, _dt: f32) {
