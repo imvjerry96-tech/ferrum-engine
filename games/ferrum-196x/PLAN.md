@@ -501,10 +501,19 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 - Bẫy: trap r=450 đặt lệch plant → channeler đứng rải trong PLANTRANGE ngoài
   bán kính → 0 fire; fix = r=700 + TrapPlant đúng node plant (6800,200).
 
-## Slice 41 — Drone hỗ trợ + Robot Combat  [To Do]
-- Drone: actor bay theo hunter gần nhất, poke dmg nhẹ vào anomaly trong
-  bán kính (fire support) + log.
-- Combat Robot: spawned ally đi theo đội hình hunter, claw anomaly (đẩy nhà).
+## Slice 41 — Drone hỗ trợ + Robot Combat  [Done]
+- Module `support.rs`: **Drone** (hover trên hunter gần nhất +450z; mỗi 1.5s
+  poke 8 dmg vào anomaly trong r=900, log 4s/lần) + **Robot** (stick hunter
+  gần nhất offset 150; speed 520 teleport-step; claw 22 dmg/1.2s trong r=500).
+- `nearest_hunter(ctx: &Ctx)` helper chung; Vec3 không có `magnitude()` →
+  `Vec3::ZERO.distance(dir)`.
+- Actors: DroneA + RobotA/B cạnh squad spawn.
+- Verify fight-mode 150s: `drone firing support` ×7, `robot claws` ×2 (robot
+  chỉ claw khi quái vào r=500 — contact-dependent, đúng vai trò đẩy đội hình).
+
+## Slice 42 — Mecha late-game đối đầu Titan  [To Do]
+- Mecha: actor gọi late-game (khi Titan risen hoặc biomass > threshold):
+  spawn tại plant, dmg lớn vs Titan (cls 12), 1-1 duel tại nhà máy.
 
 ## Slice 32 — biomass = devour + channel  [Done]
 - Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass

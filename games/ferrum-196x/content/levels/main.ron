@@ -32,6 +32,10 @@
         (class: "Camera", name: "CameraPlant", location: (6600, 300, 500)),
         (class: "Trap", name: "TrapSewer", location: (-900, -500, 100)),
         (class: "Trap", name: "TrapPlant", location: (6800, 200, 100)),
+        // Support hardware: a drone over the squad and two combat robots.
+        (class: "Drone", name: "DroneA", location: (-300, 100, 500)),
+        (class: "Robot", name: "RobotA", location: (-600, -300, 100)),
+        (class: "Robot", name: "RobotB", location: (200, -400, 100)),
         // Nine 70cm steps up to the KioskEast roof (vertical slice; the
         // walkers climb them on max_step_height = 80).
         (class: "StaticMeshActor", name: "Stair1", location: (1880, 800, 35), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),

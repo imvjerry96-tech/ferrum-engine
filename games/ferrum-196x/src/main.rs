@@ -9,6 +9,7 @@ mod path;
 mod referee;
 mod skill;
 mod spotter;
+mod support;
 
 use std::process::ExitCode;
 
@@ -42,6 +43,8 @@ fn register(classes: &mut ClassRegistry) {
     classes.register::<referee::Match>();
     classes.register::<spotter::Camera>();
     classes.register::<spotter::Trap>();
+    classes.register::<support::Drone>();
+    classes.register::<support::Robot>();
 }
 
 /// Which keys do what.
