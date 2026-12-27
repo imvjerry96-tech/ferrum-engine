@@ -968,6 +968,12 @@ Gap (phải build):
   shared lowest-z target + mass override + nest 100 + CHANNEL_XP 0.12 →
   2/3 nests down, last nest is the 1-committer gap (slice 81).
 
+## Slice 83 — attack_range 600: [No change, reverted]
+- 600 vs 350: same 2 nests by t=898, no win → the gap is pack commitment /
+  arrival at the last nest, not range. Reverted to 350. Working config
+  (shared lowest-z target + mass override + nest 100 + CHANNEL_XP 0.12)
+  holds 2/3 nests; the 3rd roof never receives the pack.
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.
