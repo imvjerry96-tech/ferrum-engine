@@ -233,6 +233,15 @@ cargo run --release -p ferrum_launch --bin retarget -- robot.ron sweeper.ron Idl
 
 Hai rig dùng chung một quy ước thì key nguyên xi chuyển thẳng; rig mà xương rest quay khác chiều thì mỗi key được chỉnh qua phép căn chỉnh rest để world rotation vẫn khớp. Shift và scale chuyển nguyên giá trị (là offset, không phải hướng). Clip được build thử trên skeleton đích trước khi ghi, file được parse lại sau khi ghi — joint lạ hay thời gian không đi lên là lỗi ngay tại chỗ, không cần card đồ hoạ.
 
+Đưa scene Blender vào engine không cần mở Blender — `blender_bridge` chạy Blender background mode với `tools/blender_bridge.py`: scene của một `.blend` (hoặc fixture tự dựng khi không có file: armature hai xương, cube skinned, keyframe rotation) được export thành `.glb` kèm animation, rồi chính importer glTF của engine đọc lại để chứng minh dùng được thật — parts, skeleton và clips:
+
+```bash
+cargo run --release -p ferrum_launch --bin blender_bridge -- scene.blend --out scene.glb
+cargo run --release -p ferrum_launch --bin blender_bridge -- --out fixture.glb
+```
+
+Một bẫy đã đo: Blender adopt thư viện chuẩn của python binary nó tìm thấy trên PATH — bản nào khác layout (Hermes tool pythons, Homebrew, conda) là nó chết trên `import pickle` hay `import math` trước cả khi chạy tới script. Bridge lọc mọi PATH entry chứa file `python*` khỏi PATH của child và resolve blender bằng absolute path trước khi spawn; không còn python binary nào thì Blender chỉ mất multiprocessing, export vẫn chạy.
+
 `.glb` từ TRELLIS / Hunyuan3D / TripoSR đi qua một lệnh rồi thành model của engine: `auto_rig` đọc file, đặt mesh lên ground ở gốc toạ độ, scale theo `--height` (cm), mỏng mesh xuống `--decimate` tam giác, dựng skeleton stand-in (`--rig human | quad`) cho mesh chưa có xương rồi gán skin theo 4 joint gần nhất, và ghi lại thành `.glb` qua `gltf_export` — skeleton và clip có sẵn trong file đi qua nguyên vẹn:
 
 ```bash
