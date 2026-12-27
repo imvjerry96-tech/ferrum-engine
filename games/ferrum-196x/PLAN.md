@@ -876,6 +876,16 @@ Gap (phải build):
 - Current: nest 400, CHANNEL_XP 0.4 — biomass slower, hunter closer but the
   hunter win is not yet proven.
 
+## Slice 72 — Nest DPS diagnostic: [Anomaly, stopping the tuning loop]
+- CHANNEL_XP 0.2 (biomass ~640s) + nest HP 250: 500s SIEGE still ends
+  t=498 nests=2 / biomass=392 — **identical aggregates to the nest-400 /
+  CHANNEL_XP-0.4 run**. Lowering nest HP 400→250 changed nothing → the nest
+  damage path (sets a `damage` property) likely isn't the `hp` the win
+  reads, or the assault isn't committing the full pack.
+- Recommendation next: probe the exact `hp` field the win condition reads
+  (nest.rs) vs the `damage` the hunter attack writes — if they differ, that
+  is the real bug behind every near-miss so far.
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.
