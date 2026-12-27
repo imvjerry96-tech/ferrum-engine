@@ -3,11 +3,13 @@
 
 use ferrum_core::Vec3;
 
-use crate::mesh::{Vertex, unpack_unit};
+use crate::mesh::{Vertex, pack_unit, unpack_unit};
 
 /// Push every vertex within `radius` of `center` along its own normal by
 /// `amount * (1 - (d/radius)^2)`, so the push fades to nothing at the rim.
 /// Returns how many vertices moved; a zero radius or amount moves none.
+/// The moved vertices' normals go stale — call [`repack_normals`] afterwards
+/// when the bulge should shade like the shape it made.
 pub fn stroke(vertices: &mut [Vertex], center: Vec3, radius: f32, amount: f32) -> usize {
     if radius <= 0.0 || amount == 0.0 {
         return 0;
@@ -26,6 +28,27 @@ pub fn stroke(vertices: &mut [Vertex], center: Vec3, radius: f32, amount: f32) -
     moved
 }
 
+
+/// Recomputes every vertex normal from the triangles around it, area
+/// weighted, so a stroke's bulge shades like the shape it made. Vertices no
+/// triangle touches keep their old normal.
+pub fn repack_normals(vertices: &mut [Vertex], indices: &[u32]) {
+    let mut sums = vec![Vec3::ZERO; vertices.len()];
+    for triangle in indices.chunks_exact(3) {
+        let a = vertices[triangle[0] as usize].position;
+        let b = vertices[triangle[1] as usize].position;
+        let c = vertices[triangle[2] as usize].position;
+        let face = (b - a).cross(c - a);
+        sums[triangle[0] as usize] += face;
+        sums[triangle[1] as usize] += face;
+        sums[triangle[2] as usize] += face;
+    }
+    for (vertex, sum) in vertices.iter_mut().zip(&sums) {
+        if sum.length_squared() > 0.0 {
+            vertex.normal = pack_unit(sum.normalize());
+        }
+    }
+}
 
 /// The point where a ray meets the mesh, nearest triangle first: what the
 /// editor's drag brush turns a cursor ray into a stroke centre.
@@ -114,6 +137,36 @@ mod tests {
         stroke(&mut vertices, Vec3::new(0.5, 0.0, 0.0), 5.0, 2.0);
         assert!(vertices[0].position.z > 0.0, "the Z-normalled vertex rises");
         assert!(vertices[1].position.x > 1.0, "the X-normalled vertex moves sideways");
+    }
+
+    #[test]
+    fn a_repack_gives_the_bulge_the_normals_it_made() {
+        // A flat quad plus a far-away triangle that no stroke comes near.
+        let mut vertices = vec![
+            vertex_at(Vec3::ZERO, Vec3::Z),
+            vertex_at(Vec3::new(10.0, 0.0, 0.0), Vec3::Z),
+            vertex_at(Vec3::new(10.0, 10.0, 0.0), Vec3::Z),
+            vertex_at(Vec3::new(0.0, 10.0, 0.0), Vec3::Z),
+            vertex_at(Vec3::new(50.0, 0.0, 0.0), Vec3::Z),
+            vertex_at(Vec3::new(60.0, 0.0, 0.0), Vec3::Z),
+            vertex_at(Vec3::new(50.0, 10.0, 0.0), Vec3::Z),
+        ];
+        let indices = [0u32, 1, 2, 0, 2, 3, 4, 5, 6];
+        repack_normals(&mut vertices, &indices);
+        for vertex in &vertices {
+            assert!((unpack_unit(vertex.normal) - Vec3::Z).length() < 1e-4, "flat stays flat");
+        }
+        // Push the shared corner up: only it is inside the falloff.
+        let moved = stroke(&mut vertices, Vec3::ZERO, 5.0, 4.0);
+        assert_eq!(moved, 1, "the rim vertex is outside the falloff");
+        repack_normals(&mut vertices, &indices);
+        let corner = unpack_unit(vertices[0].normal);
+        assert!(corner.x > 0.05 && corner.y > 0.05, "the corner tilts outward: {corner:?}");
+        assert!(corner.z < 0.999, "and off the Z axis: {corner:?}");
+        for i in 4..7 {
+            let far = unpack_unit(vertices[i].normal);
+            assert!((far - Vec3::Z).length() < 1e-4, "the untouched sheet keeps +Z: {far:?}");
+        }
     }
 
     #[test]

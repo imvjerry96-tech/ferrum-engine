@@ -325,7 +325,9 @@ Trang **Sculpt Mesh** đẩy vertex bằng brush: toggle **Drag sculpt** bắt
 viewport raycast con trỏ vào mesh (`work.touch` → điểm chạm) và xếp trung
 tâm stroke vào hàng đợi; panel drain hàng đợi mỗi frame và gọi
 `sculpt::stroke` từng điểm — vertex đi theo normal riêng của nó với falloff
-`1 - (d/r)^2`, mượt như terrain sculpt. `sculpt::pick` (Möller–Trumbore,
+`1 - (d/r)^2`, mượt như terrain sculpt. Mỗi stroke repack normal của các vertex
+nó chạm tới, nên bulge sáng đúng hình mới — và stroke kế tiếp đẩy theo đúng
+hướng. `sculpt::pick` (Möller–Trumbore,
 triangle gần nhất) là đường raycast riêng khi không cần scene touch. Reset
 trả đúng file, `Export .glb` bake mesh đã sculpt (bounds tính lại, topology
 giữ nguyên). Working vertices nằm trong panel cho tới khi export.

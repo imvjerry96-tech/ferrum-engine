@@ -100,6 +100,11 @@ impl MeshSculpt {
         let Some(vertices) = self.working.as_mut() else { return 0 };
         let center = ferrum_core::Vec3::from(self.center);
         let moved = stroke(vertices, center, self.radius, self.amount);
+        if moved > 0 {
+            if let Some(model) = &self.model {
+                ferrum_asset::sculpt::repack_normals(vertices, &model.mesh.indices);
+            }
+        }
         self.note = format!("{moved} vertices moved");
         moved
     }
@@ -154,7 +159,13 @@ impl MeshSculpt {
     /// One stroke at an explicit centre, the drag brush's entry point.
     pub fn push_at(&mut self, centre: ferrum_core::Vec3, radius: f32, amount: f32) -> usize {
         let Some(working) = &mut self.working else { return 0 };
-        ferrum_asset::sculpt::stroke(working, centre, radius, amount)
+        let moved = ferrum_asset::sculpt::stroke(working, centre, radius, amount);
+        if moved > 0 {
+            if let Some(model) = &self.model {
+                ferrum_asset::sculpt::repack_normals(working, &model.mesh.indices);
+            }
+        }
+        moved
     }
 
     /// Apply the stroke centres the viewport queued, one stroke each.
