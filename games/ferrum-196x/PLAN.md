@@ -9,15 +9,40 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 - [x] Setup: clone engine, scaffold game, build + `--check` pass (2026-12-15)
 - [x] Ý tưởng user → GDD v0.1; rename `moba` → `ferrum-196x` (2026-12-15)
 - [x] Chốt design: 6v3, tiến hóa 3 tầng + phạt XP khi chết, xe lái được (Fortnite-style), người dân kêu cứu báo động Hunters (2026-12-15)
+- [x] Push GitHub: helper credential fix (bẫy redact `password=` + `$(cat)`) — remote = local `023c2a5`
+- [x] Phase 0: engine survey — `SURFACE.md` + gap list (2026-12-15)
 
 ### [Doing]
-- [ ] Phase 0: engine survey — SURFACE.md + gap list cho 196X
+- [ ] Phase 1: vertical slice — 1 district (bắt đầu: wiring TPS controller SpringArm + Camera + CharacterMovement)
 
 ### [To Do]
 
-**Phase 0 — Engine survey (trước khi code game)**
-- [ ] `--describe classes --describe-md` → SURFACE.md: input, physics, network, UI, animation surface
-- [ ] Gap list cho 196X: TPS camera rig, selection/targeting, team/faction, pathfinding đô thị, in-game HUD
+**Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
+- [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)
+- [x] Gap list cho 196X (beneath)
+
+**Phase 0 result — engine có sẵn vs 196X cần:**
+
+Có sẵn (chỉ cần wire, không build mới):
+- TPS controller chuẩn: `SpringArm` (camera sau lưng, tự kéo lại khi vướng) + `Camera` (trên pawn) + `CharacterMovement` (đi/nhảy/lên bậc/trượt tường)
+- UI world-space: `Label` (tên trên đầu, hint cạnh lever) → health bar, marker kêu cứu
+- Zone/trigger: `BoxTrigger` (vùng shop, bán kính nest, alert radius)
+- Attachment: `Socket` (vũ khí trong tay, player ↔ xe)
+- Xe: `Car` prop trong rivet (arcade) — nền cho lái Fortnite-style
+- Tiến hóa: morph targets + model swap + animation state machine (motion.rs)
+- Network: host/guest + relay + lag compensation (ferrum_net)
+- Open city: Terrain + mesh streaming (streaming.rs) + PostProcess bloom (neon)
+- Cinematic: cinematic.rs (intro/outro); Blueprint graph RON (visual scripting)
+- Introspection: `--describe NAME --describe-md` cho từng class/part/script
+
+Gap (phải build):
+1. **Factions/Teams** — component ally/enemy + targeting rules (Phase 2)
+2. **Selection/Targeting** — click chọn unit + aim ability (Phase 1→2)
+3. **Pathfinding** — chưa có navmesh: waypoint lane cho minion trước, A*/flow-field sau (Phase 2)
+4. **HUD in-game** — egui chỉ có trong editor; screen HUD (minimap, shop, ability bar) = overlay layer mới (Phase 7→8); world-space thì Label cover
+5. **Lên/xuống xe** — input interaction + Camera attach/detach (Phase 5)
+6. **Citizen AI + alert network** — flee + kêu cứu → notify Hunters gần đó (Phase 2)
+7. **Economy/biomass/XP** — game logic thuần trong game crate (Phase 2→3)
 
 **Phase 1 — Vertical slice: 1 district chơi được**
 - [ ] TPS controller: di chuyển, camera orbit/aim, va chạm tòa nhà
