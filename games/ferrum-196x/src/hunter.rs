@@ -676,37 +676,6 @@ impl Hunter {
         } else {
             None
         };
-        static mut ST: u32 = 0;
-        unsafe {
-            ST += 1;
-            if ST % 90 == 0 {
-                match forced_nest {
-                    Some((id, pos)) => {
-                        let hp = match ctx.world.property(id, "hp") {
-                            Some(Value::Float(h)) => h,
-                            _ => -1.0,
-                        };
-                        let near = ctx
-                            .world
-                            .actors_of_class("Hunter")
-                            .iter()
-                            .filter(|h| ctx.world.actor_transform(**h).translation.distance(pos) < ENGAGE_R)
-                            .count() as f32;
-                        let tight = ctx
-                            .world
-                            .actors_of_class("Hunter")
-                            .iter()
-                            .filter(|h| ctx.world.actor_transform(**h).translation.distance(pos) < 500.0)
-                            .count() as f32;
-                        println!(
-                            "[dbg] siege target nest {:#x} ({:.0},{:.0},{:.0}) hp {:.0} near {:.0} tight {:.0}",
-                            id.to_bits(), pos.x, pos.y, pos.z, hp, near, tight
-                        );
-                    }
-                    None => println!("[dbg] siege target: none"),
-                }
-            }
-        }
         let Some((tid, apos, is_nest)) = forced_nest
             .map(|(i, p)| (i, p, true))
             .or_else(|| fight.map(|(i, p)| (i, p, false)))
