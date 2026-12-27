@@ -10,6 +10,22 @@ use ferrum_engine::{
 /// Seconds an Anomaly stays down: that window is the wipe-out win path.
 const RESPAWN_S: f32 = 15.0;
 
+/// Hunters further than this are ignored: the pack patrols instead of
+/// chasing across the whole map.
+const HUNT_CHASE: f32 = 1500.0;
+
+/// Patrol loop: stair feet, on-line mid nodes, deck, deck, deck, mid
+/// node, other foot, then across town — mid nodes keep the pack on the
+/// stair centreline instead of hugging the slab edges.
+const PATROL: [Vec3; 6] = [
+    Vec3::new(-100.0, 800.0, 100.0),
+    Vec3::new(1760.0, 800.0, 100.0),
+    Vec3::new(3900.0, 800.0, 650.0),
+    Vec3::new(1760.0, 800.0, 100.0),
+    Vec3::new(-100.0, 800.0, 100.0),
+    Vec3::new(0.0, 0.0, 100.0),
+];
+
 /// Experience lost when an Anomaly dies (GDD: death costs XP, respawn at nest).
 const XP_PENALTY: f32 = 50.0;
 /// Where a dead Anomaly wakes up: beside the nest, outside its collision
@@ -76,6 +92,9 @@ pub struct Anomaly {
     /// Distance to the chase target when the window opened.
     #[state]
     probe_dist: f32,
+    /// Index into PATROL while the pack has no hunter in chase range.
+    #[state]
+    wp: f32,
     /// Countdown while this Anomaly lies down between wipes.
     #[state]
     respawn_t: f32,
@@ -104,6 +123,7 @@ impl Default for Anomaly {
             arc_side: 1.0,
             probe_t: 0.0,
             probe_dist: 0.0,
+            wp: 0.0,
             respawn_t: 0.0,
             eat: 0.0,
         }
@@ -153,7 +173,7 @@ impl Actor for Anomaly {
     fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
         // Stairs: the vertical slice lives on max_step_height.
         if let Some(m) = ctx.get_mut(self.movement) {
-            m.max_step_height = 80.0;
+            m.max_step_height = 90.0;
         }
         // Lobby: the pack circles until the referee says start.
         if !crate::referee::started(ctx.world) {
@@ -229,6 +249,7 @@ impl Anomaly {
             .actors_of_class("Hunter")
             .into_iter()
             .map(|id| (id, ctx.world.actor_transform(id).translation))
+            .filter(|(_, p)| p.distance(me) <= HUNT_CHASE)
             .min_by(|a, b| {
                 a.1.distance(me)
                     .partial_cmp(&b.1.distance(me))
@@ -253,12 +274,26 @@ impl Anomaly {
                 let v = (pos - me).with_z(0.0);
                 (v.normalize_or_zero(), v.length())
             }
-            None => (Vec3::new(self.t.sin(), self.t.cos(), 0.0), 400.0),
+            None => {
+                // Patrol: cycle the waypoints; reaching a deck node while up
+                // there is the viaduct fight the key art promises.
+                let wp = PATROL[self.wp as usize % PATROL.len()];
+                let v = wp - me;
+                if v.length() < 150.0 {
+                    self.wp = (self.wp + 1.0) % PATROL.len() as f32;
+                    if me.z > 550.0 {
+                        println!("[pack] patrols the roof z={:.0}", me.z);
+                    }
+                }
+                (v.with_z(0.0).normalize_or_zero(), v.length())
+            }
         };
         // Arc around blockers: poor progress over a 1.5s window leans the
-        // pack sideways for a beat, same trick the Hunters use.
+        // pack sideways for a beat, same trick the Hunters use. Only while
+        // chasing — a scripted patrol must not arc off the stair centreline.
         let mut steer = dir;
-        if tdist > 0.0 {
+        let chasing = nearest.is_some();
+        if tdist > 0.0 && chasing {
             if self.probe_t <= 0.0 {
                 self.probe_t = 1.5;
                 self.probe_dist = tdist;
@@ -280,7 +315,7 @@ impl Anomaly {
         }
         if self.arc_t > 0.0 {
             self.arc_t -= dt;
-            if std::env::var_os("F196X_NOARC").is_none() && steer != Vec3::ZERO {
+            if std::env::var_os("F196X_NOARC").is_none() && chasing && steer != Vec3::ZERO {
                 let perp = Vec3::new(-dir.y, dir.x, 0.0) * self.arc_side;
                 steer = (dir + perp * 0.9).normalize();
             }

@@ -78,7 +78,7 @@ impl Actor for Citizen {
     fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
         // Stairs: the vertical slice lives on max_step_height.
         if let Some(m) = ctx.get_mut(self.movement) {
-            m.max_step_height = 80.0;
+            m.max_step_height = 90.0;
         }
         // Lobby: civilians stay home until the referee says start.
         if !crate::referee::started(ctx.world) {

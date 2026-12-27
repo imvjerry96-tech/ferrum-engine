@@ -35,6 +35,18 @@ const BASE_DAMAGE: f32 = 25.0;
 const BASE_COOLDOWN: f32 = 0.6;
 const BASE_HP: f32 = 100.0;
 
+/// Patrol loop for Scouts: stair feet, on-line mid nodes, deck, deck,
+/// deck, mid node, other foot, then across town — mid nodes keep the
+/// bot on the stair centreline instead of hugging the slab edges.
+const PATROL: [Vec3; 6] = [
+    Vec3::new(-100.0, 800.0, 100.0),
+    Vec3::new(1760.0, 800.0, 100.0),
+    Vec3::new(3900.0, 800.0, 650.0),
+    Vec3::new(1760.0, 800.0, 100.0),
+    Vec3::new(-100.0, 800.0, 100.0),
+    Vec3::new(0.0, 0.0, 100.0),
+];
+
 /// One of the six Hunters on the board.
 #[derive(Object)]
 pub struct Hunter {
@@ -97,6 +109,9 @@ pub struct Hunter {
     /// Distance to the steer target when the window opened.
     #[state]
     probe_dist: f32,
+    /// Index into PATROL while a Scout skirmishes from the viaduct.
+    #[state]
+    wp: f32,
     movement: Handle<CharacterMovement>,
     capsule: Handle<Capsule>,
     #[state]
@@ -129,6 +144,7 @@ impl Default for Hunter {
             arc_side: 1.0,
             probe_t: 0.0,
             probe_dist: 0.0,
+            wp: 0.0,
             movement: Handle::default(),
             capsule: Handle::default(),
             jump_pressed: 0.0,
@@ -195,7 +211,7 @@ impl Actor for Hunter {
         ctx.world.ui.set("xp", self.xp);
         // The vertical slice lives on max_step_height: stairs and kerbs.
         if let Some(m) = ctx.get_mut(self.movement) {
-            m.max_step_height = 80.0;
+            m.max_step_height = 90.0;
         }
         // Lobby: the squad holds position until the referee says start.
         if !crate::referee::started(ctx.world) {
@@ -356,9 +372,29 @@ impl Hunter {
                     .partial_cmp(&b.1.distance(me))
                     .unwrap_or(std::cmp::Ordering::Equal)
             });
-        let Some((_, apos)) = near.filter(|(_, p)| {
+        // Scouts skirmish from the viaduct: patrol the deck unless an
+        // Anomaly is close enough to fight.
+        let fight = near.filter(|(_, p)| {
             std::env::var_os("F196X_SIEGE").is_none() && p.distance(me) < SIEGE_RANGE
-        }).or_else(|| {
+        });
+        if fight.is_none() && (self.cls as i32) == 1 {
+            let wp = PATROL[self.wp as usize % PATROL.len()];
+            let v = wp - me;
+            if v.length() < 150.0 {
+                self.wp = (self.wp + 1.0) % PATROL.len() as f32;
+                println!("[bot] scout patrol wp={:.0} z={:.0}", self.wp, me.z);
+                if me.z > 550.0 {
+                    println!("[bot] scout on the roof z={:.0}", me.z);
+                }
+            }
+            let flat = v.with_z(0.0);
+            // Patrol is a scripted clear route: no arc, no stuck logic.
+            if let Some(movement) = ctx.get_mut(self.movement) {
+                movement.add_input(flat.normalize_or_zero());
+            }
+            return;
+        }
+        let Some((_, apos)) = fight.or_else(|| {
             // Otherwise siege the nearest living nest: F196X_SIEGE forces
             // this route so headless runs can verify the Hunters' win path.
             ctx.world

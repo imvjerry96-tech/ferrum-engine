@@ -252,9 +252,24 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
   `hunters win: every nest is down`**; regression 273 dòng combat;
   screenshot vision: deck + tower xanh nhạt + nest đỏ trong frame.
 
+## Slice 20 — vertical patrol + hunt gate  [Done]
+- `anomaly.rs`: `HUNT_CHASE` 4000 → **1500** (trước đây chase phủ cả map nên nhánh
+  patrol là layer chết); `PATROL` waypoint loop; arc/stuck-probe **chỉ khi chase**
+  (`chasing = nearest.is_some()`) — route script không arc khỏi centerline.
+- `hunter.rs`: Scout (cls==1) patrol branch khi không có Anomaly trong engage range:
+  route Kiosk stairs proven (slice 12), `add_input` trực tiếp; log
+  `[bot] scout on the roof z=`; `max_step_height` 80 → 90 cho cả 3 class walker.
+- Chuẩn đoán qua probe trajectory (`F196X_SCOUTPOS`, đã dọn): cầu thang HW chết vì
+  **deck slab z=420 là trần step-up** (lift 90 chạm đáy slab, face bậc kế chặn,
+  vel→0); ramp xoay cũng chết (collider không ăn slope như ý) → pivot sang Kiosk
+  stairs (bậc 70cm, proven z=712). Viaduct còn đó làm sightline/cover.
+- Verify siege 60s: climb sạch **152 → 502 → 712 → `[bot] scout on the roof z=712`**
+  rồi xuống loop trọn vẹn; 125 dòng combat; 3× `[nest] destroyed` →
+  `hunters win: every nest is down`; regression normal 40s = 186 dòng combat;
+  `--check` pass.
+
 ### [To Do]
-- Slice 20 — fight on the highway: bot/anomaly dùng deck (waypoint climb)
-  hoặc nest art thật.
+- Slice 21 — nest art thật (mesh thay sphere đỏ) + objective biomass tại Nhà máy.
 
 **Phase 0 — Engine survey (trước khi code game)** ✅ xong 2026-12-15
 - [x] `--describe classes --describe-md` → `SURFACE.md` (13 Actors + 25 Parts)
