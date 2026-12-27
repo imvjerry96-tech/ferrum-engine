@@ -810,6 +810,16 @@ mod tests {
     }
 
     #[test]
+    fn the_reach_fields_travel_to_other_machines() {
+        let mesh = SkeletalMesh::default();
+        let fields = mesh.class().fields;
+        for name in ["lock", "squash", "reach", "reach_target", "reach_weight"] {
+            let field = fields.iter().find(|f| f.name == name).unwrap_or_else(|| panic!("{name} reflects"));
+            assert!(field.travels, "{name} must travel to other machines");
+        }
+    }
+
+    #[test]
     fn a_spot_lock_holds_the_foot_where_the_lock_caught_it() {
         let mut world = world();
         let comp = robot(&mut world, "left_foot", 0.0);
