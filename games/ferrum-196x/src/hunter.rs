@@ -692,9 +692,15 @@ impl Hunter {
                             .iter()
                             .filter(|h| ctx.world.actor_transform(**h).translation.distance(pos) < ENGAGE_R)
                             .count() as f32;
+                        let tight = ctx
+                            .world
+                            .actors_of_class("Hunter")
+                            .iter()
+                            .filter(|h| ctx.world.actor_transform(**h).translation.distance(pos) < 120.0)
+                            .count() as f32;
                         println!(
-                            "[dbg] siege target nest {:#x} ({:.0},{:.0},{:.0}) hp {:.0} hunters_near {:.0}",
-                            id.to_bits(), pos.x, pos.y, pos.z, hp, near
+                            "[dbg] siege target nest {:#x} ({:.0},{:.0},{:.0}) hp {:.0} near {:.0} tight {:.0}",
+                            id.to_bits(), pos.x, pos.y, pos.z, hp, near, tight
                         );
                     }
                     None => println!("[dbg] siege target: none"),

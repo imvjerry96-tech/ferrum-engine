@@ -948,6 +948,13 @@ Gap (phải build):
   the remaining lever is getting the full pack onto the last roof nest, not
   more damage per bot.
 
+## Slice 80 — Attacker probe: [Root cause: pack stops short of nest]
+- tight (within 120 of nest) is **always 0** even when near (ENGAGE_R) is
+  2-3 → the pack stops short of the nest (standoff/attack-range gap) instead
+  of closing in. Combined with slice 79 (DPS raise no effect), the siege
+  bottleneck is the standoff: bots never reach attack range. Next: close the
+  standoff / raise the attack range so hunters land on the nest.
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.
