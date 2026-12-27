@@ -886,6 +886,16 @@ Gap (phải build):
   (nest.rs) vs the `damage` the hunter attack writes — if they differ, that
   is the real bug behind every near-miss so far.
 
+## Slice 73 — Siege nest stall diagnosis: [Stall, lead = miss reasons]
+- Nest HP 250 vs 400 → identical aggregates (nests=2, biomass=392@498): the
+  assault picks a nest but does not deal lasting damage. Only 2 reach-miss
+  logs (`roof nest` / `water hides` / `out of reach`) across the run.
+- The nest attack path (hunter.rs:697-731) writes `damage` → nest tick applies
+  to `hp` (nest.rs:55-56) → the stall is at the REACH/miss gate, not the
+  damage field. Next: clear the miss gate for below-grade nests (path/climb,
+  or let the closest reachable nest be picked without the z/water gates when
+  the pack is massed) so the damage actually lands.
+
 ## Ghi chú kỹ thuật
 - Game crate: `games/ferrum-196x` (workspace member, deps `.workspace = true`).
 - Build: `cargo build -p ferrum-196x`; check: `cargo run -p ferrum-196x -- --check`.
