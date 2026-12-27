@@ -3,6 +3,8 @@
 //! the Anomalies win once their biomass crosses the threshold.
 //! Also runs the lobby: class picks and the start gate live here.
 use crate::hunter;
+use crate::support;
+use ferrum_core::{Transform, Vec3};
 use ferrum_engine::{Actor, Ctx, Object, Value, World};
 
 /// Lobby seconds before the match starts on its own.
@@ -10,6 +12,8 @@ const LOBBY_S: f32 = 8.0;
 
 /// Biomass the Anomalies need to win the match.
 const BIOMASS_WIN: f32 = 800.0;
+/// Biomass that calls the mecha in for the plant duel.
+const MECHA_BIO: f32 = 500.0;
 /// Seconds between scoreboard lines.
 const LOG_EVERY: f32 = 5.0;
 
@@ -21,6 +25,9 @@ pub struct Match {
     /// Set once one side has won; the match then only remembers.
     #[state]
     over: bool,
+    /// True once the mecha has been called in.
+    #[state]
+    mecha_called: bool,
     /// Match clock, for the scoreboard.
     #[state]
     t: f32,
@@ -79,6 +86,14 @@ impl Actor for Match {
                 )
             })
             .count();
+        // Late-game call-in: once the line crosses the threshold the mecha
+        // lands at the plant and duels whatever titan is up.
+        if biomass >= MECHA_BIO && !self.mecha_called {
+            self.mecha_called = true;
+            ctx.world
+                .spawn(support::Mecha::default(), Transform::at(Vec3::new(6800.0, 200.0, 400.0)));
+            println!("[match] mecha called in: the plant duel begins");
+        }
         // The match line on the HUD: nest health, biomass and the clock.
         let nest_hp = ctx
             .world

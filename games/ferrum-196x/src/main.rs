@@ -45,6 +45,7 @@ fn register(classes: &mut ClassRegistry) {
     classes.register::<spotter::Trap>();
     classes.register::<support::Drone>();
     classes.register::<support::Robot>();
+    classes.register::<support::Mecha>();
 }
 
 /// Which keys do what.

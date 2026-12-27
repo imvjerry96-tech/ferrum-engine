@@ -189,3 +189,106 @@ fn nearest_hunter(ctx: &Ctx) -> Vec3 {
     }
     best
 }
+
+/// The late-game Mecha: called in at the plant once the biomass line crosses
+/// the threshold, it marches on the risen Titan and trades blows 1-1.
+#[derive(Object)]
+pub struct Mecha {
+    /// Hit points left; the duel is a grind in both directions on paper.
+    #[property(category = "Health", min = 0.0)]
+    pub hp: f32,
+    #[state]
+    blow_t: f32,
+    mesh: Handle<StaticMesh>,
+}
+
+impl Default for Mecha {
+    fn default() -> Self {
+        Self {
+            hp: 400.0,
+            blow_t: 0.0,
+            mesh: Handle::default(),
+        }
+    }
+}
+
+/// Duel reach, blow interval and blow damage.
+const MECHA_R: f32 = 700.0;
+const MECHA_CD: f32 = 1.5;
+const MECHA_DMG: f32 = 40.0;
+const MECHA_SPEED: f32 = 450.0;
+/// The plant the mecha lands at and idles over.
+const PLANT: Vec3 = Vec3::new(6800.0, 200.0, 100.0);
+
+impl Actor for Mecha {
+    fn construct(&mut self, ctx: &mut Ctx) {
+        self.mesh = ctx.add(
+            "Mesh",
+            StaticMesh {
+                mesh: "Cube".into(),
+                color: LinearColor::new(0.85, 0.80, 0.55),
+                emissive: 0.5,
+                ..Default::default()
+            },
+        );
+        let mut marker = Label::new("engine/label.ron", "MECHA");
+        marker.full_size = 0.0;
+        marker.through_walls = true;
+        ctx.add("Label", marker);
+    }
+
+    fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
+        let me = ctx.location();
+        // March on the risen titan; idle over the plant until one rises.
+        let mut target = None;
+        let mut bd = f32::MAX;
+        for a in ctx.world.actors_of_class("Anomaly") {
+            if ctx.world.property(a, "risen") == Some(Value::Float(1.0)) {
+                let p = ctx.world.actor_transform(a).translation;
+                let d = p.distance(me);
+                if d < bd {
+                    bd = d;
+                    target = Some(p);
+                }
+            }
+        }
+        let want = target.unwrap_or(PLANT);
+        let dir = want - me;
+        let d = Vec3::ZERO.distance(dir);
+        if d > MECHA_R * 0.6 {
+            let step = dir / d * (MECHA_SPEED * dt).min(d);
+            ctx.world
+                .teleport(ctx.actor, ferrum_core::Transform::at(me + step));
+        }
+        if target.is_none() {
+            return;
+        }
+        // In duel range: trade blows on the cooldown.
+        self.blow_t -= dt;
+        if self.blow_t > 0.0 || d > MECHA_R {
+            return;
+        }
+        self.blow_t = MECHA_CD;
+        let tid = ctx
+            .world
+            .actors_of_class("Anomaly")
+            .into_iter()
+            .find(|a| {
+                ctx.world.property(*a, "risen") == Some(Value::Float(1.0))
+                    && ctx.world.actor_transform(*a).translation.distance(me) <= MECHA_R
+            });
+        if let Some(t) = tid {
+            let cur = match ctx.world.property(t, "hp") {
+                Some(Value::Float(v)) => v as f32,
+                _ => 0.0,
+            };
+            ctx.world
+                .set_property(t, "hp", &Value::Float(f64::from(cur - MECHA_DMG)))
+                .ok();
+            println!(
+                "[mecha] trading blows with the titan (hp {:.0})",
+                cur - MECHA_DMG
+            );
+        }
+    }
+}

@@ -76,8 +76,8 @@ const CLONE_T: f32 = 8.0;
 const CLONE_MAX: usize = 2;
 const MIMIC_T: f32 = 10.0;
 const MIMIC_R: f32 = 1200.0;
-/// Titan: the biomass its own feeding must reach before the rise.
-const TITAN_BIO: f32 = 120.0;
+/// Titan: the team biomass that feeds the rise.
+const TITAN_BIO: f32 = 250.0;
 /// Seconds between bites.
 const EAT_COOLDOWN: f32 = 2.0;
 /// Experience needed to reach tier 2 and tier 3.
@@ -181,6 +181,9 @@ pub struct Anomaly {
     /// Trap mark: slowed and ground while inside a trap.
     #[property(category = "Faction")]
     pub trapped: f32,
+    /// Set once the titan has risen: the mecha's duel target.
+    #[property(category = "Faction")]
+    pub risen: f32,
 }
 
 impl Default for Anomaly {
@@ -220,6 +223,7 @@ impl Default for Anomaly {
             biomass: 0.0,
             spotted: 0.0,
             trapped: 0.0,
+            risen: 0.0,
         }
     }
 }
@@ -272,6 +276,28 @@ impl Actor for Anomaly {
     }
 
     fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
+        // Titan: enough team biomass and the pack's apex rise at the plant.
+        // Checked at the top of the tick: the channel block returns early and
+        // a channeling titan would otherwise never see this gate.
+        if self.cls == 12.0 && !self.titan_logged {
+            let mut team = 0.0;
+            for a in ctx.world.actors_of_class("Anomaly") {
+                if let Some(Value::Float(b)) = ctx.world.property(a, "biomass") {
+                    team += b as f32;
+                }
+            }
+            if team >= TITAN_BIO {
+                self.titan_logged = true;
+                self.risen = 1.0;
+                let mut t = ctx.world.actor_transform(ctx.actor);
+                t.scale = Vec3::new(2.5, 2.5, 2.5);
+                ctx.world.teleport(ctx.actor, t);
+                println!(
+                    "[anomaly] behemoth rises: team biomass {:.0} feeds it",
+                    team
+                );
+            }
+        }
         // Stairs: the vertical slice lives on max_step_height.
         if let Some(m) = ctx.get_mut(self.movement) {
             m.max_step_height = 90.0;
@@ -530,17 +556,6 @@ impl Actor for Anomaly {
                     }
                 }
             }
-        }
-        // Titan: enough biomass and the pack's apex rise at the plant.
-        if self.cls == 12.0 && !self.titan_logged && self.biomass >= TITAN_BIO {
-            self.titan_logged = true;
-            let mut t = ctx.world.actor_transform(ctx.actor);
-            t.scale = Vec3::new(2.5, 2.5, 2.5);
-            ctx.world.teleport(ctx.actor, t);
-            println!(
-                "[anomaly] behemoth rises: biomass {:.0} feeds it",
-                self.biomass
-            );
         }
         // Traps grind and the shifter's disguise crawls: one absolute speed
         // read from the spawn base so nothing compounds.

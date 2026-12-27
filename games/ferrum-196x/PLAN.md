@@ -511,9 +511,21 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 - Verify fight-mode 150s: `drone firing support` ×7, `robot claws` ×2 (robot
   chỉ claw khi quái vào r=500 — contact-dependent, đúng vai trò đẩy đội hình).
 
-## Slice 42 — Mecha late-game đối đầu Titan  [To Do]
-- Mecha: actor gọi late-game (khi Titan risen hoặc biomass > threshold):
-  spawn tại plant, dmg lớn vs Titan (cls 12), 1-1 duel tại nhà máy.
+## Slice 42 — Mecha late-game đối đầu Titan  [Done]
+- Referee spawn **Mecha** tại plant (6800,200,400) khi biomass ≥ 500
+  (`mecha called in`); Mecha march 450/s tới Titan `risen`, duel 40 dmg/1.5s
+  trong r=700 (`trading blows`), hp property 400.
+- Titan rise gate: **team biomass ≥ 250** (self-sum property `biomass` của mọi
+  Anomaly — cùng nguồn referee đọc), check ở ĐẦU tick vì channel block return
+  sớm; set `risen` property làm target cho mecha.
+- Bẫy registry: actor **Match** có property registry rỗng (`UnknownComponent
+  known: []`); set_property qua Hunter bị hunter tick sync field→registry đè về
+  0 ⇒ bỏ kênh cross-actor, titan tự sum biomass.
+- Verify fight 180s: rises @250 + called in + trading blows ×63 (titan 100→60→20).
+
+## Slice 43 — Jet Pack + Rolling Ball Bike  [To Do]
+- Jet Pack: hunter cls giữ jump_z_velocity cao + gravity_scale thấp khi bay.
+- Rolling Ball Bike: hunter cls transform-only roll (speed cao, không climb).
 
 ## Slice 32 — biomass = devour + channel  [Done]
 - Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass
