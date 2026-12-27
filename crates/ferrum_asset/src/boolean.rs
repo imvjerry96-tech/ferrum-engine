@@ -455,6 +455,8 @@ mod tests {
         // A 20x20 face at z = 0 (normal +Z), cut by the four planes of a 10x10
         // hole centred on it: one inside cell of 100, outside cells of 300.
         let face = Geometry {
+            morphs: Vec::new(),
+            weights: Vec::new(),
             points: vec![
                 Point { position: Vec3::new(-10.0, -10.0, 0.0), normal: Vec3::Z, ..Default::default() },
                 Point { position: Vec3::new(10.0, -10.0, 0.0), normal: Vec3::Z, ..Default::default() },

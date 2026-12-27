@@ -590,7 +590,7 @@ impl Car {
         let geometry = Geometry {
             points,
             indices,
-            ..Geometry { points: Vec::new(), skin: Vec::new(), indices: Vec::new(), material: 0, passable: true, relief: None }
+            ..Geometry { points: Vec::new(), skin: Vec::new(), indices: Vec::new(), material: 0, passable: true, relief: None, morphs: Vec::new(), weights: Vec::new() }
         };
         let mesh = Mesh::build("CarWheels", vec![geometry], vec![Arc::new(Material::default())], None);
         ctx.world.assets().remember_mesh("CarWheels", Arc::new(mesh));
@@ -691,7 +691,7 @@ impl Component for Hair {
         let geometry = Geometry {
             points,
             indices,
-            ..Geometry { points: Vec::new(), skin: Vec::new(), indices: Vec::new(), material: 0, passable: true, relief: None }
+            ..Geometry { points: Vec::new(), skin: Vec::new(), indices: Vec::new(), material: 0, passable: true, relief: None, morphs: Vec::new(), weights: Vec::new() }
         };
         let mesh = Mesh::build("HairSheet", vec![geometry], vec![Arc::new(Material::default())], None);
         ctx.world.assets().remember_mesh("HairSheet", Arc::new(mesh));

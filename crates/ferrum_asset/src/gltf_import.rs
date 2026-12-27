@@ -142,7 +142,7 @@ pub fn parts(
             used
         });
         for primitive in mesh.primitives() {
-            let mut part = geometry(&primitive, &buffers)?;
+            let mut part = geometry(&primitive, &buffers, &mesh)?;
             match &skin {
                 Some(used) => {
                     for skin in &mut part.skin {
@@ -215,7 +215,7 @@ fn collect<'a>(
     }
 }
 
-fn geometry(primitive: &gltf::Primitive, buffers: &[Vec<u8>]) -> Result<Geometry, String> {
+fn geometry(primitive: &gltf::Primitive, buffers: &[Vec<u8>], mesh: &gltf::Mesh) -> Result<Geometry, String> {
     let reader = primitive.reader(|buffer| Some(&buffers[buffer.index()]));
     let mut part = Geometry::default();
     let Some(positions) = reader.read_positions() else { return Ok(part) };
@@ -244,6 +244,30 @@ fn geometry(primitive: &gltf::Primitive, buffers: &[Vec<u8>]) -> Result<Geometry
             })
             .collect();
         part.skin.resize(part.points.len(), Skin::default());
+    }
+    // Shape keys: one POSITION delta accessor per target, in target order.
+    for (index, target) in primitive.morph_targets().enumerate() {
+        let Some(accessor) = target.positions() else { continue };
+        if accessor.data_type() != gltf::accessor::DataType::F32 {
+            continue;
+        }
+        let deltas = match accessor.view() {
+            Some(view) => {
+                let stride = view.stride().unwrap_or(12);
+                let data = &buffers[view.buffer().index()];
+                (0..accessor.count())
+                    .map(|i| {
+                        let at = view.offset() + i * stride;
+                        Vec3::from_slice(bytemuck::cast_slice::<u8, f32>(&data[at..at + 12]))
+                    })
+                    .collect()
+            }
+            None => Vec::new(),
+        };
+        part.morphs.push((format!("morph_{index}"), deltas));
+    }
+    if let Some(weights) = mesh.weights() {
+        part.weights = weights.to_vec();
     }
     let count = part.points.len() as u32;
     let order: Vec<u32> = reader.read_indices().map_or_else(|| (0..count).collect(), |i| i.into_u32().collect());
@@ -488,6 +512,37 @@ mod tests {
         let as_matrix = matrix(Mat4::from_rotation_translation(turn, vec3(1.0, 2.0, 3.0)).to_cols_array_2d());
         let moved = position((turn * point + vec3(1.0, 2.0, 3.0)).to_array());
         assert!(as_matrix.transform_point3(position(point.to_array())).distance(moved) < 1e-2);
+    }
+
+    #[test]
+    fn morphs_ride_through_a_glb_round_trip() {
+        let mut part = Geometry::default();
+        part.points = vec![
+            Point { position: vec3(0.0, 0.0, 0.0), ..Default::default() },
+            Point { position: vec3(100.0, 0.0, 0.0), ..Default::default() },
+            Point { position: vec3(0.0, 100.0, 0.0), ..Default::default() },
+        ];
+        part.indices = vec![0, 2, 1];
+        part.morphs.push((
+            "morph_0".to_string(),
+            vec![vec3(10.0, 0.0, 0.0), vec3(0.0, 10.0, 0.0), vec3(0.0, 0.0, 0.0)],
+        ));
+        part.weights = vec![0.5];
+        let mesh = Mesh::build("morphs", vec![part], vec![Material::plain()], None);
+        assert_eq!(mesh.morphs.len(), 1, "the shape key survived the build");
+        let file = crate::gltf_export::export(&mesh, &[]);
+        let back = import("morphs", &file, None, |_| Ok(Vec::new())).expect("the export reads back");
+        let mesh = back.mesh;
+        assert_eq!(mesh.morphs.len(), 1, "the shape key survived the file: {:?}", mesh.morphs);
+        assert_eq!(mesh.morphs[0].deltas.len(), 3);
+        assert!((mesh.morphs[0].deltas[0].x - 10.0).abs() < 1e-2, "{:?}", mesh.morphs[0].deltas);
+        assert!((mesh.weights[0] - 0.5).abs() < 1e-6, "{:?}", mesh.weights);
+        let morphed = mesh.morphed(&[1.0]);
+        // vertex[2] is the one at (100,0,0) that got delta (0,10,0) applied
+        assert!((morphed.vertices[2].position.x - 100.0).abs() < 1e-2, "{:?}", morphed.vertices[2].position);
+        assert!((morphed.vertices[2].position.y - 10.0).abs() < 1e-2, "{:?}", morphed.vertices[2].position);
+        // vertex[0] is at (0,0,0) that got delta (10,0,0) applied
+        assert!((morphed.vertices[0].position.x - 10.0).abs() < 1e-2, "{:?}", morphed.vertices[0].position);
     }
 
     #[test]

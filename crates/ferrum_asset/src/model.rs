@@ -449,7 +449,7 @@ fn subdivide(given: &Geometry) -> Geometry {
         let (ab, bc, ca) = (midpoint(a, b), midpoint(b, c), midpoint(c, a));
         indices.extend([a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca]);
     }
-    Geometry { points, skin, indices, material: given.material, passable: given.passable, relief: given.relief }
+    Geometry { points, skin, indices, material: given.material, passable: given.passable, relief: given.relief, morphs: given.morphs.clone(), weights: given.weights.clone() }
 }
 
 #[derive(Clone, Debug, Deserialize)]

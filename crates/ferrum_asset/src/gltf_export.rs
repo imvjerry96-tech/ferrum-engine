@@ -143,6 +143,11 @@ pub fn export(mesh: &Mesh, clips: &[std::sync::Arc<Clip>]) -> Vec<u8> {
         attributes["JOINTS_0"] = json!(out.accessor(&joints, 5123, "VEC4"));
         attributes["WEIGHTS_0"] = json!(out.floats(&mesh.skin.iter().map(|s| s.weights).collect::<Vec<_>>()));
     }
+    let targets: Vec<usize> = mesh
+        .morphs
+        .iter()
+        .map(|morph| out.floats(&morph.deltas.iter().map(|d| d.to_array()).collect::<Vec<_>>()))
+        .collect();
     let mut primitives = Vec::new();
     for section in &mesh.sections {
         let range = section.first_index as usize..(section.first_index + section.index_count) as usize;
@@ -153,6 +158,10 @@ pub fn export(mesh: &Mesh, clips: &[std::sync::Arc<Clip>]) -> Vec<u8> {
         });
         if section.material < materials.len() {
             primitive["material"] = json!(section.material);
+        }
+        if !targets.is_empty() {
+            primitive["targets"] = json!(targets.iter().map(|t| json!({"POSITION": t})).collect::<Vec<_>>());
+            primitive["weights"] = json!(mesh.weights);
         }
         primitives.push(primitive);
     }
@@ -217,12 +226,17 @@ pub fn export(mesh: &Mesh, clips: &[std::sync::Arc<Clip>]) -> Vec<u8> {
         }
     }
 
+    // gltf-rs reads morph weights at mesh level; spec readers at primitive.
+    let mut mesh_json = json!({"name": mesh.name, "primitives": primitives});
+    if !mesh.weights.is_empty() {
+        mesh_json["weights"] = json!(mesh.weights);
+    }
     let mut document = json!({
         "asset": {"version": "2.0", "generator": "Ferrum"},
         "scene": 0,
         "scenes": [{"nodes": roots}],
         "nodes": nodes,
-        "meshes": [{"name": mesh.name, "primitives": primitives}],
+        "meshes": [mesh_json],
         "bufferViews": out.views,
         "accessors": out.accessors,
     });

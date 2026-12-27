@@ -133,7 +133,7 @@ impl Component for Cloth {
                     .map(|tri| [tri[0] as u32, tri[1] as u32, tri[2] as u32])
                     .flatten()
                     .collect(),
-                ..Geometry { points: Vec::new(), skin: Vec::new(), indices: Vec::new(), material: 0, passable: true, relief: None }
+                ..Geometry { points: Vec::new(), skin: Vec::new(), indices: Vec::new(), material: 0, passable: true, relief: None, morphs: Vec::new(), weights: Vec::new() }
             };
             geometry.points.shrink_to_fit();
             let mesh = Mesh::build(self.sheet.as_str(), vec![geometry], vec![Arc::new(Material::default())], None);

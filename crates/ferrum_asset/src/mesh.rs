@@ -75,6 +75,18 @@ pub struct Geometry {
     /// Gives the surface the real shape of its material's pictures, with points
     /// this many centimetres apart.
     pub relief: Option<f32>,
+    /// Morph targets of this part: a name and one offset per point, before
+    /// any simplification.
+    pub morphs: Vec<(String, Vec<Vec3>)>,
+    /// The weights the file asked for, one per morph.
+    pub weights: Vec<f32>,
+}
+
+/// One morph target: a name and one offset per vertex of the mesh it rides.
+#[derive(Clone, Debug)]
+pub struct Morph {
+    pub name: String,
+    pub deltas: Vec<Vec3>,
 }
 
 /// How a mesh is prepared.
@@ -197,6 +209,10 @@ pub struct Mesh {
     pub materials: Vec<Arc<Material>>,
     pub bounds: Bounds,
     pub skeleton: Option<Arc<Skeleton>>,
+    /// Shape keys of the mesh, one per vertex of `vertices`.
+    pub morphs: Vec<Morph>,
+    /// The current weight of every morph.
+    pub weights: Vec<f32>,
 }
 
 impl fmt::Debug for Mesh {
@@ -226,7 +242,32 @@ impl Mesh {
             materials: self.materials.clone(),
             bounds,
             skeleton: self.skeleton.clone(),
+            morphs: self.morphs.clone(),
+            weights: self.weights.clone(),
         }
+    }
+
+    /// The same mesh with every morph blended in at the given weights: each
+    /// vertex moves by the weighted sum of its offsets, before skinning, the
+    /// way glTF spells it.
+    pub fn morphed(&self, weights: &[f32]) -> Mesh {
+        let mut out = self.with_vertices(
+            self.vertices
+                .iter()
+                .enumerate()
+                .map(|(index, vertex)| {
+                    let mut position = vertex.position;
+                    for (morphism, weight) in self.morphs.iter().zip(weights) {
+                        if let Some(delta) = morphism.deltas.get(index) {
+                            position += *delta * weight;
+                        }
+                    }
+                    Vertex { position, ..*vertex }
+                })
+                .collect(),
+        );
+        out.weights = weights.to_vec();
+        out
     }
 
     pub fn build(
@@ -298,6 +339,8 @@ impl Mesh {
             materials: Vec::new(),
             bounds: Bounds::default(),
             skeleton: None,
+            morphs: Vec::new(),
+            weights: Vec::new(),
         }
     }
 
@@ -316,6 +359,13 @@ impl Mesh {
         out.put(&sections.collect::<Vec<_>>());
         let Bounds { min, max, center, radius } = self.bounds;
         out.put(&[min, max, center, vec3(radius, self.proxy_error, 0.0)]);
+        out.put(&[self.morphs.len() as u32]);
+        for morph in &self.morphs {
+            out.put(&[morph.name.len() as u32]);
+            out.put(morph.name.as_bytes());
+            out.put(&morph.deltas);
+        }
+        out.put(&self.weights);
     }
 
     fn read(from: &mut Reader) -> Option<Self> {
@@ -341,6 +391,16 @@ impl Mesh {
         let [min, max, center, more] = from.take::<Vec3>()?.try_into().ok()?;
         mesh.bounds = Bounds { min, max, center, radius: more.x };
         mesh.proxy_error = more.y;
+        let count = from.take::<u32>()?.first().copied()? as usize;
+        let mut morphs = Vec::with_capacity(count);
+        for _ in 0..count {
+            let _len = from.take::<u32>()?;
+            let bytes: Vec<u8> = from.take()?;
+            let name = String::from_utf8(bytes).ok()?;
+            morphs.push(Morph { name, deltas: from.take()? });
+        }
+        mesh.morphs = morphs;
+        mesh.weights = from.take()?;
         Some(mesh)
     }
 
@@ -393,12 +453,24 @@ impl Mesh {
 
     fn add_section(
         &mut self,
-        part: Geometry,
+        mut part: Geometry,
         proxy_triangles: usize,
         fixed_edges: bool,
         leveled: &mut Vec<(i32, Cluster)>,
     ) {
         let (material, passable, carved) = (part.material, part.passable, part.relief.is_some());
+        let before = part.points.len();
+        let morphs = std::mem::take(&mut part.morphs);
+        let weights = std::mem::take(&mut part.weights);
+        let originals: Vec<[u64; 3]> = part
+            .points
+            .iter()
+            .map(|point| [
+                point.position.x.to_bits() as u64,
+                point.position.y.to_bits() as u64,
+                point.position.z.to_bits() as u64,
+            ])
+            .collect();
         let (mut vertices, mut skin, indices) = prepare(part);
         if indices.is_empty() {
             return;
@@ -410,6 +482,45 @@ impl Mesh {
             Some(leaves) => thinning::build(leaves, &mut vertices, &mut skin),
             None => simplify(&mut vertices, &mut skin, &indices, passable, fixed_edges),
         };
+        // Morph deltas ride along only while every vertex survived the build;
+        // a simplified mesh loses its shape keys rather than misalign them.
+        if vertices.len() == before {
+            // The build may reorder vertices; carry every delta to the vertex
+            // it was measured on, found by its position.
+            let orig_of: std::collections::HashMap<[u64; 3], usize> = originals
+                .iter()
+                .enumerate()
+                .map(|(i, key)| (*key, i))
+                .collect();
+            for (name, deltas) in morphs {
+                let mut aligned = Vec::with_capacity(vertices.len());
+                let mut every = true;
+                for vertex in &vertices {
+                    let key = [
+                        vertex.position.x.to_bits() as u64,
+                        vertex.position.y.to_bits() as u64,
+                        vertex.position.z.to_bits() as u64,
+                    ];
+                    match orig_of.get(&key) {
+                        Some(&original) => aligned.push(deltas[original]),
+                        None => {
+                            every = false;
+                            break;
+                        }
+                    }
+                }
+                if !every {
+                    continue;
+                }
+                match self.morphs.iter_mut().find(|m| m.name == name) {
+                    Some(morph) => morph.deltas.extend(aligned),
+                    None => self.morphs.push(Morph { name, deltas: aligned }),
+                }
+            }
+            if self.weights.is_empty() && !weights.is_empty() {
+                self.weights = weights;
+            }
+        }
         let positions = VertexDataAdapter::new(bytemuck::cast_slice(&vertices), size_of::<Vertex>(), 0)
             .expect("vertices start with their position");
 

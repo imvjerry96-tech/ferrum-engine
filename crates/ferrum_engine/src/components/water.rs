@@ -111,7 +111,7 @@ impl Component for WaterSurface {
             .map(|tri| [tri[0] as u32, tri[1] as u32, tri[2] as u32])
             .flatten()
             .collect();
-        let geometry = Geometry { points, indices, passable: true, ..Geometry { points: Vec::new(), skin: Vec::new(), indices: Vec::new(), material: 0, passable: true, relief: None } };
+        let geometry = Geometry { points, indices, passable: true, ..Geometry { points: Vec::new(), skin: Vec::new(), indices: Vec::new(), material: 0, passable: true, relief: None, morphs: Vec::new(), weights: Vec::new() } };
         // Re-drawing every tick is wasted work; ten a second is already smooth.
         self.pulse = (self.pulse + 1) % 6;
         if self.pulse == 0 {
