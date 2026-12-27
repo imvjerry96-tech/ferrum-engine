@@ -113,6 +113,9 @@ pub struct Hunter {
     /// Throttle for the route log.
     #[state]
     route_log: f32,
+    /// Mind-control: seconds left on the flip (set by the Anomaly).
+    #[property(category = "Faction")]
+    pub mind_t: f32,
     /// Orbital strike cooldown (tech tree).
     #[state]
     strike_cd: f32,
@@ -141,6 +144,7 @@ impl Default for Hunter {
             alert_x: 0.0,
             alert_y: 0.0,
             strike_cd: 0.0,
+            mind_t: 0.0,
             bot: 0.0,
             cls: 0.0,
             team: 0.0,
@@ -211,6 +215,16 @@ impl Actor for Hunter {
     }
 
     fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
+        // Mind control ticks down; freedom restores the faction.
+        if self.mind_t > 0.0 {
+            self.mind_t -= dt;
+            if self.mind_t <= 0.0 {
+                ctx.world
+                    .set_property(ctx.actor, "team", &Value::Float(0.0))
+                    .ok();
+                println!("[hunter] breaks free of the mind control");
+            }
+        }
         // In-game HUD: health bar and XP, bottom-left, refreshed every frame.
         ctx.world.ui.show("ui/hud.ron");
         ctx.world.ui.set("hp", self.hp);
@@ -418,6 +432,23 @@ impl Hunter {
                     .partial_cmp(&b.1.distance(me))
                     .unwrap_or(std::cmp::Ordering::Equal)
             });
+        // Mind-controlled: the flip treats its own faction as the prey.
+        let near = if self.mind_t > 0.0 {
+            let mut pick: Option<(ferrum_engine::ActorId, Vec3)> = None;
+            for h in ctx.world.actors_of_class("Hunter") {
+                if h == ctx.actor {
+                    continue;
+                }
+                let p = ctx.world.actor_transform(h).translation;
+                let d = p.distance(me);
+                if pick.map_or(true, |(_, pp)| d < pp.distance(me)) {
+                    pick = Some((h, p));
+                }
+            }
+            pick
+        } else {
+            near
+        };
         // The pack only lets the nest grind start when it is distracted:
         // five bots focused on one nest delete it in ~45s, which made the
         // biomass line (8 min) dead on arrival. Siege is forced by env.

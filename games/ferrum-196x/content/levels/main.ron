@@ -92,6 +92,8 @@
         (class: "Anomaly", name: "AnomalyC", location: (7600, 200, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 2.0}),
         (class: "Anomaly", name: "AnomalyD", location: (-3000, -3500, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 6.0}),
         (class: "Anomaly", name: "AnomalyE", location: (-2000, -2000, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 3.0}),
+        (class: "Anomaly", name: "AnomalyF", location: (2500, -2000, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 7.0}),
+        (class: "Anomaly", name: "AnomalyG", location: (-6000, 2000, 100), properties: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "cls": 8.0}),
 
         // Civilians: CitizenA sits on the Anomaly's approach lane to the Hunter.
         (class: "Citizen", name: "CitizenA", location: (600, 300, 100)),

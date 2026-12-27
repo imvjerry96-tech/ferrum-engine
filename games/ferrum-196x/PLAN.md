@@ -445,6 +445,20 @@ Kanban cập nhật qua từng phiên; mỗi slice = 1 commit + push.
 - Bẫy: `ctx.attach` trả handle phải giữ lại được (body swap); duplicate attach
   = moved value.
 
+## Slice 37 — Mind-Controller + Necro-Biomass  [Done]
+- Anomaly **cls 7 = Mind**: hunter gần nhất <900 → `team`=1 + `mind_t`=8s
+  (property); hunter flip: tick decrement, hết → `team`=0 + log; trong lúc flip
+  `near` override = hunter khác (civil war); swing team-filter tự chặn bắn
+  phe mình → chỉ bắn phe Người.
+- Anomaly **cls 8 = Necro**: mỗi 6s Raise zombie (cls 9, kit 0.9/0.7) qua
+  `ctx.world.spawn`, cap 3 (đếm cả zombie đang respawn).
+- Pack 7 quái: +F Mind (2500,-2000), +G Necro (-6000,2000).
+- Verify siege 100s: necro raises ×3 (cap đúng), flips d=895/d=608 +
+  breaks free; `anomalies=9` (7 pack + 3 zombie).
+- Bẫy: `Value::Float` nhận f64 — const f32 phải `f64::from()`; patch chen
+  field giữa doc-comment + attribute của field khác làm lệch thứ tự
+  (route_log mất #[state]) — kiểm tra diff từng patch.
+
 ## Slice 32 — biomass = devour + channel  [Done]
 - Đo trận window đầu: biomass 4.3-6.7/s — claw xp melee chảy thẳng vào biomass
   (win ~2 phút, GDD 15-20). Root cause: referee Σ xp của anomaly.

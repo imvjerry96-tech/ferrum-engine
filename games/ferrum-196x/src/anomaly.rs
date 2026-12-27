@@ -64,6 +64,13 @@ const SHIFTER_REVEAL: f32 = 600.0;
 const WATER: Vec3 = Vec3::new(-4000.0, -4500.0, 0.0);
 const WATER_R: f32 = 3500.0;
 const DRAG_DMG: f32 = 80.0;
+/// Mind-controller: reach, flip duration and cooldown.
+const MIND_R: f32 = 900.0;
+const MIND_T: f32 = 8.0;
+const MIND_CD: f32 = 12.0;
+/// Necro-biomass: raise interval and the zombie cap.
+const NECRO_T: f32 = 6.0;
+const NECRO_MAX: usize = 3;
 /// Seconds between bites.
 const EAT_COOLDOWN: f32 = 2.0;
 /// Experience needed to reach tier 2 and tier 3.
@@ -138,6 +145,11 @@ pub struct Anomaly {
     /// Walk speed at spawn, so the disguise crawl can restore it.
     #[state]
     base_speed: f32,
+    /// Mind-controller flip cooldown and necro raise timer.
+    #[state]
+    mind_cd: f32,
+    #[state]
+    necro_t: f32,
     /// The body mesh, swapped while disguised.
     body: Handle<StaticMesh>,
     /// Team biomass score: devours + channels; claw xp feeds tiers only.
@@ -171,6 +183,8 @@ impl Default for Anomaly {
             disguised: true,
             reveal_t: 0.0,
             base_speed: 0.0,
+            mind_cd: 0.0,
+            necro_t: 0.0,
             body: Handle::default(),
             biomass: 0.0,
         }
@@ -367,6 +381,57 @@ impl Actor for Anomaly {
                 self.sky_logged = false;
             }
         }
+        // Mind-controller: flip the nearest hunter to the anomaly side for a
+        // few seconds; the flip then hunts its own faction.
+        if self.cls == 7.0 && self.respawn_t <= 0.0 {
+            self.mind_cd -= dt;
+            if self.mind_cd <= 0.0 {
+                let me = ctx.world.actor_transform(ctx.actor).translation;
+                let mut pick: Option<(ferrum_engine::ActorId, f32)> = None;
+                for h in ctx.world.actors_of_class("Hunter") {
+                    let d = ctx.world.actor_transform(h).translation.distance(me);
+                    if d < MIND_R && pick.map_or(true, |(_, pd)| d < pd) {
+                        pick = Some((h, d));
+                    }
+                }
+                if let Some((h, d)) = pick {
+                    ctx.world
+                        .set_property(h, "team", &Value::Float(1.0))
+                        .ok();
+                    ctx.world
+                        .set_property(h, "mind_t", &Value::Float(f64::from(MIND_T)))
+                        .ok();
+                    self.mind_cd = MIND_CD;
+                    println!(
+                        "[anomaly] mind-controller flips a hunter at d={:.0} ({}s)",
+                        d, MIND_T
+                    );
+                }
+            }
+        }
+        // Necro-biomass: raise zombies from the district's dead, capped.
+        if self.cls == 8.0 && self.respawn_t <= 0.0 {
+            self.necro_t -= dt;
+            if self.necro_t <= 0.0 {
+                self.necro_t = NECRO_T;
+                let mut total = 0usize;
+                for a in ctx.world.actors_of_class("Anomaly") {
+                    if ctx.world.property(a, "cls") == Some(Value::Float(9.0)) {
+                        total += 1;
+                    }
+                }
+                if total < NECRO_MAX {
+                    let pos = ctx.world.actor_transform(ctx.actor).translation
+                        + Vec3::new(120.0, 0.0, 0.0);
+                    let mut z = Anomaly::default();
+                    z.cls = 9.0;
+                    z.hp = 100.0;
+                    z.max_hp = 100.0;
+                    ctx.world.spawn(z, Transform::at(pos));
+                    println!("[anomaly] necro raises a zombie ({} total)", total + 1);
+                }
+            }
+        }
         if self.respawn_t > 0.0 {
             self.respawn_t -= dt;
             if self.respawn_t <= 0.0 {
@@ -556,6 +621,9 @@ pub fn kit(cls: f32) -> (f32, f32) {
         4 => (1.15, 1.0),
         5 => (1.0, 1.0),
         6 => (1.05, 1.1),
+        7 => (1.0, 1.0),
+        8 => (0.95, 0.9),
+        9 => (0.9, 0.7),
         _ => (1.3, 0.8),
     }
 }
@@ -569,6 +637,9 @@ pub fn class_name(cls: f32) -> &'static str {
         4 => "SkyTerror",
         5 => "Shifter",
         6 => "Abyssal",
+        7 => "Mind",
+        8 => "Necro",
+        9 => "Zombie",
         _ => "Stalker",
     }
 }
