@@ -1,0 +1,10 @@
+// One street unit: a 100x100 slab, scaled per avenue by the actor.
+(
+    materials: {
+        "road": "materials/road.ron",
+        "line": "materials/road_line.ron",
+    },
+    parts: [
+        (shape: Box(size: (100, 100, 4)), material: "road", color: (1.0, 1.0, 1.0)),
+    ],
+)

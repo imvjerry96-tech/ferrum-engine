@@ -1,0 +1,6 @@
+// Asphalt for the street grid: dark, dead-flat, no shine under the grade.
+(
+    base_color: (0.055, 0.060, 0.068),
+    metallic: 0.0,
+    roughness: 0.92,
+)

@@ -1,0 +1,9 @@
+// Lane-line unit: a thin strip down the avenue centre.
+(
+    materials: {
+        "line": "materials/road_line.ron",
+    },
+    parts: [
+        (shape: Box(size: (100, 100, 2)), material: "line", color: (1.0, 1.0, 1.0)),
+    ],
+)
