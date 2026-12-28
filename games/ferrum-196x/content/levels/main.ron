@@ -9,7 +9,7 @@
     ),
     actors: [
         // Where a Hunter appears when the level starts: the north command.
-        (class: "PlayerStart", location: (1200, 0, 100), rotation: (0, 0, 0)),
+        (class: "PlayerStart", location: (1200, 0, 100), rotation: (0, 180, 0)),
 
         // Sun, air, and a hint of bloom for the neon to come.
         (class: "DirectionalLight", name: "Sun", rotation: (-38, 35, 0), properties: {"Light.intensity": 10.0, "Light.color": (1.0, 0.94, 0.86), "Light.shadow_distance": 60000.0}),
@@ -63,6 +63,20 @@
         (class: "StaticMeshActor", name: "Tower3", location: (-200, 1200, 450), scale: (7, 7, 12), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
         (class: "PointLight", name: "PlantGlow1", location: (-300, -1000, 1000), properties: {"Light.intensity": 8.0, "Light.color": (0.40, 1.00, 0.60), "Light.attenuation_radius": 2500.0}),
         (class: "PointLight", name: "PlantGlow2", location: (300, 200, 1000), properties: {"Light.intensity": 8.0, "Light.color": (0.40, 1.00, 0.60), "Light.attenuation_radius": 2500.0}),
+        // --- Plant enrichment: reactor dome, extra towers, coolant stacks,
+        //     supply crates, an asphalt apron, and a third glow. ---
+        (class: "StaticMeshActor", name: "ReactorDome", location: (0, 0, 620), scale: (5, 5, 4), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.62, 0.58), "Mesh.emissive": 0.5}),
+        (class: "StaticMeshActor", name: "Tower4", location: (750, -650, 550), scale: (7, 7, 15), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
+        (class: "StaticMeshActor", name: "Tower5", location: (-800, 650, 520), scale: (6, 6, 13), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
+        (class: "StaticMeshActor", name: "CoolantStack1", location: (520, -420, 320), scale: (1.6, 1.6, 6), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.50, 0.52)}),
+        (class: "StaticMeshActor", name: "CoolantStack2", location: (-520, 420, 320), scale: (1.6, 1.6, 6), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.45, 0.50, 0.52)}),
+        (class: "StaticMeshActor", name: "Crate1", location: (950, -450, 150), scale: (3, 3, 3), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.52, 0.44, 0.20)}),
+        (class: "StaticMeshActor", name: "Crate2", location: (1050, 500, 150), scale: (3, 3, 3), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.30, 0.42, 0.52)}),
+        (class: "StaticMeshActor", name: "Crate3", location: (-950, -350, 150), scale: (3, 3, 3), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.52, 0.30, 0.24)}),
+        (class: "StaticMeshActor", name: "Crate4", location: (-1000, 550, 150), scale: (3, 3, 3), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.40, 0.40, 0.44)}),
+        (class: "StaticMeshActor", name: "ApronNS", location: (0, 0, 6), scale: (2.4, 14, 0.2), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.13, 0.13, 0.14), "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "ApronEW", location: (0, 0, 6), scale: (14, 2.4, 0.2), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.13, 0.13, 0.14), "Mesh.collision": false}),
+        (class: "PointLight", name: "PlantGlow3", location: (0, 0, 950), properties: {"Light.intensity": 6.0, "Light.color": (0.45, 1.00, 0.65), "Light.attenuation_radius": 3200.0}),
         (class: "StaticMeshActor", name: "Stair5", location: (19840, 800, 315), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
         (class: "StaticMeshActor", name: "Stair6", location: (20080, 800, 385), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
         (class: "StaticMeshActor", name: "Stair7", location: (20320, 800, 455), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
