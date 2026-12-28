@@ -1,0 +1,11 @@
+// Glossy paint, chipped down to the metal in a few places.
+size = 512
+relief = 0.004
+wear = fbm(9, 5, 11)
+chip = smoothstep(0.71, 0.725, wear)
+rim = smoothstep(0.69, 0.705, wear) - chip
+peel = noise(60, 2)
+height = 0.8 - 0.6 * chip + 0.025 * peel
+color = mix(#ffffff * (0.95 + 0.08 * peel), #6f675c, chip) * (1 - 0.4 * rim)
+roughness = mix(0.2 + 0.05 * peel, 0.5, chip)
+metallic = chip

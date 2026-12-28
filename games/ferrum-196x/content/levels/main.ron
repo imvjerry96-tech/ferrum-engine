@@ -463,5 +463,10 @@
         // ---- G2: the mecha duels the titan at street level ----
         (class: "StaticMeshActor", name: "Mecha", location: (-7100, -2300, 0), rotation: (0, 0, 150), properties: {"Mesh.mesh": "models/mecha.ron", "Mesh.color": (0.78, 0.80, 0.82)}),
         (class: "StaticMeshActor", name: "MechaBlade", location: (-6700, -2150, 1200), rotation: (0, 0, -30), scale: (0.4, 0.16, 6.4), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.45, 0.80, 1.00), "Mesh.emissive": 1.8, "Mesh.collision": false}),
+        // ---- S3: animated skeletal robots on the street (rivet robot rig) ----
+        (class: "SkeletalMeshActor", name: "RobotWalk1", location: (-5200, -3400, 0), rotation: (0, 100, 0), properties: {"Mesh.mesh": "models/robot.ron", "Mesh.motion": "models/robot.ron#Walk"}),
+        (class: "SkeletalMeshActor", name: "RobotRun1", location: (-4200, -2900, 0), rotation: (0, 80, 0), properties: {"Mesh.mesh": "models/robot.ron", "Mesh.motion": "models/robot.ron#Run"}),
+        (class: "SkeletalMeshActor", name: "RobotIdle1", location: (-3600, -2500, 0), rotation: (0, 140, 0), properties: {"Mesh.mesh": "models/robot.ron", "Mesh.motion": "models/robot.ron#Idle"}),
+        (class: "SkeletalMeshActor", name: "RobotWalk2", location: (-6000, -2600, 0), rotation: (0, 60, 0), properties: {"Mesh.mesh": "models/robot.ron", "Mesh.motion": "models/robot.ron#Walk"}),
     ],
 )
