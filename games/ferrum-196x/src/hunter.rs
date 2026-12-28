@@ -107,6 +107,11 @@ pub struct Hunter {
     /// 0 = alive, 1 = dead (respawn countdown), 2 = rising from the pod.
     #[state]
     pub phase: i32,
+    /// Spawn position, captured on the first tick: bots pop back here when
+    /// they die instead of riding the player's pod.
+    home_x: f32,
+    home_y: f32,
+    home_z: f32,
     #[state]
     pub dead_t: f32,
     #[state]
@@ -218,6 +223,9 @@ impl Default for Hunter {
             phase: 0,
             dead_t: 0.0,
             rise_t: 0.0,
+            home_x: 0.0,
+            home_y: 0.0,
+            home_z: 0.0,
             walk_speed: 480.0,
             sprint_speed: 760.0,
             look_sensitivity: 0.1,
@@ -312,19 +320,38 @@ impl Actor for Hunter {
     }
 
     fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
+        if self.home_z == 0.0 && self.phase == 0 {
+            let p = ctx.transform().translation;
+            self.home_x = p.x;
+            self.home_y = p.y;
+            self.home_z = p.z;
+        }
         // Dead: freeze in place while the countdown runs, then rise from the
         // pod at the start pad. No input, no movement, no bot brain.
         if self.phase == 1 {
             self.dead_t -= dt;
-            ctx.world.ui.set("respawn", self.dead_t.max(0.0).round());
+            if self.bot < 0.5 {
+                ctx.world.ui.set("respawn", self.dead_t.max(0.0).round());
+            }
             if self.dead_t <= 0.0 {
-                self.phase = 2;
-                self.rise_t = RISE_S;
-                ctx.world.ui.set("respawn", 0.0);
-                let pad = Vec3::new(START.x, START.y, -700.0);
-                ctx.world.teleport(ctx.actor, Transform::at(pad));
-                ctx.world.spawn(crate::pod::Pod::default(), Transform::at(pad));
-                println!("[hunter] pod rising at the start pad");
+                if self.bot < 0.5 {
+                    self.phase = 2;
+                    self.rise_t = RISE_S;
+                    ctx.world.ui.set("respawn", 0.0);
+                    let pad = Vec3::new(START.x, START.y, -700.0);
+                    ctx.world.teleport(ctx.actor, Transform::at(pad));
+                    ctx.world.spawn(crate::pod::Pod::default(), Transform::at(pad));
+                    println!("[hunter] pod rising at the start pad");
+                } else {
+                    // Bots never touch the player HUD and never ride the pod:
+                    // they pop back at the spot they spawned in.
+                    self.phase = 0;
+                    ctx.world.teleport(ctx.actor, Transform::at(Vec3::new(self.home_x, self.home_y, self.home_z)));
+                    if let Some(m) = ctx.get_mut(self.body) {
+                        m.visible = true;
+                    }
+                    println!("[hunter] bot respawned at home");
+                }
             }
             return;
         }
@@ -458,7 +485,9 @@ impl Actor for Hunter {
             self.hp = self.max_hp;
             self.phase = 1;
             self.dead_t = RESPAWN_S;
-            ctx.world.ui.set("respawn", self.dead_t.round());
+            if self.bot < 0.5 {
+                ctx.world.ui.set("respawn", self.dead_t.round());
+            }
             if let Some(m) = ctx.get_mut(self.body) {
                 m.visible = false;
             }
