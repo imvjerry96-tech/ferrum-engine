@@ -1,0 +1,16 @@
+// Setback tower: shell + crown box + antenna, one lit band per storey group.
+// Swapped onto a third of the city blocks so the skyline reads in tiers
+// instead of one flat slab height.
+(
+    materials: {
+        "shell": "materials/concrete.ron",
+        "win": "materials/glow_cyan.ron",
+    },
+    parts: [
+        (shape: Box(size: (100, 100, 100), bevel: 4), material: "shell", color: (1.0, 1.0, 1.0)),
+        (shape: Box(size: (104, 104, 4)), at: (0, 0, 26), material: "win", color: (1.0, 1.0, 1.0)),
+        (shape: Box(size: (64, 64, 44), bevel: 3), at: (0, 0, 70), material: "shell", color: (0.90, 0.92, 0.95)),
+        (shape: Box(size: (68, 68, 3)), at: (0, 0, 66), material: "win", color: (1.0, 1.0, 1.0)),
+        (shape: Cylinder(radius: 3, height: 90, sides: 6), at: (18, 10, 135), material: "shell", color: (0.80, 0.80, 0.82)),
+    ],
+)

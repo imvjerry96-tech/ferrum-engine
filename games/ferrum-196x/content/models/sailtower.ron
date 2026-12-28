@@ -1,0 +1,16 @@
+// Landmark sail tower: tapered, twisted shell with cyan hatch rings and a
+// spire. Two of these anchor the skyline the way a real downtown anchors
+// itself - one tall silhouette the eye can navigate by.
+(
+    materials: {
+        "shell": "materials/iron.ron",
+        "win": "materials/glow_cyan.ron",
+    },
+    parts: [
+        (shape: Cylinder(radius: 240, height: 4200, sides: 20), material: "shell", color: (0.82, 0.84, 0.86),
+         modifiers: [Taper(toward: 0.35), Twist(angle: 50)]),
+        (shape: Ring(radius: 150, thickness: 14), at: (0, 0, 2600), material: "win", color: (1.0, 1.0, 1.0)),
+        (shape: Ring(radius: 90, thickness: 10), at: (0, 0, 3600), material: "win", color: (1.0, 1.0, 1.0)),
+        (shape: Cylinder(radius: 6, height: 900, sides: 6), at: (0, 0, 4600), material: "win", color: (1.0, 1.0, 1.0)),
+    ],
+)
