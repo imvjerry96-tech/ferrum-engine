@@ -1,2 +1,2 @@
 // Wept steel for the industrial towers and rusted city blocks.
-(texture: "textures/rust.txt", mapping: World(size: 300), surface: "stone")
+(color_map: "textures/rust_diff.jpg", normal_map: "textures/rust_nor.jpg", surface_map: "textures/rust_arm.jpg", mapping: World(size: 450), variation: 0.3, surface: "stone")

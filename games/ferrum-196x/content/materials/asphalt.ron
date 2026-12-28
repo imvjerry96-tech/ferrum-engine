@@ -1,2 +1,2 @@
 // District ground: worn asphalt, world-mapped across the whole slab.
-(texture: "textures/asphalt.txt", mapping: World(size: 400), surface: "stone")
+(color_map: "textures/asphalt_diff.jpg", normal_map: "textures/asphalt_nor.jpg", surface_map: "textures/asphalt_arm.jpg", mapping: World(size: 500), variation: 0.4, surface: "stone")
