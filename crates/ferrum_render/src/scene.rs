@@ -205,11 +205,13 @@ pub struct Post {
     /// Bounce light with ray tracing. Without the hardware for it, the sky
     /// lights everything evenly, dimmed by ambient occlusion.
     pub ray_tracing: bool,
+    /// How far the image is graded towards the Omega crimson sky.
+    pub crimson: f32,
 }
 
 impl Default for Post {
     fn default() -> Self {
-        Self { exposure: 0.0, bloom: 0.04, ambient_occlusion: 1.0, ray_tracing: true }
+        Self { exposure: 0.0, bloom: 0.04, ambient_occlusion: 1.0, ray_tracing: true, crimson: 0.0 }
     }
 }
 

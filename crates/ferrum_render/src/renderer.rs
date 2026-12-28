@@ -671,7 +671,7 @@ impl Renderer {
             pyramid_offsets: pyramid.offsets,
             pyramid_size: pyramid.size,
             stars: sky.map_or(0.0, |sky| sky.stars.max(0.0)),
-            unused: 0.0,
+            crimson: scene.post.crimson,
             shown_size,
             sun_haze: if fog_reach > 0.0 { scene.sun.map_or(0.0, |sun| sun.haze.max(0.0)) } else { 0.0 },
             fog_spread: sky.map_or(0.0, |sky| sky.fog_spread.clamp(-0.95, 0.95)),

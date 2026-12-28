@@ -401,7 +401,42 @@ impl Actor for Match {
                 ctx.world
                     .set_property(sky, "Sky.luminance", &Value::Float(0.35))
                     .ok();
+                // Omega Protocol: the radioactive red sky bleeds through the
+                // blackout — the ground reflects the crimson back up.
+                ctx.world
+                    .set_property(
+                        sky,
+                        "Sky.ground_albedo",
+                        &Value::Vector(Vec3::new(0.45, 0.12, 0.08)),
+                    )
+                    .ok();
                 println!("[match] blackout: sky dims");
+            }
+            // The sun itself turns crimson so the sky and the fog read
+            // radioactive through the dark.
+            if let Some(sun) = ctx.world.actors_of_class("DirectionalLight").first().copied() {
+                ctx.world
+                    .set_property(
+                        sun,
+                        "Light.color",
+                        &Value::Vector(Vec3::new(1.0, 0.28, 0.16)),
+                    )
+                    .ok();
+                println!("[match] omega: the sun turns crimson");
+            }
+            // The Omega sky burns crimson: lift the dimmed atmosphere back up
+            // so the grade reads as radioactive red, not blackout black.
+            if let Some(sky) = ctx.world.actors_of_class("SkyAtmosphere").first().copied() {
+                ctx.world
+                    .set_property(sky, "Sky.luminance", &Value::Float(0.8))
+                    .ok();
+            }
+            // The final image is graded to the Omega crimson sky.
+            if let Some(pp) = ctx.world.actors_of_class("PostProcessVolume").first().copied() {
+                ctx.world
+                    .set_property(pp, "Settings.crimson", &Value::Float(1.0))
+                    .ok();
+                println!("[match] omega: the sky turns crimson");
             }
             ctx.world
                 .spawn(support::Mecha::default(), Transform::at(Vec3::new(0.0, 0.0, 400.0)));

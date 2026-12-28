@@ -83,7 +83,15 @@ fn fragment(@builtin(position) position: vec4f) -> @location(0) vec4f {
         }
         default: {
             let glow = textureSampleLevel(bloom, linear_clamp, uv, 0.0).rgb;
-            color = develop(mix(sharpened(pixel), glow, frame.bloom) * frame.exposure);
+            var col = mix(sharpened(pixel), glow, frame.bloom) * frame.exposure;
+            // Omega Protocol: past the city, the sky is graded to radioactive
+            // crimson. frame.crimson gates it, so the normal look is untouched.
+            let vd = view_distance(textureLoad(depth_buffer, drawn, 0));
+            if (vd > 550.0 && frame.crimson > 0.0) {
+                let lum = max(dot(col, vec3f(0.2126, 0.7152, 0.0722)), 1e-3);
+                col = mix(col, vec3f(1.0, 0.30, 0.16) * lum, 0.85 * frame.crimson);
+            }
+            color = develop(col);
         }
     }
     color = encode(color);

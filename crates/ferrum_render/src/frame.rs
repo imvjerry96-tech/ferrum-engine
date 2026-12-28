@@ -57,7 +57,8 @@ pub(crate) struct FrameUniform {
     pub sun_haze: f32,
     pub fog_spread: f32,
     pub stars: f32,
-    pub unused: f32,
+    /// How far the final image is graded towards the Omega crimson sky.
+    pub crimson: f32,
     pub shown_size: Vec2,
 }
 

@@ -15,7 +15,11 @@ fn sky_coordinates(direction: vec3f) -> vec2f {
 }
 
 fn sky_radiance(direction: vec3f) -> vec3f {
-    return textureSampleLevel(sky_view, linear_clamp, sky_coordinates(direction), 0.0).rgb;
+    let air = textureSampleLevel(sky_view, linear_clamp, sky_coordinates(direction), 0.0).rgb;
+    // Omega Protocol: the whole sky dome is graded to radioactive crimson.
+    // frame.crimson gates it, so the normal sky is untouched.
+    let lum = max(dot(air, vec3f(0.2126, 0.7152, 0.0722)), 1e-4);
+    return mix(air, vec3f(1.0, 0.30, 0.14) * (lum * 2.0 + 0.45), 0.85 * frame.crimson);
 }
 
 fn sh_basis(n: vec3f) -> array<f32, 9> {

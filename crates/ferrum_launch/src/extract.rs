@@ -298,6 +298,7 @@ pub fn extract(world: &World, looks: &mut Looks) -> RenderScene {
             bloom: post.bloom_intensity,
             ambient_occlusion: post.ambient_occlusion,
             ray_tracing: post.ray_traced_gi,
+            crimson: post.crimson,
         }),
         interface: Default::default(),
     }

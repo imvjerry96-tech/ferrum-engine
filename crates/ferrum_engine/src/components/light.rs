@@ -185,11 +185,16 @@ pub struct PostProcess {
     /// Bounce light with ray tracing, on hardware that supports it.
     #[property(category = "Global Illumination")]
     pub ray_traced_gi: bool,
+    /// How far the final image is graded towards the Omega Protocol's
+    /// radioactive crimson sky. Zero is the normal look, one is full
+    /// last-stand.
+    #[property(category = "Omega", min = 0.0, max = 1.0)]
+    pub crimson: f32,
 }
 
 impl Default for PostProcess {
     fn default() -> Self {
-        Self { exposure_compensation: 0.0, bloom_intensity: 0.04, ambient_occlusion: 1.0, ray_traced_gi: true }
+        Self { exposure_compensation: 0.0, bloom_intensity: 0.04, ambient_occlusion: 1.0, ray_traced_gi: true, crimson: 0.0 }
     }
 }
 

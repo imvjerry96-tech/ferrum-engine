@@ -85,7 +85,8 @@ struct Frame {
     fog_spread: f32,
     // How bright the stars are.
     stars: f32,
-    unused: f32,
+    // How far the final image is graded towards the Omega crimson sky.
+    crimson: f32,
     // How many pixels the finished image has.
     shown_size: vec2f,
 }
