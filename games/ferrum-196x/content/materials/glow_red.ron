@@ -1,0 +1,9 @@
+// Monster glow: hot red-magenta veins and eyes so anomalies read at night
+// against the cyan-visor humans.
+(
+    base_color: (0.20, 0.02, 0.05),
+    emissive: (1.0, 0.10, 0.22),
+    emissive_strength: 4.0,
+    metallic: 0.0,
+    roughness: 0.4,
+)

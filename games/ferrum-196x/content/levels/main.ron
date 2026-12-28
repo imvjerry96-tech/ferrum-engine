@@ -13,8 +13,9 @@
 
         // Sun, air, and a hint of bloom for the neon to come.
         (class: "DirectionalLight", name: "Sun", rotation: (-10, 35, 0), properties: {"Light.intensity": 7.0, "Light.color": (1.0, 0.38, 0.20), "Light.shadow_distance": 60000.0}),
-        (class: "SkyAtmosphere", name: "Sky", properties: {"Sky.luminance": 1.15, "Sky.stars": 0.0, "Sky.fog_density": 0.009, "Sky.fog_height_falloff": 0.55, "Sky.volumetric_fog": true, "Sky.fog_scattering_distribution": 0.6, "Sky.ground_albedo": (0.38, 0.13, 0.09)}),
-        (class: "PostProcessVolume", name: "Look", properties: {"Settings.exposure_compensation": 0.0, "Settings.bloom_intensity": 0.8, "Settings.crimson": 0.32}),
+        (class: "DirectionalLight", name: "Moon", rotation: (40, -140, 0), properties: {"Light.intensity": 5.0, "Light.color": (0.55, 0.70, 1.00), "Light.shadow_distance": 1000.0}),
+        (class: "SkyAtmosphere", name: "Sky", properties: {"Sky.luminance": 2.0, "Sky.stars": 0.0, "Sky.fog_density": 0.009, "Sky.fog_height_falloff": 0.55, "Sky.volumetric_fog": true, "Sky.fog_scattering_distribution": 0.6, "Sky.ground_albedo": (0.38, 0.13, 0.09)}),
+        (class: "PostProcessVolume", name: "Look", properties: {"Settings.exposure_compensation": 1.1, "Settings.bloom_intensity": 0.8, "Settings.crimson": 0.32}),
 
         // The city slab: 460 by 460 metres so every district has ground.
         (class: "StaticMeshActor", name: "Ground", location: (0, 0, -50), scale: (460, 460, 1), properties: {"Mesh.mesh": "Cube", "Mesh.material": "materials/asphalt.ron", "Mesh.color": (0.19, 0.18, 0.13), "Mesh.collision": true}),

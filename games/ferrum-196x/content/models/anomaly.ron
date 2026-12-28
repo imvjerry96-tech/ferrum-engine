@@ -4,14 +4,14 @@
     materials: {
         "hide": "materials/concrete.ron",
         "spike": "materials/iron.ron",
-        "vein": "materials/glow.ron",
+        "vein": "materials/glow_red.ron",
     },
     parts: [
         (shape: Capsule(radius: 30, height: 80, sides: 8), material: "hide", color: (0.50, 0.40, 0.48), at: (0, 0, 22), turn: (14, 0, 0)), // pitched torso
         (shape: Ball(size: (30, 32, 28)), material: "hide", color: (0.56, 0.44, 0.52), at: (0, 14, 66)),            // low head
-        (shape: Ball(size: (5, 5, 5)), material: "vein", color: (0.22, 1.00, 0.08), at: (8, 26, 68)),               // eye R
-        (shape: Ball(size: (5, 5, 5)), material: "vein", color: (0.22, 1.00, 0.08), at: (-8, 26, 68)),              // eye L
-        (shape: Box(size: (4, 3, 34), bevel: 1), material: "vein", color: (0.22, 1.00, 0.08), at: (0, 26, 30), turn: (12, 0, 0)), // chest vein
+        (shape: Ball(size: (8, 8, 8)), material: "vein", color: (1.00, 1.00, 1.00), at: (8, 26, 68)),               // eye R
+        (shape: Ball(size: (8, 8, 8)), material: "vein", color: (1.00, 1.00, 1.00), at: (-8, 26, 68)),              // eye L
+        (shape: Box(size: (4, 3, 34), bevel: 1), material: "vein", color: (1.00, 1.00, 1.00), at: (0, 26, 30), turn: (12, 0, 0)), // chest vein
         (shape: Cylinder(radius: 4, top_radius: 0, height: 26, sides: 5), material: "spike", color: (0.62, 0.60, 0.58), at: (20, -6, 52), turn: (-40, 0, 30)),  // crest R
         (shape: Cylinder(radius: 4, top_radius: 0, height: 26, sides: 5), material: "spike", color: (0.62, 0.60, 0.58), at: (-20, -6, 52), turn: (-40, 0, -30)), // crest L
         (shape: Cylinder(radius: 4, top_radius: 0, height: 22, sides: 5), material: "spike", color: (0.62, 0.60, 0.58), at: (8, -22, 44), turn: (-50, 0, 10)),  // back spike R

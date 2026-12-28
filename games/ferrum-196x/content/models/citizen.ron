@@ -3,9 +3,11 @@
     materials: {
         "hide": "materials/concrete.ron",
         "cloth": "materials/enamel_green.ron",
+        "lamp": "materials/glow_cyan.ron",
     },
     parts: [
         (shape: Capsule(radius: 24, height: 120), material: "hide", color: (0.62, 0.58, 0.50)),
         (shape: Cylinder(radius: 27, height: 10), material: "cloth", color: (0.45, 0.62, 0.42), at: (0, 0, 30)),
+        (shape: Box(size: (12, 4, 16)), material: "lamp", color: (1.0, 1.0, 1.0), at: (0, -24, 44)), // chest lamp: humans read cyan at night
     ],
 )
