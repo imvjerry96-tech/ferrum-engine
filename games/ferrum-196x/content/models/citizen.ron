@@ -1,8 +1,11 @@
-// Citizen placeholder body — a smaller capsule than the Hunter, tinted green
-// by the component. Phase 8 art replaces it.
+// Citizen body — smaller figure with a textured hide and a green cloth collar.
 (
+    materials: {
+        "hide": "materials/concrete.ron",
+        "cloth": "materials/enamel_green.ron",
+    },
     parts: [
-        (shape: Capsule(radius: 24, height: 120)),
-        (shape: Cylinder(radius: 27, height: 10), at: (0, 0, 30)),
+        (shape: Capsule(radius: 24, height: 120), material: "hide", color: (0.62, 0.58, 0.50)),
+        (shape: Cylinder(radius: 27, height: 10), material: "cloth", color: (0.45, 0.62, 0.42), at: (0, 0, 30)),
     ],
 )

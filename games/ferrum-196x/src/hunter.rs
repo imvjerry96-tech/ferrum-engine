@@ -150,6 +150,8 @@ pub struct Hunter {
     /// 0 = Rifle, 1 = Scout (fast, light, rapid), 2 = Heavy (slow, hard, thick).
     #[property(category = "Faction")]
     pub cls: f32,
+    /// Body mesh handle, retargeted when the kit changes class.
+    pub body: Handle<StaticMesh>,
     /// Faction number: 0 Hunters, 1 Anomalies, 2 civilians.
     #[property(category = "Faction")]
     pub team: f32,
@@ -226,6 +228,7 @@ impl Default for Hunter {
             mind_t: 0.0,
             bot: 0.0,
             cls: 0.0,
+            body: Handle::default(),
             team: 0.0,
             climb_stage: 0.0,
             arc_t: 0.0,
@@ -289,10 +292,9 @@ impl Actor for Hunter {
         };
         let arm = ctx.attach("Arm", arm, root, Transform::at(Vec3::Z * 55.0)).cast();
         ctx.attach("Camera", Camera { field_of_view: 80.0 }, arm, Transform::IDENTITY);
-        // The placeholder body: one capsule mesh, exactly the size of the
-        // collision, until the Hunter class art lands in Phase 8.
-        let body = StaticMesh { mesh: "models/hunter.ron".into(), ..Default::default() };
-        ctx.attach("Body", body, root, Transform::IDENTITY);
+        // Tactical armour; the weapon variant follows the class kit.
+        let body = StaticMesh { mesh: crate::art::hunter_mesh(self.cls).into(), ..Default::default() };
+        self.body = ctx.attach("Body", body, root, Transform::IDENTITY);
     }
 
     fn tick(&mut self, ctx: &mut Ctx, dt: f32) {

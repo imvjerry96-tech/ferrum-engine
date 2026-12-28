@@ -68,7 +68,7 @@ impl Actor for Citizen {
             },
         );
         let body = StaticMesh {
-            mesh: "models/citizen.ron".into(),
+            mesh: crate::art::CITIZEN_MESH.into(),
             tint: LinearColor::new(0.35, 0.65, 0.30),
             ..Default::default()
         };

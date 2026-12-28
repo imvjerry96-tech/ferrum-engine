@@ -131,6 +131,7 @@ impl Actor for Match {
                     let cost = kit_cost(cls);
                     if h.credits >= cost {
                         h.credits -= cost;
+                        let bh = h.body;
                         h.cls = cls;
                         h.apply_kit();
                         println!(
@@ -139,6 +140,9 @@ impl Actor for Match {
                             cost,
                             h.credits
                         );
+                        if let Some(m) = ctx.get_mut(bh) {
+                            m.mesh = crate::art::hunter_mesh(cls).into();
+                        }
                     } else {
                         println!(
                             "[match] kit locked: {} costs {:.0}, pack has {:.0}",

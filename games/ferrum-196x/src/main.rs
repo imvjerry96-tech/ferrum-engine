@@ -1,6 +1,7 @@
 //! Ferrum 196X: six Hunters against three Anomalies, one open city block.
 
 mod anomaly;
+mod art;
 mod car;
 mod citizen;
 mod hunter;

@@ -1,19 +1,32 @@
-// Anomaly body — a hunched, bulkier monstrous variant of the hunter so the two
-// factions read apart at a glance: wide torso, low head, long arms, and back
-// spikes (the thicket). Tinted violet by the component. Phase 8 art replaces it.
+// Anomaly body — hunched aggressive silhouette: pitched torso, low head with
+// toxic-green eyes, shoulder crests, back spikes, chest vein, long clawed arms.
 (
+    materials: {
+        "hide": "materials/concrete.ron",
+        "spike": "materials/iron.ron",
+        "vein": "materials/glow.ron",
+    },
     parts: [
-        (shape: Capsule(radius: 30, height: 88, sides: 8), at: (0, 0, 16)),     // torso
-        (shape: Ball(size: (32, 34, 30)), at: (0, 6, 74)),                      // head
-        (shape: Box(size: (28, 10, 10)), at: (0, 16, 76)),                      // brow
-        (shape: Ball(size: (24, 24, 24)), at: (30, 0, 48)),                     // shoulder R
-        (shape: Ball(size: (24, 24, 24)), at: (-30, 0, 48)),                    // shoulder L
-        (shape: Cylinder(radius: 9, height: 64, sides: 6), at: (34, 0, 18)),    // arm R
-        (shape: Cylinder(radius: 9, height: 64, sides: 6), at: (-34, 0, 18)),   // arm L
-        (shape: Cylinder(radius: 11, height: 74, sides: 6), at: (15, 0, -44)),  // leg R
-        (shape: Cylinder(radius: 11, height: 74, sides: 6), at: (-15, 0, -44)), // leg L
-        (shape: Cylinder(radius: 5, height: 34, top_radius: 0, sides: 5), at: (0, -20, 58), turn: (-32, 0, 0)),
-        (shape: Cylinder(radius: 5, height: 28, top_radius: 0, sides: 5), at: (16, -18, 52), turn: (-32, 0, 18)),
-        (shape: Cylinder(radius: 5, height: 28, top_radius: 0, sides: 5), at: (-16, -18, 52), turn: (-32, 0, -18)),
+        (shape: Capsule(radius: 30, height: 80, sides: 8), material: "hide", color: (0.50, 0.40, 0.48), at: (0, 0, 22), turn: (14, 0, 0)), // pitched torso
+        (shape: Ball(size: (30, 32, 28)), material: "hide", color: (0.56, 0.44, 0.52), at: (0, 14, 66)),            // low head
+        (shape: Ball(size: (5, 5, 5)), material: "vein", color: (0.22, 1.00, 0.08), at: (8, 26, 68)),               // eye R
+        (shape: Ball(size: (5, 5, 5)), material: "vein", color: (0.22, 1.00, 0.08), at: (-8, 26, 68)),              // eye L
+        (shape: Box(size: (4, 3, 34), bevel: 1), material: "vein", color: (0.22, 1.00, 0.08), at: (0, 26, 30), turn: (12, 0, 0)), // chest vein
+        (shape: Cylinder(radius: 4, top_radius: 0, height: 26, sides: 5), material: "spike", color: (0.62, 0.60, 0.58), at: (20, -6, 52), turn: (-40, 0, 30)),  // crest R
+        (shape: Cylinder(radius: 4, top_radius: 0, height: 26, sides: 5), material: "spike", color: (0.62, 0.60, 0.58), at: (-20, -6, 52), turn: (-40, 0, -30)), // crest L
+        (shape: Cylinder(radius: 4, top_radius: 0, height: 22, sides: 5), material: "spike", color: (0.62, 0.60, 0.58), at: (8, -22, 44), turn: (-50, 0, 10)),  // back spike R
+        (shape: Cylinder(radius: 4, top_radius: 0, height: 22, sides: 5), material: "spike", color: (0.62, 0.60, 0.58), at: (-8, -22, 44), turn: (-50, 0, -10)), // back spike L
+        (shape: Cylinder(radius: 8, height: 70, sides: 6, bevel: 1.5), material: "hide", color: (0.48, 0.38, 0.46), at: (34, 4, 14), turn: (10, 0, -8)),  // long arm R
+        (shape: Cylinder(radius: 8, height: 70, sides: 6, bevel: 1.5), material: "hide", color: (0.48, 0.38, 0.46), at: (-34, 4, 14), turn: (10, 0, 8)), // long arm L
+        (shape: Cylinder(radius: 2.5, top_radius: 0, height: 18, sides: 5), material: "spike", color: (0.70, 0.68, 0.66), at: (36, 12, -22), turn: (60, 0, -20)), // claw R1
+        (shape: Cylinder(radius: 2.5, top_radius: 0, height: 18, sides: 5), material: "spike", color: (0.70, 0.68, 0.66), at: (40, 10, -22), turn: (60, 0, -5)),  // claw R2
+        (shape: Cylinder(radius: 2.5, top_radius: 0, height: 18, sides: 5), material: "spike", color: (0.70, 0.68, 0.66), at: (32, 14, -22), turn: (60, 0, -35)), // claw R3
+        (shape: Cylinder(radius: 2.5, top_radius: 0, height: 18, sides: 5), material: "spike", color: (0.70, 0.68, 0.66), at: (-36, 12, -22), turn: (60, 0, 20)),  // claw L1
+        (shape: Cylinder(radius: 2.5, top_radius: 0, height: 18, sides: 5), material: "spike", color: (0.70, 0.68, 0.66), at: (-40, 10, -22), turn: (60, 0, 5)),   // claw L2
+        (shape: Cylinder(radius: 2.5, top_radius: 0, height: 18, sides: 5), material: "spike", color: (0.70, 0.68, 0.66), at: (-32, 14, -22), turn: (60, 0, 35)),  // claw L3
+        (shape: Cylinder(radius: 11, height: 60, sides: 6, bevel: 2), material: "hide", color: (0.46, 0.36, 0.44), at: (15, 0, -40)), // leg R
+        (shape: Cylinder(radius: 11, height: 60, sides: 6, bevel: 2), material: "hide", color: (0.46, 0.36, 0.44), at: (-15, 0, -40)), // leg L
+        (shape: Box(size: (16, 26, 10), bevel: 2), material: "spike", color: (0.50, 0.48, 0.46), at: (15, 6, -72)), // foot R
+        (shape: Box(size: (16, 26, 10), bevel: 2), material: "spike", color: (0.50, 0.48, 0.46), at: (-15, 6, -72)), // foot L
     ],
 )

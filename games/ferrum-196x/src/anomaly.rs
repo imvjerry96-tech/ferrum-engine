@@ -270,8 +270,8 @@ impl Actor for Anomaly {
             },
         );
         let body = StaticMesh {
-            mesh: "models/anomaly.ron".into(),
-            tint: LinearColor::new(0.62, 0.30, 0.72),
+            mesh: crate::art::ANOMALY_MESH.into(),
+            tint: LinearColor::new(0.78, 0.62, 0.78),
             ..Default::default()
         };
         self.body = ctx.attach("Body", body, root, Transform::IDENTITY);
@@ -444,8 +444,8 @@ impl Actor for Anomaly {
                 self.reveal_t = 4.0;
                 self.spotted = 0.0;
                 if let Some(m) = ctx.get_mut(self.body) {
-                    m.mesh = "models/anomaly.ron".into();
-                    m.tint = LinearColor::new(0.62, 0.30, 0.72);
+                    m.mesh = crate::art::ANOMALY_MESH.into();
+                    m.tint = LinearColor::new(0.78, 0.62, 0.78);
                 }
                 if let Some(m) = ctx.get_mut(self.movement) {
                     m.max_walk_speed = self.base_speed;
