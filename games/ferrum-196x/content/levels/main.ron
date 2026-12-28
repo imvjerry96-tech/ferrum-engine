@@ -9,11 +9,11 @@
     ),
     actors: [
         // Where a Hunter appears when the level starts: the north command.
-        (class: "PlayerStart", location: (1200, 0, 100), rotation: (0, 180, 0)),
+        (class: "PlayerStart", location: (-7000, -4800, 400), rotation: (15, 76, 0)),
 
         // Sun, air, and a hint of bloom for the neon to come.
         (class: "DirectionalLight", name: "Sun", rotation: (-30, 35, 0), properties: {"Light.intensity": 5.0, "Light.color": (1.0, 0.45, 0.25), "Light.shadow_distance": 60000.0}),
-        (class: "SkyAtmosphere", name: "Sky", properties: {"Sky.luminance": 0.9, "Sky.fog_density": 0.016, "Sky.volumetric_fog": true, "Sky.ground_albedo": (0.30, 0.14, 0.10)}),
+        (class: "SkyAtmosphere", name: "Sky", properties: {"Sky.luminance": 0.9, "Sky.fog_density": 0.005, "Sky.volumetric_fog": true, "Sky.ground_albedo": (0.30, 0.14, 0.10)}),
         (class: "PostProcessVolume", name: "Look", properties: {"Settings.exposure_compensation": -0.15, "Settings.bloom_intensity": 0.22}),
 
         // The city slab: 460 by 460 metres so every district has ground.
@@ -61,8 +61,8 @@
         (class: "StaticMeshActor", name: "Tower1", location: (-300, -1000, 500), scale: (8, 8, 14), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
         (class: "StaticMeshActor", name: "Tower2", location: (300, 200, 500), scale: (8, 8, 14), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
         (class: "StaticMeshActor", name: "Tower3", location: (-200, 1200, 450), scale: (7, 7, 12), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
-        (class: "PointLight", name: "PlantGlow1", location: (-300, -1000, 1000), properties: {"Light.intensity": 8.0, "Light.color": (0.40, 1.00, 0.60), "Light.attenuation_radius": 2500.0}),
-        (class: "PointLight", name: "PlantGlow2", location: (300, 200, 1000), properties: {"Light.intensity": 8.0, "Light.color": (0.40, 1.00, 0.60), "Light.attenuation_radius": 2500.0}),
+        (class: "PointLight", name: "PlantGlow1", location: (-300, -1000, 1000), properties: {"Light.intensity": 2.0, "Light.color": (0.40, 1.00, 0.60), "Light.attenuation_radius": 2500.0}),
+        (class: "PointLight", name: "PlantGlow2", location: (300, 200, 1000), properties: {"Light.intensity": 2.0, "Light.color": (0.40, 1.00, 0.60), "Light.attenuation_radius": 2500.0}),
         // --- Plant enrichment: reactor dome, extra towers, coolant stacks,
         //     supply crates, an asphalt apron, and a third glow. ---
         (class: "StaticMeshActor", name: "ReactorDome", location: (0, 0, 620), scale: (5, 5, 4), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.62, 0.58), "Mesh.emissive": 0.5}),
@@ -326,7 +326,7 @@
         (class: "ParticleActor", name: "TowerSmoke", location: (18000, 6000, 900), properties: {"Particles.effect": "effects/smoke.ron"}),
         (class: "ParticleActor", name: "GreenCore", location: (0, 0, 620), properties: {"Particles.effect": "effects/green_glow.ron"}),
         (class: "ParticleActor", name: "GreenTower", location: (750, -650, 1150), properties: {"Particles.effect": "effects/green_glow.ron"}),
-        (class: "PointLight", name: "ReactorGlow", location: (0, 0, 700), properties: {"Light.intensity": 3.5, "Light.color": (0.30, 1.00, 0.50), "Light.attenuation_radius": 2200.0}),
+        (class: "PointLight", name: "ReactorGlow", location: (0, 0, 700), properties: {"Light.intensity": 1.5, "Light.color": (0.30, 1.00, 0.50), "Light.attenuation_radius": 2200.0}),
 
         // --- Foreground burning wrecks in the player's view toward the plant. ---
         (class: "StaticMeshActor", name: "WreckNear1", location: (520, 180, 60), scale: (2.4, 1.2, 0.8), rotation: (0, 0, 20), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.22, 0.15, 0.09)}),
@@ -334,5 +334,54 @@
         (class: "StaticMeshActor", name: "WreckNear2", location: (760, -240, 60), scale: (2.2, 1.1, 0.7), rotation: (0, 0, -15), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.12, 0.10, 0.08)}),
         (class: "ParticleActor", name: "FireNear2", location: (760, -240, 95), properties: {"Particles.effect": "effects/fire.ron"}),
         (class: "ParticleActor", name: "EmbersNear", location: (600, 0, 280), properties: {"Particles.effect": "effects/ember.ron"}),
+
+        // --- Burning city cluster filling the vista toward the titan: dense
+        //     blocks, street fires and rising smoke so the frame reads as a
+        //     collapsing megacity under the crimson sky, not an empty plain. ---
+        (class: "StaticMeshActor", name: "CityBlock01", location: (-1200, -600, 450), scale: (7, 6, 9), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.34, 0.28, 0.24)}),
+        (class: "StaticMeshActor", name: "CityBlock02", location: (-2200, 400, 600), scale: (6, 8, 12), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.40, 0.33, 0.27)}),
+        (class: "StaticMeshActor", name: "CityBlock03", location: (-3200, -900, 400), scale: (9, 6, 8), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.30, 0.26, 0.22)}),
+        (class: "StaticMeshActor", name: "CityBlock04", location: (-3800, 1300, 800), scale: (6, 7, 16), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.37, 0.30, 0.25)}),
+        (class: "StaticMeshActor", name: "CityBlock05", location: (-4600, 200, 550), scale: (8, 9, 11), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.33, 0.29, 0.26)}),
+        (class: "StaticMeshActor", name: "CityBlock06", location: (-5800, 1500, 1000), scale: (6, 6, 20), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.42, 0.34, 0.28)}),
+        (class: "StaticMeshActor", name: "CityBlock07", location: (-5600, -600, 450), scale: (10, 7, 9), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.29, 0.25, 0.21)}),
+        (class: "StaticMeshActor", name: "CityBlock08", location: (-6200, 2600, 700), scale: (7, 8, 14), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.36, 0.31, 0.26)}),
+        (class: "StaticMeshActor", name: "CityBlock09", location: (-6800, 700, 500), scale: (8, 8, 10), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.31, 0.27, 0.23)}),
+        (class: "StaticMeshActor", name: "CityBlock10", location: (-7400, 3100, 900), scale: (6, 7, 18), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.39, 0.32, 0.27)}),
+        (class: "StaticMeshActor", name: "CityBlock11", location: (-2600, 2100, 450), scale: (7, 6, 9), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.35, 0.29, 0.24)}),
+        (class: "StaticMeshActor", name: "CityBlock12", location: (-4200, 2900, 600), scale: (9, 7, 12), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.32, 0.28, 0.23)}),
+        (class: "StaticMeshActor", name: "CityBlock13", location: (-1600, 1600, 500), scale: (6, 9, 10), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.38, 0.31, 0.26)}),
+        (class: "StaticMeshActor", name: "CityBlock14", location: (-6000, 1000, 650), scale: (7, 7, 13), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.30, 0.26, 0.22)}),
+        (class: "StaticMeshActor", name: "CityBlock15", location: (-7600, 1900, 550), scale: (8, 6, 11), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.34, 0.30, 0.25)}),
+        (class: "StaticMeshActor", name: "CityBlock16", location: (-3400, 3300, 750), scale: (7, 7, 15), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.36, 0.30, 0.25)}),
+        (class: "ParticleActor", name: "CityFire01", location: (-2200, 400, 110), properties: {"Particles.effect": "effects/fire.ron"}),
+        (class: "ParticleActor", name: "CityFire02", location: (-4600, 200, 110), properties: {"Particles.effect": "effects/fire.ron"}),
+        (class: "ParticleActor", name: "CityFire03", location: (-5600, -600, 110), properties: {"Particles.effect": "effects/fire.ron"}),
+        (class: "ParticleActor", name: "CityFire04", location: (-6800, 700, 110), properties: {"Particles.effect": "effects/fire.ron"}),
+        (class: "ParticleActor", name: "CityFire05", location: (-3800, 1300, 110), properties: {"Particles.effect": "effects/fire.ron"}),
+        (class: "ParticleActor", name: "CityEmber01", location: (-2200, 400, 300), properties: {"Particles.effect": "effects/ember.ron"}),
+        (class: "ParticleActor", name: "CityEmber02", location: (-4600, 200, 300), properties: {"Particles.effect": "effects/ember.ron"}),
+        (class: "ParticleActor", name: "CitySmoke01", location: (-3800, 1300, 900), properties: {"Particles.effect": "effects/smoke.ron"}),
+        (class: "ParticleActor", name: "CitySmoke02", location: (-6000, 1000, 900), properties: {"Particles.effect": "effects/smoke.ron"}),
+
+        // --- The TITAN: a giant green monster towering over the city (the
+        //     reference centrepiece), with dorsal spikes, radiation glow and
+        //     green energy, plus more street fires near the plant. ---
+        (class: "StaticMeshActor", name: "TitanBody", location: (-5200, 2200, 2000), scale: (6.0, 6.0, 40.0), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.18, 0.50, 0.26), "Mesh.emissive": 0.30}),
+        (class: "StaticMeshActor", name: "TitanChest", location: (-5200, 2200, 3000), scale: (7.0, 5.5, 9.0), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.22, 0.60, 0.30), "Mesh.emissive": 0.35}),
+        (class: "StaticMeshActor", name: "TitanHead", location: (-5200, 2000, 4300), scale: (4.5, 4.0, 4.5), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.22, 0.60, 0.30), "Mesh.emissive": 0.40}),
+        (class: "StaticMeshActor", name: "TitanJaw", location: (-5200, 1700, 4150), scale: (3.5, 2.5, 2.0), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.18, 0.50, 0.26), "Mesh.emissive": 0.30}),
+        (class: "StaticMeshActor", name: "TitanArmL", location: (-6000, 2200, 2800), scale: (1.8, 1.8, 16.0), rotation: (0, 0, 20), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.18, 0.50, 0.26), "Mesh.emissive": 0.30}),
+        (class: "StaticMeshActor", name: "TitanArmR", location: (-4400, 2200, 2800), scale: (1.8, 1.8, 16.0), rotation: (0, 0, -20), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.18, 0.50, 0.26), "Mesh.emissive": 0.30}),
+        (class: "StaticMeshActor", name: "TitanSpike0", location: (-5200, 2850, 2200), scale: (0.8, 0.8, 5.0), rotation: (30, 0, 0), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.30, 0.72, 0.42), "Mesh.emissive": 0.90}),
+        (class: "StaticMeshActor", name: "TitanSpike1", location: (-5200, 2850, 2900), scale: (0.8, 0.8, 5.5), rotation: (30, 0, 0), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.30, 0.72, 0.42), "Mesh.emissive": 0.90}),
+        (class: "StaticMeshActor", name: "TitanSpike2", location: (-5200, 2850, 3600), scale: (0.8, 0.8, 5.0), rotation: (30, 0, 0), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.30, 0.72, 0.42), "Mesh.emissive": 0.90}),
+        (class: "StaticMeshActor", name: "TitanSpike3", location: (-5200, 2850, 4200), scale: (0.8, 0.8, 4.0), rotation: (30, 0, 0), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.30, 0.72, 0.42), "Mesh.emissive": 0.90}),
+        (class: "PointLight", name: "TitanGlow", location: (-5200, 2200, 2600), properties: {"Light.intensity": 5.0, "Light.color": (0.30, 1.00, 0.50), "Light.attenuation_radius": 4500}),
+        (class: "ParticleActor", name: "TitanEnergy", location: (-5200, 2200, 2800), properties: {"Particles.effect": "effects/green_glow.ron"}),
+        (class: "ParticleActor", name: "TitanFire", location: (-5200, 1800, 120), properties: {"Particles.effect": "effects/fire.ron"}),
+        (class: "ParticleActor", name: "TitanEmbers", location: (-5200, 2200, 800), properties: {"Particles.effect": "effects/ember.ron"}),
+        (class: "ParticleActor", name: "FirePlant1", location: (-1600, 900, 100), properties: {"Particles.effect": "effects/fire.ron"}),
+        (class: "ParticleActor", name: "FirePlant2", location: (1600, -1300, 100), properties: {"Particles.effect": "effects/fire.ron"}),
     ],
 )
