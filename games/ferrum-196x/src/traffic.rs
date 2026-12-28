@@ -53,12 +53,14 @@ pub struct Traffic {
     /// Distance walked along the loop, in units.
     #[property(category = "Traffic")]
     pub t: f32,
+    /// Smoothed heading: corners are lane changes, not instant 90-degree snaps.
+    yaw: f32,
     body: Handle<StaticMesh>,
 }
 
 impl Default for Traffic {
     fn default() -> Self {
-        Self { kind: 1.0, speed: 520.0, t: 0.0, body: Handle::default() }
+        Self { kind: 1.0, speed: 520.0, t: 0.0, yaw: 0.0, body: Handle::default() }
     }
 }
 
@@ -94,17 +96,22 @@ impl Actor for Traffic {
         let mut x = p.x;
         let mut y = p.y;
         if self.kind == 0.0 {
-            // bikes weave between the lanes
-            let w = (self.t * 0.01).sin() * 70.0;
+            // bikes weave between the lanes, slowly enough to read as a wobble
+            let w = (self.t * 0.004).sin() * 50.0;
             x += -dir.y * w;
             y += dir.x * w;
         }
-        let yaw = dir.y.atan2(dir.x).to_degrees();
+        let target = dir.y.atan2(dir.x).to_degrees();
+        let mut d = target - self.yaw;
+        while d > 180.0 { d -= 360.0; }
+        while d < -180.0 { d += 360.0; }
+        let max_turn = 240.0 * dt;
+        self.yaw += d.clamp(-max_turn, max_turn);
         ctx.world.teleport(
             ctx.actor,
             Transform {
                 translation: Vec3::new(x, y, z),
-                rotation: Rotator::from_yaw(yaw).to_quat(),
+                rotation: Rotator::from_yaw(self.yaw).to_quat(),
                 scale: Vec3::ONE,
             },
         );

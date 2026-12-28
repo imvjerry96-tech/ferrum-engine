@@ -27,6 +27,14 @@ pub struct Citizen {
     movement: Handle<CharacterMovement>,
     /// Wander clock: drives the patrol direction.
     t: f32,
+    /// Held heading: citizens walk a straight line, not an endless circle.
+    dir: Vec3,
+    /// Seconds until the next heading change.
+    re_t: f32,
+    /// Seconds left standing still (crowds pause, they do not dance).
+    idle_t: f32,
+    /// Retarget counter feeding the deterministic hash below.
+    seed: f32,
     /// Screaming since the last Anomaly sighting; panics = wanders faster.
     panic: bool,
     /// Where the citizen respawns after being devoured.
@@ -42,6 +50,10 @@ impl Default for Citizen {
             team: 2.0,
             movement: Handle::default(),
             t: 0.0,
+            dir: Vec3::ZERO,
+            re_t: 0.0,
+            idle_t: 0.0,
+            seed: 1.0,
             panic: false,
             home: Vec3::ZERO,
         }
@@ -104,6 +116,11 @@ impl Citizen {
     fn wander(&mut self, ctx: &mut Ctx, dt: f32) {
         self.t += dt;
         let me = ctx.location();
+        // construct() runs before the level placement lands, so the respawn
+        // home is captured on the first wander tick instead
+        if self.home == Vec3::ZERO {
+            self.home = me;
+        }
         let anomalies = ctx.world.actors_of_class("Anomaly");
         if !self.panic {
             let near = anomalies
@@ -146,10 +163,35 @@ impl Citizen {
                 }
             }
         }
-        let speed = if self.panic { 1.4 } else { 1.0 };
+        // Held heading with occasional pauses: a sin/cos input spins every
+        // civilian into the same endless circle, which read as chaos.
+        self.idle_t -= dt;
+        self.re_t -= dt;
+        // a pause that ended must hand over to a heading, not a dead stand
+        if self.idle_t <= 0.0 && self.dir == Vec3::ZERO {
+            self.re_t = 0.0;
+        }
+        if self.re_t <= 0.0 {
+            self.seed += 1.0;
+            self.re_t = 3.0 + hash01(self.home.x + self.home.y + self.seed * 7.77) * 4.0;
+            let a = hash01(self.home.x * 0.31 + self.seed * 3.13) * std::f32::consts::TAU;
+            self.dir = Vec3::new(a.cos(), a.sin(), 0.0);
+            if hash01(self.home.y * 0.71 + self.seed * 1.61) < 0.25 {
+                self.idle_t = 1.0 + hash01(self.seed * 2.37) * 2.0;
+                self.dir = Vec3::ZERO;
+            }
+        }
+        let speed = if self.panic { 1.6 } else { 1.0 };
         if let Some(movement) = ctx.get_mut(self.movement) {
-            movement.max_walk_speed = 220.0 * speed;
-            movement.add_input(Vec3::new(self.t.sin(), self.t.cos(), 0.0));
+            movement.max_walk_speed = 150.0 * speed;
+            if self.idle_t <= 0.0 {
+                movement.add_input(self.dir);
+            }
         }
     }
+}
+/// Deterministic 0..1 hash: citizens need varied headings without a RNG field.
+fn hash01(x: f32) -> f32 {
+    let v = (x * 12.9898).sin() * 43758.5453;
+    v - v.floor()
 }
