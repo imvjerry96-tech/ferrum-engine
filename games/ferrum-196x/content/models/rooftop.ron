@@ -1,0 +1,20 @@
+// Rooftop dressing for a 700x700 city block: parapet ledge, two AC units,
+// mast antenna with a glow tip, facade pipes and a green roof vent.
+(
+    materials: {
+        "shell": "materials/concrete.ron",
+        "iron": "materials/iron.ron",
+        "glow": "materials/glow.ron",
+    },
+    parts: [
+        (shape: Box(size: (720, 720, 20), bevel: 3), material: "shell", color: (0.55, 0.52, 0.48), at: (0, 0, 10)),          // parapet ledge
+        (shape: Box(size: (130, 110, 70), bevel: 4), material: "iron", color: (0.48, 0.50, 0.52), at: (160, 120, 45)),        // AC unit R
+        (shape: Box(size: (100, 90, 55), bevel: 4), material: "iron", color: (0.44, 0.46, 0.48), at: (-190, -80, 38)),        // AC unit L
+        (shape: Cylinder(radius: 3, height: 220, sides: 6), material: "iron", color: (0.52, 0.50, 0.48), at: (60, -60, 110)), // mast
+        (shape: Ball(size: (7, 7, 7)), material: "glow", color: (0.00, 0.82, 1.00), at: (60, -60, 225)),                      // mast tip
+        (shape: Cylinder(radius: 9, height: 420, sides: 8), material: "iron", color: (0.46, 0.44, 0.42), at: (330, 0, 210)),  // facade pipe R
+        (shape: Cylinder(radius: 9, height: 420, sides: 8), material: "iron", color: (0.46, 0.44, 0.42), at: (-330, 140, 210)), // facade pipe L
+        (shape: Cylinder(radius: 9, height: 320, sides: 8), material: "iron", color: (0.46, 0.44, 0.42), at: (0, 330, 390), turn: (90, 0, 0)), // pipe run
+        (shape: Cylinder(radius: 26, height: 8, sides: 10), material: "glow", color: (0.22, 1.00, 0.08), at: (-60, 160, 80)), // roof vent
+    ],
+)

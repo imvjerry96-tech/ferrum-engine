@@ -1,0 +1,14 @@
+// Nuclear cooling tower — hyperbolic shell (wide base, waist, flared lip),
+// glowing green vent ring at the base, iron rim at the lip.
+(
+    materials: {
+        "shell": "materials/concrete.ron",
+        "vent": "materials/glow.ron",
+        "rim": "materials/iron.ron",
+    },
+    parts: [
+        (shape: Lathe(profile: [(340, 0), (300, 180), (255, 380), (230, 520), (240, 650), (275, 760), (300, 800), (282, 800), (258, 760), (222, 650), (212, 520), (237, 380), (282, 180), (322, 0)], sides: 20), material: "shell", color: (0.62, 0.60, 0.56)),
+        (shape: Ring(radius: 344, thickness: 12), material: "vent", color: (0.22, 1.00, 0.08), at: (0, 0, 30)),
+        (shape: Ring(radius: 292, thickness: 10), material: "rim", color: (0.55, 0.53, 0.50), at: (0, 0, 795)),
+    ],
+)

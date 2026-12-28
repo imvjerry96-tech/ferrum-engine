@@ -58,8 +58,8 @@
         // The atom plant at mid: emissive cooling towers + green lamps.
         (class: "StaticMeshActor", name: "PlantHall", location: (0, 0, 300), scale: (10, 8, 6), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.30, 0.34, 0.33)}),
         (class: "LabelActor", name: "PlantMarker", location: (0, 0, 950), properties: {"Label.text": "MID PLANT", "Label.through_walls": true, "Label.full_size": 0.0}),
-        (class: "StaticMeshActor", name: "Tower1", location: (-300, -1000, 500), scale: (8, 8, 14), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
-        (class: "StaticMeshActor", name: "Tower2", location: (300, 200, 500), scale: (8, 8, 14), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
+        (class: "StaticMeshActor", name: "Tower1", location: (-300, -1000, -200), scale: (1.18, 1.18, 1.75), properties: {"Mesh.mesh": "models/cooltower.ron", "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "Tower2", location: (300, 200, -200), scale: (1.18, 1.18, 1.75), properties: {"Mesh.mesh": "models/cooltower.ron", "Mesh.collision": false}),
         (class: "StaticMeshActor", name: "Tower3", location: (-200, 1200, 450), scale: (7, 7, 12), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
         (class: "PointLight", name: "PlantGlow1", location: (-300, -1000, 1000), properties: {"Light.intensity": 3.0, "Light.color": (0.22, 1.00, 0.08), "Light.attenuation_radius": 2500.0}),
         (class: "PointLight", name: "PlantGlow2", location: (300, 200, 1000), properties: {"Light.intensity": 2.0, "Light.color": (0.22, 1.00, 0.08), "Light.attenuation_radius": 2500.0}),
@@ -481,5 +481,12 @@
         (class: "StaticMeshActor", name: "TrimCyan4", location: (-1050, 1550, 300), scale: (0.35, 0.35, 6.0), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.00, 0.82, 1.00), "Mesh.emissive": 2.0, "Mesh.collision": false}),
         (class: "StaticMeshActor", name: "VentGreen1", location: (-300, -1000, 120), scale: (3.0, 3.0, 0.4), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.22, 1.00, 0.08), "Mesh.emissive": 2.6, "Mesh.collision": false}),
         (class: "StaticMeshActor", name: "VentGreen2", location: (300, 200, 120), scale: (3.0, 3.0, 0.4), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.22, 1.00, 0.08), "Mesh.emissive": 2.6, "Mesh.collision": false}),
+        // ---- landmark dressing: tower smoke + rooftop detail ----
+        (class: "ParticleActor", name: "SmokeColT1", location: (-300, -1000, 1150), properties: {"Particles.effect": "effects/smoke.ron"}),
+        (class: "ParticleActor", name: "SmokeColT2", location: (300, 200, 1150), properties: {"Particles.effect": "effects/smoke.ron"}),
+        (class: "StaticMeshActor", name: "Rooftop01", location: (-1200, -600, 900), properties: {"Mesh.mesh": "models/rooftop.ron", "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "Rooftop17", location: (-8200, 1200, 1200), properties: {"Mesh.mesh": "models/rooftop.ron", "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "RooftopN", location: (-18000, 6000, 2000), scale: (2.2, 2.0, 1.6), properties: {"Mesh.mesh": "models/rooftop.ron", "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "RooftopNE", location: (18000, 6000, 1500), scale: (2.0, 1.7, 1.4), properties: {"Mesh.mesh": "models/rooftop.ron", "Mesh.collision": false}),
     ],
 )
