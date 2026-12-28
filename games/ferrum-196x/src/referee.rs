@@ -85,6 +85,8 @@ pub struct Match {
     /// Scoreboard clock.
     #[state]
     log_t: f32,
+    /// Fire-light flicker clock.
+    fl: f32,
 }
 
 impl Actor for Match {
@@ -93,6 +95,16 @@ impl Actor for Match {
             return;
         }
         self.t += dt;
+        // Burning-debris lights flicker: two incommensurate sines, per-light phase.
+        self.fl += dt;
+        for (i, id) in ctx.world.actors_of_class("PointLight").iter().copied().enumerate() {
+            let n = ctx.world.actor_name(id);
+            if n.starts_with("FireGlow") || n.starts_with("CarGlow") {
+                let ph = i as f32 * 1.7;
+                let v = 4.0 * (0.78 + 0.30 * (self.fl * 3.3 + ph).sin() + 0.12 * (self.fl * 8.1 + ph).sin());
+                let _ = ctx.world.set_property(id, "Light.intensity", &Value::Float(f64::from(v)));
+            }
+        }
         // Lobby: class picks and the start gate; everyone else idles.
         if self.started < 0.5 {
             ctx.world.ui.set("phase", 0.0);

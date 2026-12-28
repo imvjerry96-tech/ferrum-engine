@@ -12,9 +12,9 @@
         (class: "PlayerStart", location: (-7000, -4800, 400), rotation: (15, 76, 0)),
 
         // Sun, air, and a hint of bloom for the neon to come.
-        (class: "DirectionalLight", name: "Sun", rotation: (-10, 35, 0), properties: {"Light.intensity": 6.0, "Light.color": (1.0, 0.38, 0.20), "Light.shadow_distance": 60000.0}),
-        (class: "SkyAtmosphere", name: "Sky", properties: {"Sky.luminance": 1.7, "Sky.stars": 0.0, "Sky.fog_density": 0.006, "Sky.volumetric_fog": true, "Sky.fog_scattering_distribution": 0.45, "Sky.ground_albedo": (0.35, 0.12, 0.08)}),
-        (class: "PostProcessVolume", name: "Look", properties: {"Settings.exposure_compensation": -0.15, "Settings.bloom_intensity": 0.22, "Settings.crimson": 0.55}),
+        (class: "DirectionalLight", name: "Sun", rotation: (-10, 35, 0), properties: {"Light.intensity": 7.0, "Light.color": (1.0, 0.38, 0.20), "Light.shadow_distance": 60000.0}),
+        (class: "SkyAtmosphere", name: "Sky", properties: {"Sky.luminance": 1.15, "Sky.stars": 0.0, "Sky.fog_density": 0.009, "Sky.fog_height_falloff": 0.55, "Sky.volumetric_fog": true, "Sky.fog_scattering_distribution": 0.6, "Sky.ground_albedo": (0.38, 0.13, 0.09)}),
+        (class: "PostProcessVolume", name: "Look", properties: {"Settings.exposure_compensation": 0.0, "Settings.bloom_intensity": 0.8, "Settings.crimson": 0.32}),
 
         // The city slab: 460 by 460 metres so every district has ground.
         (class: "StaticMeshActor", name: "Ground", location: (0, 0, -50), scale: (460, 460, 1), properties: {"Mesh.mesh": "Cube", "Mesh.material": "materials/asphalt.ron", "Mesh.color": (0.19, 0.18, 0.13), "Mesh.collision": true}),
@@ -61,8 +61,8 @@
         (class: "StaticMeshActor", name: "Tower1", location: (-300, -1000, 500), scale: (8, 8, 14), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
         (class: "StaticMeshActor", name: "Tower2", location: (300, 200, 500), scale: (8, 8, 14), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
         (class: "StaticMeshActor", name: "Tower3", location: (-200, 1200, 450), scale: (7, 7, 12), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.35, 0.90, 0.55), "Mesh.emissive": 1.5}),
-        (class: "PointLight", name: "PlantGlow1", location: (-300, -1000, 1000), properties: {"Light.intensity": 2.0, "Light.color": (0.40, 1.00, 0.60), "Light.attenuation_radius": 2500.0}),
-        (class: "PointLight", name: "PlantGlow2", location: (300, 200, 1000), properties: {"Light.intensity": 2.0, "Light.color": (0.40, 1.00, 0.60), "Light.attenuation_radius": 2500.0}),
+        (class: "PointLight", name: "PlantGlow1", location: (-300, -1000, 1000), properties: {"Light.intensity": 3.0, "Light.color": (0.22, 1.00, 0.08), "Light.attenuation_radius": 2500.0}),
+        (class: "PointLight", name: "PlantGlow2", location: (300, 200, 1000), properties: {"Light.intensity": 2.0, "Light.color": (0.22, 1.00, 0.08), "Light.attenuation_radius": 2500.0}),
         // --- Plant enrichment: reactor dome, extra towers, coolant stacks,
         //     supply crates, an asphalt apron, and a third glow. ---
         (class: "StaticMeshActor", name: "ReactorDome", location: (0, 0, 620), scale: (5, 5, 4), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.62, 0.58), "Mesh.emissive": 0.5}),
@@ -306,7 +306,7 @@
         (class: "StaticMeshActor", name: "NeonPlant2", location: (0, 410, 480), scale: (9, 0.4, 1.4), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.30, 1.00, 0.50), "Mesh.emissive": 3.0, "Mesh.collision": false}),
         (class: "StaticMeshActor", name: "ReactorCore", location: (0, 0, 600), scale: (3, 3, 3), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 1.00, 0.70), "Mesh.emissive": 4.0, "Mesh.collision": false}),
         (class: "PointLight", name: "LampGlowSpawn", location: (1200, 0, 600), properties: {"Light.intensity": 5.0, "Light.color": (1.00, 0.90, 0.70), "Light.attenuation_radius": 2600.0}),
-        (class: "PointLight", name: "LampGlowEast", location: (16000, 2000, 700), properties: {"Light.intensity": 5.0, "Light.color": (0.60, 0.85, 1.00), "Light.attenuation_radius": 3000.0}),
+        (class: "PointLight", name: "LampGlowEast", location: (16000, 2000, 700), properties: {"Light.intensity": 5.0, "Light.color": (0.00, 0.82, 1.00), "Light.attenuation_radius": 3000.0}),
 
         // --- Last-stand pass: burning wrecks and towers (fire + smoke +
         //     embers), a green glowing reactor core and steam, under a red
@@ -326,7 +326,7 @@
         (class: "ParticleActor", name: "TowerSmoke", location: (18000, 6000, 900), properties: {"Particles.effect": "effects/smoke.ron"}),
         (class: "ParticleActor", name: "GreenCore", location: (0, 0, 620), properties: {"Particles.effect": "effects/green_glow.ron"}),
         (class: "ParticleActor", name: "GreenTower", location: (750, -650, 1150), properties: {"Particles.effect": "effects/green_glow.ron"}),
-        (class: "PointLight", name: "ReactorGlow", location: (0, 0, 700), properties: {"Light.intensity": 1.5, "Light.color": (0.30, 1.00, 0.50), "Light.attenuation_radius": 2200.0}),
+        (class: "PointLight", name: "ReactorGlow", location: (0, 0, 700), properties: {"Light.intensity": 2.5, "Light.color": (0.22, 1.00, 0.08), "Light.attenuation_radius": 2200.0}),
 
         // --- Foreground burning wrecks in the player's view toward the plant. ---
         (class: "StaticMeshActor", name: "WreckNear1", location: (520, 180, 60), scale: (2.4, 1.2, 0.8), rotation: (0, 0, 20), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.22, 0.15, 0.09)}),
@@ -462,11 +462,24 @@
         (class: "StaticMeshActor", name: "FEStair1", location: (-2750, 235, 580), rotation: (62, 0, 0), scale: (0.5, 0.12, 2.4), properties: {"Mesh.mesh": "Cube", "Mesh.material": "materials/rust.ron", "Mesh.color": (0.45, 0.42, 0.40)}),
         // ---- G2: the mecha duels the titan at street level ----
         (class: "StaticMeshActor", name: "Mecha", location: (-6000, -2500, 0), rotation: (0, 0, 150), properties: {"Mesh.mesh": "models/mecha.ron", "Mesh.color": (0.78, 0.80, 0.82)}),
-        (class: "StaticMeshActor", name: "MechaBlade", location: (-5600, -2650, 1200), rotation: (0, 0, -30), scale: (0.4, 0.16, 6.4), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.45, 0.80, 1.00), "Mesh.emissive": 1.8, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "MechaBlade", location: (-5600, -2650, 1200), rotation: (0, 0, -30), scale: (0.4, 0.16, 6.4), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.00, 0.82, 1.00), "Mesh.emissive": 2.2, "Mesh.collision": false}),
         // ---- S3: animated skeletal robots on the street (rivet robot rig) ----
         (class: "SkeletalMeshActor", name: "RobotWalk1", location: (-5200, -3400, 0), rotation: (0, 100, 0), properties: {"Mesh.mesh": "models/robot.ron", "Mesh.motion": "models/robot.ron#Walk"}),
         (class: "SkeletalMeshActor", name: "RobotRun1", location: (-4200, -2900, 0), rotation: (0, 80, 0), properties: {"Mesh.mesh": "models/robot.ron", "Mesh.motion": "models/robot.ron#Run"}),
         (class: "SkeletalMeshActor", name: "RobotIdle1", location: (-3600, -2500, 0), rotation: (0, 140, 0), properties: {"Mesh.mesh": "models/robot.ron", "Mesh.motion": "models/robot.ron#Idle"}),
         (class: "SkeletalMeshActor", name: "RobotWalk2", location: (-6000, -2600, 0), rotation: (0, 60, 0), properties: {"Mesh.mesh": "models/robot.ron", "Mesh.motion": "models/robot.ron#Walk"}),
+        // ---- endgame atmosphere: cool blue hemisphere-ish fills ----
+        (class: "PointLight", name: "FillBlue1", location: (-8000, -4000, 2600), properties: {"Light.intensity": 6.0, "Light.color": (0.30, 0.50, 1.00), "Light.attenuation_radius": 9000.0, "Light.volumetric_scattering_intensity": 0.25}),
+        (class: "PointLight", name: "FillBlue2", location: (-1000, -4000, 2600), properties: {"Light.intensity": 6.0, "Light.color": (0.30, 0.50, 1.00), "Light.attenuation_radius": 9000.0, "Light.volumetric_scattering_intensity": 0.25}),
+        (class: "PointLight", name: "FillBlue3", location: (-8000, 3000, 2600), properties: {"Light.intensity": 6.0, "Light.color": (0.30, 0.50, 1.00), "Light.attenuation_radius": 9000.0, "Light.volumetric_scattering_intensity": 0.25}),
+        (class: "PointLight", name: "FillBlue4", location: (-1000, 3000, 2600), properties: {"Light.intensity": 6.0, "Light.color": (0.30, 0.50, 1.00), "Light.attenuation_radius": 9000.0, "Light.volumetric_scattering_intensity": 0.25}),
+        (class: "PointLight", name: "HQGlow", location: (1200, 0, 900), properties: {"Light.intensity": 6.0, "Light.color": (0.00, 0.82, 1.00), "Light.attenuation_radius": 4000.0}),
+        // ---- emissive trims: cyan corners on brick mid-rise, green vents at tower bases ----
+        (class: "StaticMeshActor", name: "TrimCyan1", location: (-2950, 250, 300), scale: (0.35, 0.35, 6.0), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.00, 0.82, 1.00), "Mesh.emissive": 2.0, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "TrimCyan2", location: (-2250, 950, 300), scale: (0.35, 0.35, 6.0), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.00, 0.82, 1.00), "Mesh.emissive": 2.0, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "TrimCyan3", location: (-1750, 850, 300), scale: (0.35, 0.35, 6.0), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.00, 0.82, 1.00), "Mesh.emissive": 2.0, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "TrimCyan4", location: (-1050, 1550, 300), scale: (0.35, 0.35, 6.0), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.00, 0.82, 1.00), "Mesh.emissive": 2.0, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "VentGreen1", location: (-300, -1000, 120), scale: (3.0, 3.0, 0.4), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.22, 1.00, 0.08), "Mesh.emissive": 2.6, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "VentGreen2", location: (300, 200, 120), scale: (3.0, 3.0, 0.4), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.22, 1.00, 0.08), "Mesh.emissive": 2.6, "Mesh.collision": false}),
     ],
 )
