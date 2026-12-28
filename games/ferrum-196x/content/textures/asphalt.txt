@@ -1,0 +1,11 @@
+// Worn asphalt streets: packed gravel, tar cracks and pale wheel polish, dark
+// enough that the district ground reads as road, not dirt.
+size = 1024
+relief = 0.008
+gravel = fbm(64, 4, 1)
+crack = ridged(18, 4, 5)
+patch = smoothstep(0.55, 0.75, fbm(5, 4, 2))
+polish = smoothstep(0.4, 0.7, fbm(3, 3, 2))
+height = gravel * 0.5 + crack * 0.3 + patch * 0.08
+color = mix(#26262a, mix(#3a3a3e, #4a4a4e, gravel), 0.6 + 0.4 * polish) * (0.85 + 0.3 * patch)
+roughness = 0.85 + 0.12 * gravel

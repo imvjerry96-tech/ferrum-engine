@@ -1,0 +1,2 @@
+// Wept steel for the industrial towers and rusted city blocks.
+(texture: "textures/rust.txt", mapping: World(size: 300), surface: "stone")
