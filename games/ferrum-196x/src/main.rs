@@ -3,6 +3,7 @@
 mod anomaly;
 mod art;
 mod car;
+mod traffic;
 mod citizen;
 mod hunter;
 mod pod;
@@ -46,6 +47,7 @@ fn register(classes: &mut ClassRegistry) {
     classes.register::<arrow::Arrow>();
     classes.register::<citizen::Citizen>();
     classes.register::<car::Car>();
+    classes.register::<traffic::Traffic>();
     classes.register::<nest::Nest>();
     classes.register::<referee::Match>();
     classes.register::<spotter::Camera>();

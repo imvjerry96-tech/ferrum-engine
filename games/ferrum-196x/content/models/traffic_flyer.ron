@@ -1,0 +1,17 @@
+// Flyer: hull, cockpit, four rotors, under-glow strip.
+(
+    materials: {
+        "iron": "materials/iron.ron",
+        "hull": "materials/enamel_cream.ron",
+        "glow": "materials/glow_cyan.ron",
+    },
+    parts: [
+        (shape: Box(size: (140, 80, 40), bevel: 6), at: (0, 0, 0), material: "hull", color: (1.0, 1.0, 1.0)),
+        (shape: Ball(size: (28, 34, 26)), at: (30, 0, 20), material: "iron", color: (0.4, 0.45, 0.5)),
+        (shape: Cylinder(radius: 40, height: 4, sides: 12), at: (60, 50, 25), material: "iron", color: (0.55, 0.55, 0.58)),
+        (shape: Cylinder(radius: 40, height: 4, sides: 12), at: (60, -50, 25), material: "iron", color: (0.55, 0.55, 0.58)),
+        (shape: Cylinder(radius: 40, height: 4, sides: 12), at: (-60, 50, 25), material: "iron", color: (0.55, 0.55, 0.58)),
+        (shape: Cylinder(radius: 40, height: 4, sides: 12), at: (-60, -50, 25), material: "iron", color: (0.55, 0.55, 0.58)),
+        (shape: Box(size: (100, 10, 6)), at: (0, 0, -22), material: "glow", color: (1.0, 1.0, 1.0)),
+    ],
+)

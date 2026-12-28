@@ -1,0 +1,14 @@
+// Boat: hull, cabin, mast and a lit waterline strip for the canal.
+(
+    materials: {
+        "iron": "materials/iron.ron",
+        "hull": "materials/rust.ron",
+        "glow": "materials/glow_cyan.ron",
+    },
+    parts: [
+        (shape: Box(size: (220, 80, 40), bevel: 8), at: (0, 0, 10), material: "hull", color: (1.0, 1.0, 1.0)),
+        (shape: Box(size: (80, 60, 50), bevel: 4), at: (-30, 0, 50), material: "iron", color: (0.5, 0.5, 0.52)),
+        (shape: Cylinder(radius: 4, height: 80, sides: 6), at: (40, 0, 60), material: "iron", color: (0.6, 0.6, 0.62)),
+        (shape: Box(size: (180, 10, 6)), at: (0, 0, 32), material: "glow", color: (1.0, 1.0, 1.0)),
+    ],
+)

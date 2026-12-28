@@ -1,0 +1,9 @@
+// Rail strip: one segment of the train loop, tiled by the actor scale.
+(
+    materials: {
+        "iron": "materials/iron.ron",
+    },
+    parts: [
+        (shape: Box(size: (100, 100, 8)), material: "iron", color: (0.45, 0.45, 0.48)),
+    ],
+)

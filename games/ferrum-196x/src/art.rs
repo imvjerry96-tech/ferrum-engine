@@ -16,6 +16,13 @@ pub const HUNTER_RIFLE_MESH: &str = "models/hunter_rifle.ron";
 pub const ANOMALY_MESH: &str = "models/anomaly.ron";
 /// Civilian.
 pub const CITIZEN_MESH: &str = "models/citizen.ron";
+/// Ambient traffic: bike, car, bus, train, flyer, boat.
+pub const TRAFFIC_BIKE: &str = "models/traffic_bike.ron";
+pub const TRAFFIC_CAR: &str = "models/traffic_car.ron";
+pub const TRAFFIC_BUS: &str = "models/traffic_bus.ron";
+pub const TRAFFIC_TRAIN: &str = "models/traffic_train.ron";
+pub const TRAFFIC_FLYER: &str = "models/traffic_flyer.ron";
+pub const TRAFFIC_BOAT: &str = "models/traffic_boat.ron";
 
 /// Blade for the skirmish classes, rifle for the gun classes.
 pub fn hunter_mesh(cls: f32) -> &'static str {

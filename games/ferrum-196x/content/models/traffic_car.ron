@@ -1,0 +1,19 @@
+// Car: body, cabin, four wheels, driver head, lit headlamp.
+(
+    materials: {
+        "iron": "materials/iron.ron",
+        "body": "materials/enamel_cream.ron",
+        "skin": "materials/concrete.ron",
+        "glow": "materials/glow_cyan.ron",
+    },
+    parts: [
+        (shape: Box(size: (180, 90, 45), bevel: 4), at: (0, 0, 35), material: "body", color: (1.0, 1.0, 1.0)),
+        (shape: Box(size: (90, 82, 38), bevel: 3), at: (-10, 0, 72), material: "iron", color: (0.4, 0.42, 0.45)),
+        (shape: Cylinder(radius: 16, height: 10, sides: 10), turn: (90, 0, 0), at: (60, 45, 16), material: "iron", color: (0.25, 0.25, 0.27)),
+        (shape: Cylinder(radius: 16, height: 10, sides: 10), turn: (90, 0, 0), at: (60, -45, 16), material: "iron", color: (0.25, 0.25, 0.27)),
+        (shape: Cylinder(radius: 16, height: 10, sides: 10), turn: (90, 0, 0), at: (-60, 45, 16), material: "iron", color: (0.25, 0.25, 0.27)),
+        (shape: Cylinder(radius: 16, height: 10, sides: 10), turn: (90, 0, 0), at: (-60, -45, 16), material: "iron", color: (0.25, 0.25, 0.27)),
+        (shape: Ball(size: (9, 9, 9)), at: (20, 0, 90), material: "skin", color: (0.8, 0.7, 0.6)),
+        (shape: Box(size: (6, 60, 10)), at: (88, 0, 40), material: "glow", color: (1.0, 1.0, 1.0)),
+    ],
+)

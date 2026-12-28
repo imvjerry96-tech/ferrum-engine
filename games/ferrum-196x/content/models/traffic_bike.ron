@@ -1,0 +1,17 @@
+// Bike: two wheels, frame, and a rider baked in so it reads as somebody
+// commuting. Forward is +X.
+(
+    materials: {
+        "iron": "materials/iron.ron",
+        "cloth": "materials/enamel_green.ron",
+        "skin": "materials/concrete.ron",
+    },
+    parts: [
+        (shape: Cylinder(radius: 16, height: 8, sides: 10), turn: (90, 0, 0), at: (55, 0, 16), material: "iron", color: (0.3, 0.3, 0.32)),
+        (shape: Cylinder(radius: 16, height: 8, sides: 10), turn: (90, 0, 0), at: (-55, 0, 16), material: "iron", color: (0.3, 0.3, 0.32)),
+        (shape: Box(size: (70, 10, 10)), at: (0, 0, 30), material: "iron", color: (0.5, 0.5, 0.52)),
+        (shape: Box(size: (4, 40, 4)), at: (45, 0, 45), material: "iron", color: (0.6, 0.6, 0.62)),
+        (shape: Capsule(radius: 10, height: 30), at: (-5, 0, 55), material: "cloth", color: (1.0, 1.0, 1.0)),
+        (shape: Ball(size: (9, 9, 9)), at: (-5, 0, 80), material: "skin", color: (0.8, 0.7, 0.6)),
+    ],
+)

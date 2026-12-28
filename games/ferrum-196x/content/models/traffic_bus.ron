@@ -1,0 +1,18 @@
+// Bus: long body with a lit window band so it reads at night.
+(
+    materials: {
+        "iron": "materials/iron.ron",
+        "body": "materials/enamel_cream.ron",
+        "glow": "materials/glow_cyan.ron",
+    },
+    parts: [
+        (shape: Box(size: (420, 100, 110), bevel: 5), at: (0, 0, 75), material: "body", color: (1.0, 1.0, 1.0)),
+        (shape: Box(size: (400, 102, 36)), at: (0, 0, 100), material: "glow", color: (1.0, 1.0, 1.0)),
+        (shape: Cylinder(radius: 18, height: 10, sides: 10), turn: (90, 0, 0), at: (160, 50, 18), material: "iron", color: (0.25, 0.25, 0.27)),
+        (shape: Cylinder(radius: 18, height: 10, sides: 10), turn: (90, 0, 0), at: (160, -50, 18), material: "iron", color: (0.25, 0.25, 0.27)),
+        (shape: Cylinder(radius: 18, height: 10, sides: 10), turn: (90, 0, 0), at: (0, 50, 18), material: "iron", color: (0.25, 0.25, 0.27)),
+        (shape: Cylinder(radius: 18, height: 10, sides: 10), turn: (90, 0, 0), at: (0, -50, 18), material: "iron", color: (0.25, 0.25, 0.27)),
+        (shape: Cylinder(radius: 18, height: 10, sides: 10), turn: (90, 0, 0), at: (-160, 50, 18), material: "iron", color: (0.25, 0.25, 0.27)),
+        (shape: Cylinder(radius: 18, height: 10, sides: 10), turn: (90, 0, 0), at: (-160, -50, 18), material: "iron", color: (0.25, 0.25, 0.27)),
+    ],
+)
