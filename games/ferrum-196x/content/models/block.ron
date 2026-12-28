@@ -1,0 +1,14 @@
+// City block: bevelled unit box with two wrap-around cyan window bands, so
+// blocks read as lit buildings instead of cardboard boxes. Actors scale and
+// tint the shell per block; the bands stay cyan.
+(
+    materials: {
+        "shell": "materials/concrete.ron",
+        "win": "materials/glow_cyan.ron",
+    },
+    parts: [
+        (shape: Box(size: (100, 100, 100), bevel: 4), material: "shell", color: (1.0, 1.0, 1.0)),
+        (shape: Box(size: (104, 104, 4)), at: (0, 0, 26), material: "win", color: (1.0, 1.0, 1.0)),
+        (shape: Box(size: (104, 104, 4)), at: (0, 0, -26), material: "win", color: (1.0, 1.0, 1.0)),
+    ],
+)

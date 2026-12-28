@@ -1,0 +1,3 @@
+// Cyan window bands for facades: retro-futuristic lit rows so city blocks
+// stop reading as flat cardboard boxes.
+(base_color: (0.0, 0.82, 1.0), emissive: (0.0, 0.72, 0.95), emissive_strength: 1.5)
