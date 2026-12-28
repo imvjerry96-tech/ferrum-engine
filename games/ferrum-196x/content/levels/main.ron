@@ -14,7 +14,7 @@
         // Sun, air, and a hint of bloom for the neon to come.
         (class: "DirectionalLight", name: "Sun", rotation: (-38, 35, 0), properties: {"Light.intensity": 10.0, "Light.color": (1.0, 0.94, 0.86), "Light.shadow_distance": 60000.0}),
         (class: "SkyAtmosphere", name: "Sky", properties: {"Sky.luminance": 1.4, "Sky.fog_density": 0.012, "Sky.ground_albedo": (0.25, 0.28, 0.16)}),
-        (class: "PostProcessVolume", name: "Look", properties: {"Settings.exposure_compensation": -0.15, "Settings.bloom_intensity": 0.07}),
+        (class: "PostProcessVolume", name: "Look", properties: {"Settings.exposure_compensation": -0.15, "Settings.bloom_intensity": 0.16}),
 
         // The city slab: 460 by 460 metres so every district has ground.
         (class: "StaticMeshActor", name: "Ground", location: (0, 0, -50), scale: (460, 460, 1), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.19, 0.18, 0.13), "Mesh.collision": true}),
@@ -269,5 +269,43 @@
         (class: "StaticMeshActor", name: "BarrierRoad2", location: (-3000, -6000, 60), scale: (1.2, 4, 1.2), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.44, 0.44, 0.46)}),
         (class: "StaticMeshActor", name: "DebrisMid1", location: (2200, -1200, 60), scale: (2, 2, 1), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.24, 0.24, 0.26)}),
         (class: "StaticMeshActor", name: "DebrisMid2", location: (-2400, 1400, 60), scale: (2, 2, 1), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.24, 0.24, 0.26)}),
+
+        // --- Atmosphere pass: street lamps with emissive heads, neon
+        //     bands on the towers, a glowing reactor core, and two light
+        //     pools. Bloom was raised so the emissives actually bloom. ---
+        (class: "StaticMeshActor", name: "LampPole0", location: (260, 7000, 250), scale: (0.4, 0.4, 5), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.16, 0.16, 0.18)}),
+        (class: "StaticMeshActor", name: "LampHead0", location: (260, 7000, 520), scale: (1.1, 1.1, 0.6), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (1.00, 0.92, 0.70), "Mesh.emissive": 3.0, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "LampPole1", location: (260, 11000, 250), scale: (0.4, 0.4, 5), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.16, 0.16, 0.18)}),
+        (class: "StaticMeshActor", name: "LampHead1", location: (260, 11000, 520), scale: (1.1, 1.1, 0.6), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (1.00, 0.92, 0.70), "Mesh.emissive": 3.0, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "LampPole2", location: (260, 15000, 250), scale: (0.4, 0.4, 5), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.16, 0.16, 0.18)}),
+        (class: "StaticMeshActor", name: "LampHead2", location: (260, 15000, 520), scale: (1.1, 1.1, 0.6), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (1.00, 0.92, 0.70), "Mesh.emissive": 3.0, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "LampPole3", location: (-260, 9000, 250), scale: (0.4, 0.4, 5), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.16, 0.16, 0.18)}),
+        (class: "StaticMeshActor", name: "LampHead3", location: (-260, 9000, 520), scale: (1.1, 1.1, 0.6), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (1.00, 0.92, 0.70), "Mesh.emissive": 3.0, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "LampPole4", location: (-260, 13000, 250), scale: (0.4, 0.4, 5), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.16, 0.16, 0.18)}),
+        (class: "StaticMeshActor", name: "LampHead4", location: (-260, 13000, 520), scale: (1.1, 1.1, 0.6), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (1.00, 0.92, 0.70), "Mesh.emissive": 3.0, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "LampPole5", location: (-260, 17000, 250), scale: (0.4, 0.4, 5), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.16, 0.16, 0.18)}),
+        (class: "StaticMeshActor", name: "LampHead5", location: (-260, 17000, 520), scale: (1.1, 1.1, 0.6), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (1.00, 0.92, 0.70), "Mesh.emissive": 3.0, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "LampPole6", location: (7000, 260, 250), scale: (0.4, 0.4, 5), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.16, 0.16, 0.18)}),
+        (class: "StaticMeshActor", name: "LampHead6", location: (7000, 260, 520), scale: (1.1, 1.1, 0.6), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (1.00, 0.92, 0.70), "Mesh.emissive": 3.0, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "LampPole7", location: (11000, 260, 250), scale: (0.4, 0.4, 5), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.16, 0.16, 0.18)}),
+        (class: "StaticMeshActor", name: "LampHead7", location: (11000, 260, 520), scale: (1.1, 1.1, 0.6), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (1.00, 0.92, 0.70), "Mesh.emissive": 3.0, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "LampPole8", location: (15000, 260, 250), scale: (0.4, 0.4, 5), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.16, 0.16, 0.18)}),
+        (class: "StaticMeshActor", name: "LampHead8", location: (15000, 260, 520), scale: (1.1, 1.1, 0.6), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (1.00, 0.92, 0.70), "Mesh.emissive": 3.0, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "LampPole9", location: (9000, -260, 250), scale: (0.4, 0.4, 5), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.16, 0.16, 0.18)}),
+        (class: "StaticMeshActor", name: "LampHead9", location: (9000, -260, 520), scale: (1.1, 1.1, 0.6), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (1.00, 0.92, 0.70), "Mesh.emissive": 3.0, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "LampPole10", location: (13000, -260, 250), scale: (0.4, 0.4, 5), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (0.16, 0.16, 0.18)}),
+        (class: "StaticMeshActor", name: "LampHead10", location: (13000, -260, 520), scale: (1.1, 1.1, 0.6), properties: {"Mesh.mesh": "Cylinder", "Mesh.color": (1.00, 0.92, 0.70), "Mesh.emissive": 3.0, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NeonTowerN", location: (-18000, 5280, 1700), scale: (15, 0.4, 1.2), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.20, 0.90, 1.00), "Mesh.emissive": 2.5, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NeonBlockW", location: (-18000, -4000, 1050), scale: (11, 0.4, 1.0), properties: {"Mesh.mesh": "Cube", "Mesh.color": (1.00, 0.20, 0.80), "Mesh.emissive": 2.5, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NeonTowerNE", location: (18000, 5380, 1300), scale: (13, 0.4, 1.0), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.30, 1.00, 0.50), "Mesh.emissive": 2.5, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NeonKiosk", location: (21200, 800, 560), scale: (7, 0.4, 0.9), properties: {"Mesh.mesh": "Cube", "Mesh.color": (1.00, 0.50, 0.15), "Mesh.emissive": 2.5, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NeonBlockS", location: (-4000, -16000, 1600), scale: (24, 0.4, 1.2), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.20, 0.90, 1.00), "Mesh.emissive": 2.5, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NeonTowerE2", location: (19500, -3000, 1500), scale: (8, 0.4, 1.0), properties: {"Mesh.mesh": "Cube", "Mesh.color": (1.00, 0.20, 0.80), "Mesh.emissive": 2.5, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NeonCommand", location: (-3500, 21080, 1000), scale: (13, 0.4, 1.0), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.30, 1.00, 0.50), "Mesh.emissive": 2.5, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NeonPlant1", location: (0, -410, 480), scale: (9, 0.4, 1.4), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.30, 1.00, 0.50), "Mesh.emissive": 3.0, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "NeonPlant2", location: (0, 410, 480), scale: (9, 0.4, 1.4), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.30, 1.00, 0.50), "Mesh.emissive": 3.0, "Mesh.collision": false}),
+        (class: "StaticMeshActor", name: "ReactorCore", location: (0, 0, 600), scale: (3, 3, 3), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 1.00, 0.70), "Mesh.emissive": 4.0, "Mesh.collision": false}),
+        (class: "PointLight", name: "LampGlowSpawn", location: (1200, 0, 600), properties: {"Light.intensity": 5.0, "Light.color": (1.00, 0.90, 0.70), "Light.attenuation_radius": 2600.0}),
+        (class: "PointLight", name: "LampGlowEast", location: (16000, 2000, 700), properties: {"Light.intensity": 5.0, "Light.color": (0.60, 0.85, 1.00), "Light.attenuation_radius": 3000.0}),
     ],
 )
