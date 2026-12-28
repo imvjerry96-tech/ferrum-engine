@@ -12,9 +12,9 @@
         (class: "PlayerStart", location: (1200, 0, 100), rotation: (0, 180, 0)),
 
         // Sun, air, and a hint of bloom for the neon to come.
-        (class: "DirectionalLight", name: "Sun", rotation: (-38, 35, 0), properties: {"Light.intensity": 5.0, "Light.color": (1.0, 0.66, 0.44), "Light.shadow_distance": 60000.0}),
-        (class: "SkyAtmosphere", name: "Sky", properties: {"Sky.luminance": 0.8, "Sky.fog_density": 0.02, "Sky.ground_albedo": (0.16, 0.18, 0.12)}),
-        (class: "PostProcessVolume", name: "Look", properties: {"Settings.exposure_compensation": -0.15, "Settings.bloom_intensity": 0.16}),
+        (class: "DirectionalLight", name: "Sun", rotation: (-30, 35, 0), properties: {"Light.intensity": 5.0, "Light.color": (1.0, 0.45, 0.25), "Light.shadow_distance": 60000.0}),
+        (class: "SkyAtmosphere", name: "Sky", properties: {"Sky.luminance": 0.9, "Sky.fog_density": 0.016, "Sky.volumetric_fog": true, "Sky.ground_albedo": (0.30, 0.14, 0.10)}),
+        (class: "PostProcessVolume", name: "Look", properties: {"Settings.exposure_compensation": -0.15, "Settings.bloom_intensity": 0.22}),
 
         // The city slab: 460 by 460 metres so every district has ground.
         (class: "StaticMeshActor", name: "Ground", location: (0, 0, -50), scale: (460, 460, 1), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.19, 0.18, 0.13), "Mesh.collision": true}),
@@ -307,5 +307,32 @@
         (class: "StaticMeshActor", name: "ReactorCore", location: (0, 0, 600), scale: (3, 3, 3), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 1.00, 0.70), "Mesh.emissive": 4.0, "Mesh.collision": false}),
         (class: "PointLight", name: "LampGlowSpawn", location: (1200, 0, 600), properties: {"Light.intensity": 5.0, "Light.color": (1.00, 0.90, 0.70), "Light.attenuation_radius": 2600.0}),
         (class: "PointLight", name: "LampGlowEast", location: (16000, 2000, 700), properties: {"Light.intensity": 5.0, "Light.color": (0.60, 0.85, 1.00), "Light.attenuation_radius": 3000.0}),
+
+        // --- Last-stand pass: burning wrecks and towers (fire + smoke +
+        //     embers), a green glowing reactor core and steam, under a red
+        //     apocalyptic sky. ---
+        (class: "StaticMeshActor", name: "Wreck1", location: (4000, 2500, 60), scale: (2.4, 1.2, 0.8), rotation: (0, 0, 18), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.22, 0.15, 0.09)}),
+        (class: "StaticMeshActor", name: "Wreck2", location: (-5000, -3000, 60), scale: (2.4, 1.2, 0.8), rotation: (0, 0, -25), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.12, 0.10, 0.08)}),
+        (class: "StaticMeshActor", name: "Wreck3", location: (8000, -5000, 60), scale: (2.2, 1.1, 0.7), rotation: (0, 0, 40), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.22, 0.15, 0.09)}),
+        (class: "StaticMeshActor", name: "Wreck4", location: (-3000, 8000, 60), scale: (2.4, 1.2, 0.8), rotation: (0, 0, 10), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.12, 0.10, 0.08)}),
+        (class: "ParticleActor", name: "FireWreck1", location: (4000, 2500, 90), properties: {"Particles.effect": "effects/fire.ron"}),
+        (class: "ParticleActor", name: "FireWreck2", location: (-5000, -3000, 90), properties: {"Particles.effect": "effects/fire.ron"}),
+        (class: "ParticleActor", name: "FireWreck3", location: (8000, -5000, 90), properties: {"Particles.effect": "effects/fire.ron"}),
+        (class: "ParticleActor", name: "FireTowerNE", location: (18000, 6000, 120), properties: {"Particles.effect": "effects/fire.ron"}),
+        (class: "ParticleActor", name: "FireBlockW", location: (-18000, -4000, 120), properties: {"Particles.effect": "effects/fire.ron"}),
+        (class: "ParticleActor", name: "Embers1", location: (4000, 2500, 260), properties: {"Particles.effect": "effects/ember.ron"}),
+        (class: "ParticleActor", name: "Embers2", location: (-5000, -3000, 260), properties: {"Particles.effect": "effects/ember.ron"}),
+        (class: "ParticleActor", name: "ReactorSteam", location: (0, 0, 980), properties: {"Particles.effect": "effects/smoke.ron", "Particles.tint": (0.50, 1.00, 0.60)}),
+        (class: "ParticleActor", name: "TowerSmoke", location: (18000, 6000, 900), properties: {"Particles.effect": "effects/smoke.ron"}),
+        (class: "ParticleActor", name: "GreenCore", location: (0, 0, 620), properties: {"Particles.effect": "effects/green_glow.ron"}),
+        (class: "ParticleActor", name: "GreenTower", location: (750, -650, 1150), properties: {"Particles.effect": "effects/green_glow.ron"}),
+        (class: "PointLight", name: "ReactorGlow", location: (0, 0, 700), properties: {"Light.intensity": 3.5, "Light.color": (0.30, 1.00, 0.50), "Light.attenuation_radius": 2200.0}),
+
+        // --- Foreground burning wrecks in the player's view toward the plant. ---
+        (class: "StaticMeshActor", name: "WreckNear1", location: (520, 180, 60), scale: (2.4, 1.2, 0.8), rotation: (0, 0, 20), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.22, 0.15, 0.09)}),
+        (class: "ParticleActor", name: "FireNear1", location: (520, 180, 95), properties: {"Particles.effect": "effects/fire.ron"}),
+        (class: "StaticMeshActor", name: "WreckNear2", location: (760, -240, 60), scale: (2.2, 1.1, 0.7), rotation: (0, 0, -15), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.12, 0.10, 0.08)}),
+        (class: "ParticleActor", name: "FireNear2", location: (760, -240, 95), properties: {"Particles.effect": "effects/fire.ron"}),
+        (class: "ParticleActor", name: "EmbersNear", location: (600, 0, 280), properties: {"Particles.effect": "effects/ember.ron"}),
     ],
 )

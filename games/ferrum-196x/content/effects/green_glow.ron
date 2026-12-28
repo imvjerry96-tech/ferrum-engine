@@ -1,0 +1,14 @@
+// Green radiation energy — motes and haze rising off the reactor core or a
+// glowing titan. The signature green of the last-stand reactor.
+(emitters: [
+    (
+        name: "motes", rate: 40, life: (1.5, 4.0), from: Ball(150), spread: 180, speed: (20, 80),
+        gravity: -0.25, drag: 0.5, turbulence: Some((strength: 350, size: 80)), swirl: 90,
+        look: Spark, size: [(0, 0), (0.2, 14), (1, 0)], vary: (0.6, 1.4),
+        color: [(0, "#c8ff9a"), (0.4, "#5aff8a"), (1, "#0a8a3a")], glow: 16,
+    ),
+    (
+        name: "haze", rate: 8, life: 3.0, attached: true, look: Soft, size: 320, soft: 60,
+        color: "#3aff7a", glow: 0.4, opacity: [(0, 0), (0.5, 0.3), (1, 0)],
+    ),
+])

@@ -1,0 +1,9 @@
+// A tall black smoke column — for a burning tower or the reactor stack.
+(emitters: [
+    (
+        name: "column", rate: 16, life: (5.0, 9.0), from: Ball(120), speed: (100, 180), spread: 8, gravity: -0.08, drag: 0.35,
+        turbulence: Some((strength: 140, size: 200, speed: 1.5)),
+        look: Smoke, size: [(0, 120), (1, 620)], turn: (0, 360), spin: (-20, 20),
+        color: [(0, "#4a4440"), (1, "#161210")], opacity: [(0, 0), (0.15, 0.3), (1, 0)],
+    ),
+])

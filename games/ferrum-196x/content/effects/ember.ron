@@ -1,0 +1,9 @@
+// Embers drifting up and around a fire — the floating sparks of a burning city.
+(emitters: [
+    (
+        name: "embers", rate: 20, life: (2.0, 5.0), from: Ball(90), spread: 180, speed: (10, 50),
+        gravity: -0.08, drag: 0.5, turbulence: Some((strength: 300, size: 60)), swirl: 60,
+        look: Spark, size: [(0, 0), (0.15, 10), (1, 0)], vary: (0.5, 1.3),
+        color: [(0, "#ffd27a"), (0.4, "#ff8a2a"), (1, "#d03008")], glow: 15,
+    ),
+])
