@@ -41,7 +41,7 @@ const PLANT_ARRIVE: Vec3 = Vec3::new(6200.0, 200.0, 100.0);
 /// Glow radius in which standing still channels biomass.
 const PLANT_RANGE: f32 = 900.0;
 /// Biomass per second per channeler while channeling the plant.
-const CHANNEL_XP: f32 = 0.8;
+const CHANNEL_XP: f32 = 0.5;
 
 /// Channel radius, overridable for headless verification.
 fn plant_range() -> f32 {
@@ -53,7 +53,7 @@ fn plant_range() -> f32 {
 /// Hit points per bite — citizens go down in one.
 const EAT_DAMAGE: f32 = 100.0;
 /// Experience per citizen devoured.
-const EAT_XP: f32 = 60.0;
+const EAT_XP: f32 = 25.0;
 
 /// Sewer jump: cooldown and the chase radius that triggers it.
 const JUMP_CD: f32 = 8.0;
