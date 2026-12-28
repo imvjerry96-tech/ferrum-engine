@@ -90,9 +90,9 @@
 
         // The nests: west and east districts farm early, the third guards the
         // south approach to the plant.
-        (class: "Nest", name: "Nest", location: (20800, 800, 700), scale: (6, 6, 6), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true, "hp": 1500.0, "max_hp": 1500.0}),
-        (class: "Nest", name: "NestB", location: (0, -3000, -350), scale: (5, 5, 5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true, "hp": 1500.0, "max_hp": 1500.0}),
-        (class: "Nest", name: "NestC", location: (0, -17000, -300), scale: (5, 5, 5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true, "hp": 1500.0, "max_hp": 1500.0}),
+        (class: "Nest", name: "Nest", location: (20800, 800, 700), scale: (6, 6, 6), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true}),
+        (class: "Nest", name: "NestB", location: (0, -3000, -350), scale: (5, 5, 5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true}),
+        (class: "Nest", name: "NestC", location: (0, -17000, -300), scale: (5, 5, 5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.62, 0.14, 0.12), "Mesh.collision": true}),
         // Biomass cluster shells around each nest core (visual only).
         (class: "StaticMeshActor", name: "NestDeco1", location: (21150, 800, 620), scale: (1.8, 1.8, 1.8), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),
         (class: "StaticMeshActor", name: "NestDeco2", location: (20800, 420, 620), scale: (1.5, 1.5, 1.5), properties: {"Mesh.mesh": "Sphere", "Mesh.color": (0.55, 0.10, 0.18), "Mesh.emissive": 0.35, "Mesh.collision": false}),

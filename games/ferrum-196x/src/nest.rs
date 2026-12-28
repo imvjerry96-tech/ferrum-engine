@@ -3,8 +3,9 @@
 use ferrum_engine::{Actor, Ctx, Handle, Object, components::Label, components::StaticMesh};
 use ferrum_core::LinearColor;
 
-/// Hit points a nest spawns with unless the level says otherwise.
-const MAX_HP: f32 = 100.0;
+/// Hit points a nest spawns with. Single source of truth: the level no longer
+/// overrides hp/max_hp, so every nest starts here.
+const MAX_HP: f32 = 1500.0;
 
 #[derive(Object)]
 pub struct Nest {

@@ -45,6 +45,28 @@ const BASE_HP: f32 = 100.0;
 // Walk the waypoint graph instead of a flat patrol list (slice 27).
 use crate::path;
 
+/// The reach gates for grinding a nest: given the nest's height and hiding
+/// place, which Hunter class can actually land a hit. Pure so the rules are
+/// testable without a world. `Some(reason)` = this Hunter misses; `None` =
+/// it can hit. No caller-side exceptions: the old `|| is_nest` escape and the
+/// massed-assault override are gone, so these gates decide every swing.
+pub(crate) fn nest_miss(
+    nest_z: f32,
+    in_water: bool,
+    cls: f32,
+    hunter_z: f32,
+) -> Option<&'static str> {
+    if nest_z > 400.0 && cls != 5.0 && hunter_z < 250.0 {
+        Some("roof nest: jetpack or climb")
+    } else if in_water && cls != 4.0 {
+        Some("water hides the nest: laser or orbital")
+    } else if (nest_z - hunter_z).abs() > 500.0 {
+        Some("out of reach")
+    } else {
+        None
+    }
+}
+
 /// One of the six Hunters on the board.
 #[derive(Object)]
 pub struct Hunter {
@@ -753,57 +775,43 @@ impl Hunter {
             if self.cooldown <= 0.0 {
                 self.cooldown = self.attack_cooldown;
                 self.nest_log -= dt;
-                let mut miss = "";
-                if is_nest {
-                    let me = ctx.location();
-                    let in_water = apos.z < 0.0
-                        && apos.distance(crate::anomaly::WATER) <= crate::anomaly::WATER_R;
-                    if apos.z > 400.0 && self.cls != 5.0 && me.z < 250.0 {
-                        miss = "roof nest: jetpack or climb";
-                    } else if in_water && self.cls != 4.0 {
-                        miss = "water hides the nest: laser or orbital";
-                    } else if (apos.z - me.z).abs() > 500.0 {
-                        miss = "out of reach";
+                let in_water = apos.z < 0.0
+                    && apos.distance(crate::anomaly::WATER) <= crate::anomaly::WATER_R;
+                // The reach gates decide every nest swing — no caller-side
+                // bypass. The old `|| is_nest` escape and the massed-assault
+                // override are gone; fight targets carry no nest gates.
+                let miss = if is_nest {
+                    nest_miss(apos.z, in_water, self.cls, me.z)
+                } else {
+                    None
+                };
+                match miss {
+                    None => {
+                        if is_nest {
+                            // Below-grade and roof nests sit out of the trace's
+                            // reach (the ground slab eats the beam), so a nest in
+                            // swing range takes the poke directly.
+                            let cur = match ctx.world.property(tid, "damage") {
+                                Some(Value::Float(v)) => v as f32,
+                                _ => 0.0,
+                            };
+                            ctx.world
+                                .set_property(
+                                    tid,
+                                    "damage",
+                                    &Value::Float(f64::from(cur + self.attack_damage)),
+                                )
+                                .ok();
+                        } else {
+                            self.try_attack(ctx, Some(dir / dist.max(1.0)));
+                        }
                     }
-                }
-                if !miss.is_empty() {
-                    // Massed assault: enough committed hunters on the nest
-                    // overrides the single-boom reach gates (roof/water/out of
-                    // reach) so the damage actually lands.
-                    let mass = ctx
-                        .world
-                        .actors_of_class("Hunter")
-                        .iter()
-                        .filter(|h| {
-                            ctx.world.actor_transform(**h).translation.distance(apos) < ENGAGE_R
-                        })
-                        .count() as f32;
-                    if mass >= 3.0 {
-                        miss = "";
+                    Some(reason) => {
+                        if self.nest_log <= 0.0 {
+                            self.nest_log = 4.0;
+                            println!("[hunter] {}", reason);
+                        }
                     }
-                }
-                if miss.is_empty() || is_nest {
-                    if is_nest {
-                        // Below-grade and roof nests sit out of the trace's
-                        // reach (the ground slab eats the beam), so a nest in
-                        // swing range takes the poke directly.
-                        let cur = match ctx.world.property(tid, "damage") {
-                            Some(Value::Float(v)) => v as f32,
-                            _ => 0.0,
-                        };
-                        ctx.world
-                            .set_property(
-                                tid,
-                                "damage",
-                                &Value::Float(f64::from(cur + self.attack_damage)),
-                            )
-                            .ok();
-                    } else {
-                        self.try_attack(ctx, Some(dir / dist.max(1.0)));
-                    }
-                } else if self.nest_log <= 0.0 {
-                    self.nest_log = 4.0;
-                    println!("[hunter] {}", miss);
                 }
             }
         } else if dist > ROUTE_S {
@@ -976,5 +984,39 @@ impl Hunter {
             tcls,
             ctx.world.actor_transform(target).translation.z
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::nest_miss;
+
+    #[test]
+    fn water_nest_needs_laser() {
+        // A below-grade nest hidden in water: only the laser class (4) lands.
+        assert!(nest_miss(-300.0, true, 0.0, 0.0).is_some());
+        assert_eq!(nest_miss(-300.0, true, 4.0, 0.0), None);
+    }
+
+    #[test]
+    fn roof_nest_needs_jetpack_or_height() {
+        // A roof nest (z>400): a ground hunter without the jetpack class (5)
+        // misses; a jetpack hunter up at the roof lands it.
+        assert!(nest_miss(700.0, false, 0.0, 100.0).is_some());
+        assert_eq!(nest_miss(700.0, false, 5.0, 600.0), None);
+    }
+
+    #[test]
+    fn out_of_reach_when_height_gap_too_big() {
+        // Deep nest far below the hunter; no water/roof qualifier needed.
+        assert!(nest_miss(-900.0, false, 0.0, 100.0).is_some());
+        assert!(nest_miss(1200.0, false, 5.0, 100.0).is_some());
+    }
+
+    #[test]
+    fn dry_nest_within_reach_is_hit() {
+        // The common case: a below-grade, non-water nest within reach.
+        assert_eq!(nest_miss(-350.0, false, 0.0, 100.0), None);
+        assert_eq!(nest_miss(100.0, false, 0.0, 100.0), None);
     }
 }
