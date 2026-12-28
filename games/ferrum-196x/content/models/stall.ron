@@ -1,0 +1,16 @@
+// Road stall: table, legs, goods crate and a paper umbrella.
+(
+    materials: {
+        "wood": "materials/concrete.ron",
+        "top": "materials/glow.ron",
+        "iron": "materials/iron.ron",
+    },
+    parts: [
+        (shape: Box(size: (120, 70, 8)), at: (0, 0, 74), material: "wood", color: (0.9, 0.9, 0.9)),
+        (shape: Box(size: (8, 8, 70)), at: (-50, 0, 35), material: "iron", color: (0.6, 0.6, 0.62)),
+        (shape: Box(size: (8, 8, 70)), at: (50, 0, 35), material: "iron", color: (0.6, 0.6, 0.62)),
+        (shape: Box(size: (60, 40, 18)), at: (0, 0, 87), material: "top", color: (1.0, 1.0, 1.0)),
+        (shape: Cylinder(radius: 4, height: 180, sides: 6), at: (0, 0, 90), material: "iron", color: (0.6, 0.6, 0.62)),
+        (shape: Cylinder(radius: 95, height: 6, sides: 8), at: (0, 0, 182), material: "top", color: (1.0, 1.0, 1.0)),
+    ],
+)

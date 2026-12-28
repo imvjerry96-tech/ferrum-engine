@@ -1,0 +1,15 @@
+// Zebra crossing: six stripes spanning the 360-wide avenue, oriented for a
+// north-south street; rotate 90 degrees for east-west crossings.
+(
+    materials: {
+        "p": "materials/paint_white.ron",
+    },
+    parts: [
+        (shape: Box(size: (28, 300, 2)), at: (-150, 0, 0), material: "p", color: (1.0, 1.0, 1.0)),
+        (shape: Box(size: (28, 300, 2)), at: (-90, 0, 0), material: "p", color: (1.0, 1.0, 1.0)),
+        (shape: Box(size: (28, 300, 2)), at: (-30, 0, 0), material: "p", color: (1.0, 1.0, 1.0)),
+        (shape: Box(size: (28, 300, 2)), at: (30, 0, 0), material: "p", color: (1.0, 1.0, 1.0)),
+        (shape: Box(size: (28, 300, 2)), at: (90, 0, 0), material: "p", color: (1.0, 1.0, 1.0)),
+        (shape: Box(size: (28, 300, 2)), at: (150, 0, 0), material: "p", color: (1.0, 1.0, 1.0)),
+    ],
+)

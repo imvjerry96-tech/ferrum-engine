@@ -1,0 +1,9 @@
+// Worn amber paint: lane dashes and edge lines, faintly emissive so they
+// read at night under the grade.
+(
+    base_color: (0.42, 0.34, 0.10),
+    emissive: (0.75, 0.55, 0.18),
+    emissive_strength: 0.5,
+    metallic: 0.0,
+    roughness: 0.8,
+)

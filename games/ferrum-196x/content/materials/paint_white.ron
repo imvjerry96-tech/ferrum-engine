@@ -1,0 +1,8 @@
+// Worn white paint: crosswalk stripes.
+(
+    base_color: (0.46, 0.46, 0.43),
+    emissive: (0.7, 0.7, 0.62),
+    emissive_strength: 0.45,
+    metallic: 0.0,
+    roughness: 0.8,
+)

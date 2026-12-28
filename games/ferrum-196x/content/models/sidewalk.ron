@@ -1,0 +1,9 @@
+// Sidewalk slab: raised paving strip along the avenue edges.
+(
+    materials: {
+        "pave": "materials/sidewalk.ron",
+    },
+    parts: [
+        (shape: Box(size: (100, 100, 10)), material: "pave", color: (1.0, 1.0, 1.0)),
+    ],
+)

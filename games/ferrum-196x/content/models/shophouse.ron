@@ -1,0 +1,15 @@
+// Shophouse: two-storey street frontage with awning, lit sign and door.
+// Front faces -Y; rotate the actor so the front looks at the street.
+(
+    materials: {
+        "wall": "materials/concrete.ron",
+        "sign": "materials/glow_cyan.ron",
+        "iron": "materials/iron.ron",
+    },
+    parts: [
+        (shape: Box(size: (280, 180, 420), bevel: 3), at: (0, 0, 210), material: "wall", color: (1.0, 1.0, 1.0)),
+        (shape: Box(size: (300, 70, 10)), at: (0, -120, 250), material: "iron", color: (0.6, 0.3, 0.2)),
+        (shape: Box(size: (200, 8, 44)), at: (0, -94, 340), material: "sign", color: (1.0, 1.0, 1.0)),
+        (shape: Box(size: (64, 6, 130)), at: (-60, -92, 65), material: "iron", color: (0.35, 0.35, 0.38)),
+    ],
+)

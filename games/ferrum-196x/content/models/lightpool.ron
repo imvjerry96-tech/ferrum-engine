@@ -1,0 +1,9 @@
+// Light pool disc under a street lamp.
+(
+    materials: {
+        "p": "materials/pool_amber.ron",
+    },
+    parts: [
+        (shape: Cylinder(radius: 240, height: 2, sides: 20), material: "p", color: (1.0, 1.0, 1.0)),
+    ],
+)

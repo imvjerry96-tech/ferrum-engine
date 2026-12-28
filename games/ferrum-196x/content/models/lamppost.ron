@@ -1,0 +1,13 @@
+// Street lamp: pole, arm, emissive head. The PointLight actor sits at the
+// head in the level; the head mesh is what you actually see down the block.
+(
+    materials: {
+        "iron": "materials/iron.ron",
+        "glow": "materials/glow.ron",
+    },
+    parts: [
+        (shape: Cylinder(radius: 6, height: 300, sides: 6), at: (0, 0, 150), material: "iron", color: (0.5, 0.5, 0.52)),
+        (shape: Box(size: (64, 8, 8)), at: (28, 0, 296), material: "iron", color: (0.5, 0.5, 0.52)),
+        (shape: Box(size: (44, 18, 10)), at: (56, 0, 288), material: "glow", color: (1.0, 1.0, 1.0)),
+    ],
+)

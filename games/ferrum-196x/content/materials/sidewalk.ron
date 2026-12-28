@@ -1,0 +1,6 @@
+// Concrete paving for the sidewalk strips.
+(
+    base_color: (0.155, 0.15, 0.145),
+    metallic: 0.0,
+    roughness: 0.88,
+)
