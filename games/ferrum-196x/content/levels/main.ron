@@ -9,7 +9,7 @@
     ),
     actors: [
         // Where a Hunter appears when the level starts: the north command.
-        (class: "PlayerStart", location: (0, 24000, 100), rotation: (0, 0, 0)),
+        (class: "PlayerStart", location: (1200, 0, 100), rotation: (0, 0, 0)),
 
         // Sun, air, and a hint of bloom for the neon to come.
         (class: "DirectionalLight", name: "Sun", rotation: (-38, 35, 0), properties: {"Light.intensity": 10.0, "Light.color": (1.0, 0.94, 0.86), "Light.shadow_distance": 60000.0}),

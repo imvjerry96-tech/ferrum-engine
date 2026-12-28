@@ -11,7 +11,7 @@ const XP_PENALTY: f32 = 50.0;
 /// Experience earned per Anomaly killed.
 const KILL_XP: f32 = 25.0;
 /// Where a dead Hunter wakes: the district's PlayerStart.
-const START: Vec3 = Vec3::new(400.0, 0.0, 300.0);
+const START: Vec3 = Vec3::new(1200.0, 0.0, 100.0);
 /// Distance at which a citizen's alert counts as reached.
 const ARRIVE: f32 = 200.0;
 /// How close the Hunter must stand to tap into a car.
