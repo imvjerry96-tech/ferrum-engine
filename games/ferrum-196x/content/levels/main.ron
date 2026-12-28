@@ -12,8 +12,8 @@
         (class: "PlayerStart", location: (1200, 0, 100), rotation: (0, 180, 0)),
 
         // Sun, air, and a hint of bloom for the neon to come.
-        (class: "DirectionalLight", name: "Sun", rotation: (-38, 35, 0), properties: {"Light.intensity": 10.0, "Light.color": (1.0, 0.94, 0.86), "Light.shadow_distance": 60000.0}),
-        (class: "SkyAtmosphere", name: "Sky", properties: {"Sky.luminance": 1.4, "Sky.fog_density": 0.012, "Sky.ground_albedo": (0.25, 0.28, 0.16)}),
+        (class: "DirectionalLight", name: "Sun", rotation: (-38, 35, 0), properties: {"Light.intensity": 5.0, "Light.color": (1.0, 0.66, 0.44), "Light.shadow_distance": 60000.0}),
+        (class: "SkyAtmosphere", name: "Sky", properties: {"Sky.luminance": 0.8, "Sky.fog_density": 0.02, "Sky.ground_albedo": (0.16, 0.18, 0.12)}),
         (class: "PostProcessVolume", name: "Look", properties: {"Settings.exposure_compensation": -0.15, "Settings.bloom_intensity": 0.16}),
 
         // The city slab: 460 by 460 metres so every district has ground.
