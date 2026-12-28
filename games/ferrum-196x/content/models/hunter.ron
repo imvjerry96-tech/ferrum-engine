@@ -1,8 +1,17 @@
-// Hunter placeholder body — the collision capsule made visible, plus a
-// brass collar so it reads as a person from behind. Phase 8 art replaces it.
+// Hunter body — a rough humanoid assembled from primitives so it reads as a
+// soldier, not a bare capsule: torso, head + visor, shoulders, arms, legs, and
+// the brass collar. Phase 8 art replaces it.
 (
     parts: [
-        (shape: Capsule(radius: 34, height: 160)),
-        (shape: Cylinder(radius: 37, height: 14), at: (0, 0, 40)),
+        (shape: Capsule(radius: 26, height: 92, sides: 8), at: (0, 0, 18)),    // torso
+        (shape: Ball(size: (30, 30, 34)), at: (0, 0, 80)),                     // head
+        (shape: Box(size: (26, 9, 11)), at: (0, 13, 82)),                      // visor
+        (shape: Ball(size: (20, 20, 20)), at: (26, 0, 52)),                    // shoulder R
+        (shape: Ball(size: (20, 20, 20)), at: (-26, 0, 52)),                   // shoulder L
+        (shape: Cylinder(radius: 8, height: 58, sides: 6), at: (30, 0, 24)),   // arm R
+        (shape: Cylinder(radius: 8, height: 58, sides: 6), at: (-30, 0, 24)),  // arm L
+        (shape: Cylinder(radius: 10, height: 76, sides: 6), at: (13, 0, -42)), // leg R
+        (shape: Cylinder(radius: 10, height: 76, sides: 6), at: (-13, 0, -42)),// leg L
+        (shape: Cylinder(radius: 30, height: 12, sides: 10), at: (0, 0, 56)),  // collar
     ],
 )

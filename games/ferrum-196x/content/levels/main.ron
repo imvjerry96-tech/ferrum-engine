@@ -76,7 +76,6 @@
         (class: "StaticMeshActor", name: "Crate4", location: (-1000, 550, 150), scale: (3, 3, 3), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.40, 0.40, 0.44)}),
         (class: "StaticMeshActor", name: "ApronNS", location: (0, 0, 6), scale: (2.4, 14, 0.2), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.13, 0.13, 0.14), "Mesh.collision": false}),
         (class: "StaticMeshActor", name: "ApronEW", location: (0, 0, 6), scale: (14, 2.4, 0.2), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.13, 0.13, 0.14), "Mesh.collision": false}),
-        (class: "PointLight", name: "PlantGlow3", location: (0, 0, 950), properties: {"Light.intensity": 6.0, "Light.color": (0.45, 1.00, 0.65), "Light.attenuation_radius": 3200.0}),
         (class: "StaticMeshActor", name: "Stair5", location: (19840, 800, 315), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
         (class: "StaticMeshActor", name: "Stair6", location: (20080, 800, 385), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
         (class: "StaticMeshActor", name: "Stair7", location: (20320, 800, 455), scale: (2.4, 4, 0.7), properties: {"Mesh.mesh": "Cube", "Mesh.color": (0.55, 0.55, 0.58)}),
