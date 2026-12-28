@@ -83,6 +83,24 @@
                 at: (0, 1), offset: (24, -128), size: 22, color: "#f8efdc",
                 text: "HP {hp} / {max_hp}    XP {xp}",
             ),
+            // ---- G5: the objective banner under the match line ----
+            (
+                at: (0.5, 0), offset: (0, 74), size: 20, color: "#ffb454",
+                visible: "phase > 0.5",
+                text: "DEFEND THE LAST REACTOR — ELIMINATE THE TITAN",
+            ),
+            // ---- G5: skill slots, bottom-left ----
+            (at: (0, 1), offset: (24, -208), width: 52, height: 52, background: "#0b141878", radius: 8),
+            (at: (0, 1), offset: (84, -208), width: 52, height: 52, background: "#0b141878", radius: 8),
+            (at: (0, 1), offset: (144, -208), width: 52, height: 52, background: "#0b141878", radius: 8),
+            (at: (0, 1), offset: (204, -208), width: 52, height: 52, background: "#0b141878", radius: 8),
+            // ---- G5: minimap frame, bottom-right ----
+            (at: (1, 1), offset: (-188, -188), width: 164, height: 164, background: "#0b141878", radius: 10),
+            (
+                at: (1, 1), offset: (-176, -32), size: 16, color: "#c9b892",
+                visible: "phase > 0.5",
+                text: "SECTOR 7",
+            ),
         ],
     ),
 )

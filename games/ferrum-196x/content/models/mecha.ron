@@ -1,0 +1,13 @@
+// The hunter-killer mecha from the concept: grey biped war machine, slab
+// torso, pistol legs and one sword arm. Blade glow is a separate emissive
+// actor so the whole body stays steel.
+(materials: {"steel": "materials/concrete.ron"},
+ parts: [
+     (shape: Box(size: (260, 180, 420), bevel: 24), material: "steel", color: (0.62, 0.64, 0.66), at: (0, 0, 900)),
+     (shape: Box(size: (300, 220, 260), bevel: 20), material: "steel", color: (0.55, 0.57, 0.60), at: (0, 0, 1300)),
+     (shape: Box(size: (120, 110, 120), bevel: 10), material: "steel", color: (0.70, 0.72, 0.74), at: (0, -40, 1560)),
+     (shape: Cylinder(radius: 60, top_radius: 48, height: 700, sides: 10), material: "steel", color: (0.50, 0.52, 0.55), at: (-90, 0, 400)),
+     (shape: Cylinder(radius: 60, top_radius: 48, height: 700, sides: 10), material: "steel", color: (0.50, 0.52, 0.55), at: (90, 0, 400)),
+     (shape: Cylinder(radius: 46, top_radius: 30, height: 520, sides: 8), material: "steel", color: (0.55, 0.57, 0.60), at: (-190, 0, 1150), turn: (0, 0, 18)),
+     (shape: Cylinder(radius: 40, top_radius: 26, height: 460, sides: 8), material: "steel", color: (0.55, 0.57, 0.60), at: (190, 0, 1150), turn: (0, 0, -24)),
+ ])

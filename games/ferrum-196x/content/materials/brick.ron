@@ -1,0 +1,3 @@
+// Old brick mid-rise for the street walls: scan of painted brick, world-mapped
+// so floors line up across buildings.
+(color_map: "textures/brick_diff.jpg", normal_map: "textures/brick_nor.jpg", surface_map: "textures/brick_arm.jpg", mapping: World(size: 600), variation: 0.3, surface: "stone")
