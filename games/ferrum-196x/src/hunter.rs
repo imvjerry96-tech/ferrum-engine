@@ -67,6 +67,33 @@ pub(crate) fn nest_miss(
     }
 }
 
+/// Half-angle (as a cosine) of the cone the swing's aim must fall inside to
+/// poke a nest: wide enough to feel forgiving, narrow enough that aiming at
+/// an anomaly across the plaza does not grind the nest underfoot.
+const NEST_AIM_COS: f32 = 0.5;
+
+/// Index of the nest a swing should poke: the closest living nest inside
+/// `reach` whose direction from `me` lies within the aim cone. Pure so the
+/// targeting is testable without a world.
+fn pick_swing_nest(me: Vec3, aim: Vec3, reach: f32, nests: &[Vec3]) -> Option<usize> {
+    let aim = aim.normalize_or_zero();
+    let mut best: Option<(usize, f32)> = None;
+    for (i, p) in nests.iter().enumerate() {
+        let d = p.distance(me);
+        if d >= reach {
+            continue;
+        }
+        let dir = (p - me).normalize_or_zero();
+        if dir.dot(aim) <= NEST_AIM_COS {
+            continue;
+        }
+        if best.map_or(true, |(_, bd)| d < bd) {
+            best = Some((i, d));
+        }
+    }
+    best.map(|(i, _)| i)
+}
+
 /// One of the six Hunters on the board.
 #[derive(Object)]
 pub struct Hunter {
@@ -393,7 +420,13 @@ impl Actor for Hunter {
             || std::env::var_os("F196X_AUTOATTACK").is_some();
         if wants && self.cooldown <= 0.0 {
             self.cooldown = self.attack_cooldown;
-            self.try_attack(ctx, None);
+            // The below-grade nests sit under the ground slab, out of the
+            // trace's reach: a nest inside swing range and inside the aim
+            // cone takes the poke directly, the way the bots' siege does.
+            let aim = ctx.world.player.control_rotation.forward();
+            if !self.swing_nest(ctx, aim) {
+                self.try_attack(ctx, None);
+            }
         }
         // Bot Hunters: the faction's other half fights without a mouse.
         if self.bot > 0.5 {
@@ -883,6 +916,54 @@ impl Hunter {
         }
     }
 
+    /// A below-grade or roof nest sits out of the trace's reach (the ground
+    /// slab eats the beam), so a nest inside swing range and inside the aim
+    /// cone takes the poke directly — the same bypass the bots' siege uses.
+    /// Returns whether the swing landed on a nest.
+    fn swing_nest(&mut self, ctx: &mut Ctx, aim: Vec3) -> bool {
+        let me = ctx.location();
+        let reach = self.attack_range + 150.0;
+        let mut nests: Vec<(ActorId, Vec3)> = Vec::new();
+        for id in ctx.world.actors_of_class("Nest") {
+            if matches!(
+                ctx.world.property(id, "hp"),
+                Some(Value::Float(h)) if h > 0.0
+            ) {
+                nests.push((id, ctx.world.actor_transform(id).translation));
+            }
+        }
+        let positions: Vec<Vec3> = nests.iter().map(|(_, p)| *p).collect();
+        let Some(idx) = pick_swing_nest(me, aim, reach, &positions) else {
+            return false;
+        };
+        let (tid, apos) = nests[idx];
+        let in_water = apos.z < 0.0
+            && apos.distance(crate::anomaly::WATER) <= crate::anomaly::WATER_R;
+        match nest_miss(apos.z, in_water, self.cls, me.z) {
+            Some(reason) => {
+                if self.nest_log <= 0.0 {
+                    self.nest_log = 4.0;
+                    println!("[hunter] {reason}");
+                }
+                false
+            }
+            None => {
+                let cur = match ctx.world.property(tid, "damage") {
+                    Some(Value::Float(v)) => v as f32,
+                    _ => 0.0,
+                };
+                ctx.world
+                    .set_property(
+                        tid,
+                        "damage",
+                        &Value::Float(f64::from(cur + self.attack_damage)),
+                    )
+                    .ok();
+                true
+            }
+        }
+    }
+
     /// One swing: trace forward and poke "damage" into whoever was hit.
     fn try_attack(&mut self, ctx: &mut Ctx, aim: Option<Vec3>) {
         let eye = ctx.location() + Vec3::Z * 60.0;
@@ -989,7 +1070,9 @@ impl Hunter {
 
 #[cfg(test)]
 mod tests {
-    use super::nest_miss;
+    use super::{nest_miss, pick_swing_nest};
+
+    use ferrum_engine::Vec3;
 
     #[test]
     fn water_nest_needs_laser() {
@@ -1018,5 +1101,33 @@ mod tests {
         // The common case: a below-grade, non-water nest within reach.
         assert_eq!(nest_miss(-350.0, false, 0.0, 100.0), None);
         assert_eq!(nest_miss(100.0, false, 0.0, 100.0), None);
+    }
+
+    #[test]
+    fn swing_nest_takes_the_one_in_aim_and_range() {
+        // Looking straight down: the nest below is in the cone and in range;
+        // the one up and behind is outside the cone.
+        let me = Vec3::ZERO;
+        let aim = Vec3::new(0.0, 0.0, -1.0);
+        let nests = [Vec3::new(0.0, 0.0, -400.0), Vec3::new(300.0, 0.0, 300.0)];
+        assert_eq!(pick_swing_nest(me, aim, 500.0, &nests), Some(0));
+    }
+
+    #[test]
+    fn swing_nest_prefers_the_closer_nest() {
+        // Two qualifying nests below: the nearer one wins.
+        let me = Vec3::ZERO;
+        let aim = Vec3::new(0.0, 0.0, -1.0);
+        let nests = [Vec3::new(0.0, 0.0, -400.0), Vec3::new(0.0, 0.0, -200.0)];
+        assert_eq!(pick_swing_nest(me, aim, 500.0, &nests), Some(1));
+    }
+
+    #[test]
+    fn swing_nest_skips_out_of_range_and_out_of_cone() {
+        // Far below is out of range; directly above is out of the cone.
+        let me = Vec3::ZERO;
+        let aim = Vec3::new(0.0, 0.0, -1.0);
+        let nests = [Vec3::new(0.0, 0.0, -600.0), Vec3::new(0.0, 0.0, 400.0)];
+        assert_eq!(pick_swing_nest(me, aim, 500.0, &nests), None);
     }
 }
