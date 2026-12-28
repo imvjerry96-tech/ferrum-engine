@@ -96,6 +96,23 @@
             (at: (0, 1), offset: (204, -240), width: 52, height: 52, background: "#0b141878", radius: 8),
             // ---- G5: minimap frame, bottom-right ----
             (at: (1, 1), offset: (-188, -188), width: 164, height: 164, background: "#0b141878", radius: 10),
+            // ---- Minimap content: city band, avenues, nests, spawn ----
+            (at: (1, 1), offset: (-200.0, -259.1), width: 140, height: 34, background: "#1d4a54", radius: 3),
+            (at: (1, 1), offset: (-341.8, -236.0), width: 2, height: 110, background: "#2a5f6a"),
+            (at: (1, 1), offset: (-334.6, -236.0), width: 2, height: 110, background: "#2a5f6a"),
+            (at: (1, 1), offset: (-327.4, -236.0), width: 2, height: 110, background: "#2a5f6a"),
+            (at: (1, 1), offset: (-320.2, -236.0), width: 2, height: 110, background: "#2a5f6a"),
+            (at: (1, 1), offset: (-313.1, -236.0), width: 2, height: 110, background: "#2a5f6a"),
+            (at: (1, 1), offset: (-200.0, -283.6), width: 140, height: 2, background: "#2a5f6a"),
+            (at: (1, 1), offset: (-200.0, -295.9), width: 140, height: 2, background: "#2a5f6a"),
+            (at: (1, 1), offset: (-200.0, -302.1), width: 140, height: 2, background: "#2a5f6a"),
+            (at: (1, 1), offset: (-200.0, -313.3), width: 140, height: 2, background: "#2a5f6a"),
+            (at: (1, 1), offset: (-200.0, -277.5), width: 140, height: 2, background: "#2a5f6a"),
+            (at: (1, 1), offset: (-200.0, -205.8), width: 140, height: 2, background: "#2a5f6a"),
+            (at: (1, 1), offset: (-190.2, -300.0), width: 8, height: 8, background: "#ff5a3c", radius: 4),
+            (at: (1, 1), offset: (-296.8, -280.5), width: 8, height: 8, background: "#ff5a3c", radius: 4),
+            (at: (1, 1), offset: (-296.8, -208.8), width: 8, height: 8, background: "#ff5a3c", radius: 4),
+            (at: (1, 1), offset: (-333.6, -270.3), width: 6, height: 6, background: "#9fd8ff", radius: 3),
             (
                 at: (1, 1), offset: (-176, -32), size: 16, color: "#c9b892",
                 visible: "phase > 0.5",
