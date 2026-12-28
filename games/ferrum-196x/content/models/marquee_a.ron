@@ -1,0 +1,9 @@
+(
+    materials: {
+        "n": "materials/neon_amber.ron",
+    },
+    parts: [
+        (shape: Box(size: (6, 44, 72)), at: (0, 0, 0), material: "n", color: (1.0, 1.0, 1.0)),
+        (shape: Box(size: (6, 26, 34)), at: (0, 30, -12), material: "n", color: (1.0, 1.0, 1.0)),
+    ],
+)

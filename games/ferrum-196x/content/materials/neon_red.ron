@@ -1,0 +1,9 @@
+// Neon sign materials: dark body, hot emissive tube. Marquee faces read from
+// two blocks away at night.
+(
+    base_color: (0.16, 0.03, 0.05),
+    emissive: (1.0, 0.10, 0.16),
+    emissive_strength: 2.2,
+    metallic: 0.0,
+    roughness: 0.5,
+)
