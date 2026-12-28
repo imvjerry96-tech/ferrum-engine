@@ -5,6 +5,7 @@ mod art;
 mod car;
 mod citizen;
 mod hunter;
+mod pod;
 mod nest;
 mod path;
 mod referee;
@@ -39,6 +40,7 @@ fn main() -> ExitCode {
 /// are registered for you.
 fn register(classes: &mut ClassRegistry) {
     classes.register::<hunter::Hunter>();
+    classes.register::<pod::Pod>();
     classes.register::<anomaly::Anomaly>();
     classes.register::<spit::Spit>();
     classes.register::<arrow::Arrow>();

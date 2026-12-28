@@ -1,7 +1,7 @@
 // In-game HUD, bottom-left: the Hunter's health bar, XP and the pack's reach.
 // Values are refreshed every frame by the Hunter's tick through world.ui.set.
 (
-    values: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "nest_hp": 250.0, "biomass": 0.0, "clock": 0.0, "phase": 0.0, "result": 0.0, "cls": 0.0, "credits": 0.0},
+    values: {"hp": 100.0, "max_hp": 100.0, "xp": 0.0, "nest_hp": 250.0, "biomass": 0.0, "clock": 0.0, "phase": 0.0, "result": 0.0, "cls": 0.0, "credits": 0.0, "respawn": 0.0},
     root: (
         children: [
             // ---- The lobby line, top-center ----
@@ -63,6 +63,12 @@
                 at: (0, 1), offset: (24, -176), size: 18, color: "#c9b892",
                 visible: "phase > 0.5",
                 text: "CREDITS {credits}",
+            ),
+            // ---- Respawn countdown, centre of screen while dead ----
+            (
+                at: (0.5, 0.5), offset: (-150, 40), size: 40, color: "#ff8f6b",
+                visible: "respawn > 0.5",
+                text: "RESPAWN IN {respawn}",
             ),
             // ---- Match end: the verdict lives in ui/gameover.ron now ----
             (

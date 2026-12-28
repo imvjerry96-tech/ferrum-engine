@@ -12,6 +12,10 @@ const XP_PENALTY: f32 = 50.0;
 const KILL_XP: f32 = 25.0;
 /// Where a dead Hunter wakes: the district's PlayerStart.
 const START: Vec3 = Vec3::new(1200.0, 0.0, 100.0);
+/// Countdown on the HUD between death and the pod rising.
+const RESPAWN_S: f32 = 4.0;
+/// How long the pod takes to rise out of the ground with the hunter inside.
+const RISE_S: f32 = 1.4;
 /// Distance at which a citizen's alert counts as reached.
 const ARRIVE: f32 = 200.0;
 /// How close the Hunter must stand to tap into a car.
@@ -100,6 +104,13 @@ pub struct Hunter {
     /// Set by the referee when a burned reactor blacks the district out.
     #[property(category = "State")]
     pub blacked: f32,
+    /// 0 = alive, 1 = dead (respawn countdown), 2 = rising from the pod.
+    #[state]
+    pub phase: i32,
+    #[state]
+    pub dead_t: f32,
+    #[state]
+    pub rise_t: f32,
     #[property(category = "Movement", min = 0.0)]
     walk_speed: f32,
     #[property(category = "Movement", min = 0.0)]
@@ -204,6 +215,9 @@ pub struct Hunter {
 impl Default for Hunter {
     fn default() -> Self {
         Self {
+            phase: 0,
+            dead_t: 0.0,
+            rise_t: 0.0,
             walk_speed: 480.0,
             sprint_speed: 760.0,
             look_sensitivity: 0.1,
@@ -298,6 +312,37 @@ impl Actor for Hunter {
     }
 
     fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
+        // Dead: freeze in place while the countdown runs, then rise from the
+        // pod at the start pad. No input, no movement, no bot brain.
+        if self.phase == 1 {
+            self.dead_t -= dt;
+            ctx.world.ui.set("respawn", self.dead_t.max(0.0).round());
+            if self.dead_t <= 0.0 {
+                self.phase = 2;
+                self.rise_t = RISE_S;
+                ctx.world.ui.set("respawn", 0.0);
+                let pad = Vec3::new(START.x, START.y, -700.0);
+                ctx.world.teleport(ctx.actor, Transform::at(pad));
+                ctx.world.spawn(crate::pod::Pod::default(), Transform::at(pad));
+                println!("[hunter] pod rising at the start pad");
+            }
+            return;
+        }
+        if self.phase == 2 {
+            self.rise_t -= dt;
+            let p = (1.0 - self.rise_t / RISE_S).clamp(0.0, 1.0);
+            let z = -700.0 + (START.z + 700.0) * (1.0 - (1.0 - p).powi(3));
+            ctx.world.teleport(ctx.actor, Transform::at(Vec3::new(START.x, START.y, z)));
+            if self.rise_t <= 0.0 {
+                self.phase = 0;
+                ctx.world.teleport(ctx.actor, Transform::at(START));
+                if let Some(m) = ctx.get_mut(self.body) {
+                    m.visible = true;
+                }
+                println!("[hunter] risen from the pod at the start pad");
+            }
+            return;
+        }
         // Mind control ticks down; freedom restores the faction.
         if self.mind_t > 0.0 {
             self.mind_t -= dt;
@@ -411,8 +456,13 @@ impl Actor for Hunter {
         if self.hp <= 0.0 {
             self.xp = (self.xp - XP_PENALTY).max(0.0);
             self.hp = self.max_hp;
-            println!("[hunter] died: xp={:.0}, wakes at the start", self.xp);
-            ctx.world.teleport(ctx.actor, Transform::at(START));
+            self.phase = 1;
+            self.dead_t = RESPAWN_S;
+            ctx.world.ui.set("respawn", self.dead_t.round());
+            if let Some(m) = ctx.get_mut(self.body) {
+                m.visible = false;
+            }
+            println!("[hunter] died: xp={:.0}, respawn in {:.0}s", self.xp, self.dead_t);
             return;
         }
         // Swings come from the Attack button; F196X_AUTOATTACK lets headless

@@ -1,0 +1,15 @@
+// Spawn pod: iron cradle with a cyan hatch rim and strip lights. Rises out
+// of the ground carrying the hunter, holds, sinks back.
+(
+    materials: {
+        "shell": "materials/iron.ron",
+        "glow": "materials/glow_cyan.ron",
+    },
+    parts: [
+        (shape: Cylinder(radius: 80, height: 150, sides: 10), material: "shell", color: (0.32, 0.35, 0.40)),
+        (shape: Ring(radius: 62, thickness: 10), at: (0, 0, 78), material: "glow", color: (1.0, 1.0, 1.0)),
+        (shape: Box(size: (8, 8, 110)), at: (62, 0, 20), material: "glow", color: (1.0, 1.0, 1.0)),
+        (shape: Box(size: (8, 8, 110)), at: (-62, 0, 20), material: "glow", color: (1.0, 1.0, 1.0)),
+        (shape: Cylinder(radius: 92, height: 40, sides: 10), at: (0, 0, -85), material: "shell", color: (0.24, 0.26, 0.30)),
+    ],
+)
