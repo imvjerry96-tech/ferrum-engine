@@ -24,55 +24,55 @@
             ),
             // ---- The player's kit name, one line per class ----
             (
-                at: (0, 1), offset: (24, -124), size: 18, color: "#c9b892",
+                at: (0, 1), offset: (24, -152), size: 18, color: "#c9b892",
                 visible: "phase > 0.5 and cls < 0.5",
                 text: "KIT: RIFLE",
             ),
             (
-                at: (0, 1), offset: (24, -124), size: 18, color: "#c9b892",
+                at: (0, 1), offset: (24, -152), size: 18, color: "#c9b892",
                 visible: "phase > 0.5 and cls > 0.5 and cls < 1.5",
                 text: "KIT: SCOUT",
             ),
             (
-                at: (0, 1), offset: (24, -124), size: 18, color: "#c9b892",
+                at: (0, 1), offset: (24, -152), size: 18, color: "#c9b892",
                 visible: "phase > 0.5 and cls > 1.5 and cls < 2.5",
                 text: "KIT: HEAVY",
             ),
             (
-                at: (0, 1), offset: (24, -124), size: 18, color: "#c9b892",
+                at: (0, 1), offset: (24, -152), size: 18, color: "#c9b892",
                 visible: "phase > 0.5 and cls > 2.5 and cls < 3.5",
                 text: "KIT: SABER",
             ),
             (
-                at: (0, 1), offset: (24, -124), size: 18, color: "#c9b892",
+                at: (0, 1), offset: (24, -152), size: 18, color: "#c9b892",
                 visible: "phase > 0.5 and cls > 3.5 and cls < 4.5",
                 text: "KIT: LASER",
             ),
             (
-                at: (0, 1), offset: (24, -124), size: 18, color: "#c9b892",
+                at: (0, 1), offset: (24, -152), size: 18, color: "#c9b892",
                 visible: "phase > 0.5 and cls > 4.5 and cls < 5.5",
                 text: "KIT: JETPACK",
             ),
             (
-                at: (0, 1), offset: (24, -124), size: 18, color: "#c9b892",
+                at: (0, 1), offset: (24, -152), size: 18, color: "#c9b892",
                 visible: "phase > 0.5 and cls > 5.5",
                 text: "KIT: BIKE",
             ),
             // ---- The tech-tree wallet, under the kit name ----
             (
-                at: (0, 1), offset: (24, -146), size: 18, color: "#c9b892",
+                at: (0, 1), offset: (24, -176), size: 18, color: "#c9b892",
                 visible: "phase > 0.5",
                 text: "CREDITS {credits}",
             ),
-            // ---- Match end: the verdict, centre screen ----
+            // ---- Match end: the verdict lives in ui/gameover.ron now ----
             (
                 at: (0.5, 0.5), size: 64, color: "#9fd8ff",
-                visible: "result > 0.5 and result < 1.5",
+                visible: "result > 99",
                 text: "HUNTERS WIN",
             ),
             (
                 at: (0.5, 0.5), size: 64, color: "#ff8f6b",
-                visible: "result > 1.5",
+                visible: "result > 99",
                 text: "ANOMALIES WIN",
             ),
             // ---- The health bar: dark trough, red fill that shrinks ----
@@ -90,10 +90,10 @@
                 text: "DEFEND THE LAST REACTOR — ELIMINATE THE TITAN",
             ),
             // ---- G5: skill slots, bottom-left ----
-            (at: (0, 1), offset: (24, -208), width: 52, height: 52, background: "#0b141878", radius: 8),
-            (at: (0, 1), offset: (84, -208), width: 52, height: 52, background: "#0b141878", radius: 8),
-            (at: (0, 1), offset: (144, -208), width: 52, height: 52, background: "#0b141878", radius: 8),
-            (at: (0, 1), offset: (204, -208), width: 52, height: 52, background: "#0b141878", radius: 8),
+            (at: (0, 1), offset: (24, -240), width: 52, height: 52, background: "#0b141878", radius: 8),
+            (at: (0, 1), offset: (84, -240), width: 52, height: 52, background: "#0b141878", radius: 8),
+            (at: (0, 1), offset: (144, -240), width: 52, height: 52, background: "#0b141878", radius: 8),
+            (at: (0, 1), offset: (204, -240), width: 52, height: 52, background: "#0b141878", radius: 8),
             // ---- G5: minimap frame, bottom-right ----
             (at: (1, 1), offset: (-188, -188), width: 164, height: 164, background: "#0b141878", radius: 10),
             (

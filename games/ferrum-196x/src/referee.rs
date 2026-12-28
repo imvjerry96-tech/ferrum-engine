@@ -477,8 +477,8 @@ impl Actor for Match {
                 _ => None,
             })
             .unwrap_or(0.0);
-        ctx.world.ui.set("nest_hp", nest_hp);
-        ctx.world.ui.set("biomass", biomass);
+        ctx.world.ui.set("nest_hp", nest_hp.round());
+        ctx.world.ui.set("biomass", biomass.round());
         // Nest grind funds the pack: every 25 nest damage is a credit.
         let dn = self.prev_nest - nest_hp;
         if dn > 0.0 {
@@ -514,6 +514,29 @@ impl Actor for Match {
             println!("[match] anomalies win: biomass {:.0}", biomass);
             ctx.world.ui.set("result", 2.0);
             self.over = true;
+        }
+        if self.over {
+            // End screen: summary counts, world tags off, verdict overlay on.
+            let hunters_alive = ctx
+                .world
+                .actors_of_class("Hunter")
+                .iter()
+                .copied()
+                .filter(|id| {
+                    matches!(ctx.world.property(*id, "hp"), Some(Value::Float(h)) if h > 0.0)
+                })
+                .count();
+            ctx.world.ui.set("hunters", hunters_alive as f32);
+            ctx.world.ui.set("anomalies", anomalies as f32);
+            let label_owners: Vec<_> = ctx
+                .world
+                .components_of_type::<ferrum_engine::components::Label>()
+                .map(|(_, owner, _)| owner)
+                .collect();
+            for id in label_owners {
+                let _ = ctx.world.set_property(id, "Label.visible", &Value::Bool(false));
+            }
+            ctx.world.ui.show("ui/gameover.ron");
         }
     }
 }

@@ -1,0 +1,15 @@
+// BOT follower marker: dark metallic drone with a cyan visor and spine strip
+// instead of the old unshaded white cube.
+(
+    materials: {
+        "shell": "materials/iron.ron",
+        "glow": "materials/glow.ron",
+    },
+    parts: [
+        (shape: Capsule(radius: 26, height: 70, sides: 8), material: "shell", color: (0.30, 0.33, 0.38), at: (0, 0, 40)),
+        (shape: Ball(size: (30, 30, 26)), material: "shell", color: (0.34, 0.37, 0.42), at: (0, 0, 86)),
+        (shape: Box(size: (20, 8, 8), bevel: 2), material: "glow", color: (0.00, 0.82, 1.00), at: (0, 11, 88)),
+        (shape: Cylinder(radius: 4, height: 34, sides: 6), material: "glow", color: (0.00, 0.82, 1.00), at: (0, -22, 56), turn: (90, 0, 0)),
+        (shape: Cylinder(radius: 3, height: 40, sides: 5), material: "shell", color: (0.28, 0.30, 0.34), at: (0, 0, 116)),
+    ],
+)

@@ -119,9 +119,9 @@ impl Actor for Robot {
         self.mesh = ctx.add(
             "Mesh",
             StaticMesh {
-                mesh: "Cube".into(),
-                color: LinearColor::new(0.70, 0.72, 0.78),
-                emissive: 0.25,
+                mesh: "models/bot.ron".into(),
+                color: LinearColor::new(1.0, 1.0, 1.0),
+                emissive: 0.0,
                 ..Default::default()
             },
         );

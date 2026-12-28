@@ -1,0 +1,12 @@
+// Match-end screen: dim backdrop, verdict, one-line summary, PLAY AGAIN.
+(
+    kind: Menu, pauses: true, themes: ["ui/theme.ron"], back: [Hide],
+    values: {"result": 0.0, "biomass": 0.0, "nest_hp": 0.0, "hunters": 0.0, "anomalies": 0.0},
+    root: (style: "dim", children: [(style: "curtain", children: [
+        (style: "title", text: "HUNTERS WIN", visible: "result > 0.5 and result < 1.5"),
+        (style: "title", text: "ANOMALIES WIN", visible: "result > 1.5"),
+        (style: "motto", padding: (2, 0, 0, 28),
+            text: "FINAL BIOMASS {biomass}    REACTOR {nest_hp}    HUNTERS {hunters}    ANOMALIES {anomalies}"),
+        (style: "button", name: "again", text: "PLAY AGAIN", press: [Restart], focus: true),
+    ])]),
+)

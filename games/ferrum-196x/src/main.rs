@@ -20,7 +20,7 @@ use ferrum_engine::{ClassRegistry, PlayerInput, Value, Vec2, World};
 use ferrum_launch::Game;
 
 const GAME: Game = Game {
-    title: "Ferrum 196X",
+    title: "FERRUM: 196X",
     content: concat!(env!("CARGO_MANIFEST_DIR"), "/content"),
     level: "levels/main.ron",
     register,

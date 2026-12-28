@@ -294,8 +294,7 @@ impl App {
             self.show_statistics(rate);
             self.session.keep();
             if let Some(screen) = &self.screen {
-                let title = format!("{} | {} | {rate:.0} FPS", self.game.title, self.session.status());
-                screen.window.set_title(&title);
+                screen.window.set_title(&self.game.title);
             }
             (self.last_second, self.frames, self.longest) = (now, 0, 0.0);
             self.session.reload_if_changed();

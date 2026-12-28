@@ -312,12 +312,12 @@ impl Actor for Hunter {
         self.class_movement(ctx, dt);
         // In-game HUD: health bar and XP, bottom-left, refreshed every frame.
         ctx.world.ui.show("ui/hud.ron");
-        ctx.world.ui.set("hp", self.hp);
-        ctx.world.ui.set("max_hp", self.max_hp);
-        ctx.world.ui.set("xp", self.xp);
+        ctx.world.ui.set("hp", self.hp.round());
+        ctx.world.ui.set("max_hp", self.max_hp.round());
+        ctx.world.ui.set("xp", self.xp.round());
         if self.bot < 0.5 {
             ctx.world.ui.set("cls", self.cls);
-            ctx.world.ui.set("credits", self.credits);
+            ctx.world.ui.set("credits", self.credits.round());
         }
         // The vertical slice lives on max_step_height: stairs and kerbs.
         if let Some(m) = ctx.get_mut(self.movement) {
