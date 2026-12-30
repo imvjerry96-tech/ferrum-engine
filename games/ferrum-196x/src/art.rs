@@ -16,6 +16,10 @@ pub const HUNTER_RIFLE_MESH: &str = "models/hunter_rifle.ron";
 pub const ANOMALY_MESH: &str = "models/anomaly.ron";
 /// Civilian.
 pub const CITIZEN_MESH: &str = "models/citizen.ron";
+/// Blender-built skinned humanoid (hunter_v2.glb) with Walk + Idle clips.
+pub const HUNTER_V2: &str = "models/hunter_v2.glb";
+pub const HUNTER_V2_WALK: &str = "models/hunter_v2.glb#Walk";
+pub const HUNTER_V2_IDLE: &str = "models/hunter_v2.glb#Idle";
 /// Ambient traffic: bike, car, bus, train, flyer, boat.
 pub const TRAFFIC_BIKE: &str = "models/traffic_bike.ron";
 pub const TRAFFIC_CAR: &str = "models/traffic_car.ron";

@@ -3,8 +3,8 @@
 //! and gets devoured — respawning at home — when an Anomaly's bite lands.
 
 use ferrum_engine::{
-    Actor, Ctx, Handle, LinearColor, Object, Transform, Value, Vec3,
-    components::{Capsule, CharacterMovement, StaticMesh},
+    Actor, Ctx, Handle, LinearColor, Name, Object, Transform, Value, Vec3,
+    components::{Capsule, CharacterMovement, SkeletalMesh, StaticMesh},
 };
 
 /// Distance at which a citizen spots an Anomaly and screams.
@@ -25,6 +25,8 @@ pub struct Citizen {
     pub team: f32,
 
     movement: Handle<CharacterMovement>,
+    /// Skinned body: Walk clip while wandering, Idle while paused.
+    body: Handle<SkeletalMesh>,
     /// Wander clock: drives the patrol direction.
     t: f32,
     /// Held heading: citizens walk a straight line, not an endless circle.
@@ -49,6 +51,7 @@ impl Default for Citizen {
             damage: 0.0,
             team: 2.0,
             movement: Handle::default(),
+            body: Handle::default(),
             t: 0.0,
             dir: Vec3::ZERO,
             re_t: 0.0,
@@ -79,12 +82,13 @@ impl Actor for Citizen {
                 ..Default::default()
             },
         );
-        let body = StaticMesh {
-            mesh: crate::art::CITIZEN_MESH.into(),
+        let body = SkeletalMesh {
+            mesh: crate::art::HUNTER_V2.into(),
+            motion: crate::art::HUNTER_V2_WALK.into(),
             tint: LinearColor::new(0.35, 0.65, 0.30),
             ..Default::default()
         };
-        ctx.attach("Body", body, root, Transform::IDENTITY);
+        self.body = ctx.attach("Body", body, root, Transform::IDENTITY);
     }
 
     fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
@@ -179,6 +183,16 @@ impl Citizen {
             if hash01(self.home.y * 0.71 + self.seed * 1.61) < 0.25 {
                 self.idle_t = 1.0 + hash01(self.seed * 2.37) * 2.0;
                 self.dir = Vec3::ZERO;
+            }
+        }
+        if let Some(b) = ctx.get_mut(self.body) {
+            let want: Name = if self.idle_t > 0.0 {
+                crate::art::HUNTER_V2_IDLE.into()
+            } else {
+                crate::art::HUNTER_V2_WALK.into()
+            };
+            if b.motion != want {
+                b.motion = want;
             }
         }
         let speed = if self.panic { 1.6 } else { 1.0 };

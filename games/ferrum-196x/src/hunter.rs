@@ -2,8 +2,9 @@
 //! camera on a spring arm behind it. Placeholder body until Phase 8 art.
 
 use ferrum_engine::{
-    Actor, ActorId, Ctx, Handle, Object, Rotator, Transform, Value, Vec3,
-    components::{Camera, Capsule, CharacterMovement, SpringArm, StaticMesh},
+    Name,
+    Actor, ActorId, Ctx, Handle, LinearColor, Object, Rotator, Transform, Value, Vec3,
+    components::{Camera, Capsule, CharacterMovement, SkeletalMesh, SpringArm, StaticMesh},
 };
 
 /// Experience lost when a Hunter dies (GDD: death costs XP, respawn at start).
@@ -112,6 +113,8 @@ pub struct Hunter {
     home_x: f32,
     home_y: f32,
     home_z: f32,
+    /// Previous position, to pick Walk vs Idle clip.
+    last_pos: Vec3,
     #[state]
     pub dead_t: f32,
     #[state]
@@ -167,7 +170,7 @@ pub struct Hunter {
     #[property(category = "Faction")]
     pub cls: f32,
     /// Body mesh handle, retargeted when the kit changes class.
-    pub body: Handle<StaticMesh>,
+    pub body: Handle<SkeletalMesh>,
     /// Faction number: 0 Hunters, 1 Anomalies, 2 civilians.
     #[property(category = "Faction")]
     pub team: f32,
@@ -226,6 +229,7 @@ impl Default for Hunter {
             home_x: 0.0,
             home_y: 0.0,
             home_z: 0.0,
+            last_pos: Vec3::ZERO,
             walk_speed: 480.0,
             sprint_speed: 760.0,
             look_sensitivity: 0.1,
@@ -314,12 +318,32 @@ impl Actor for Hunter {
         };
         let arm = ctx.attach("Arm", arm, root, Transform::at(Vec3::Z * 55.0)).cast();
         ctx.attach("Camera", Camera { field_of_view: 80.0 }, arm, Transform::IDENTITY);
-        // Tactical armour; the weapon variant follows the class kit.
-        let body = StaticMesh { mesh: crate::art::hunter_mesh(self.cls).into(), ..Default::default() };
+        // Skinned humanoid from Blender; the kit mesh variants are the
+        // .glb drop-in point for weaponled art later.
+        let body = SkeletalMesh {
+            mesh: crate::art::HUNTER_V2.into(),
+            motion: crate::art::HUNTER_V2_WALK.into(),
+            tint: LinearColor::new(0.75, 0.78, 0.82),
+            ..Default::default()
+        };
         self.body = ctx.attach("Body", body, root, Transform::IDENTITY);
     }
 
     fn tick(&mut self, ctx: &mut Ctx, dt: f32) {
+        // Walk clip while moving, Idle clip while standing.
+        let here = ctx.location();
+        let moved = here.distance(self.last_pos) > 0.5;
+        self.last_pos = here;
+        if let Some(b) = ctx.get_mut(self.body) {
+            let want: Name = if moved {
+                crate::art::HUNTER_V2_WALK.into()
+            } else {
+                crate::art::HUNTER_V2_IDLE.into()
+            };
+            if b.motion != want {
+                b.motion = want;
+            }
+        }
         if self.home_z == 0.0 && self.phase == 0 {
             let p = ctx.transform().translation;
             self.home_x = p.x;
