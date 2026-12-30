@@ -83,8 +83,8 @@ impl Actor for Citizen {
             },
         );
         let body = SkeletalMesh {
-            mesh: crate::art::HUNTER_V2.into(),
-            motion: crate::art::HUNTER_V2_WALK.into(),
+            mesh: crate::art::HERO_C2.into(),
+            motion: crate::art::HERO_C2_WALK.into(),
             tint: LinearColor::new(0.35, 0.65, 0.30),
             ..Default::default()
         };
@@ -187,9 +187,9 @@ impl Citizen {
         }
         if let Some(b) = ctx.get_mut(self.body) {
             let want: Name = if self.idle_t > 0.0 {
-                crate::art::HUNTER_V2_IDLE.into()
+                crate::art::HERO_C2_IDLE.into()
             } else {
-                crate::art::HUNTER_V2_WALK.into()
+                crate::art::HERO_C2_WALK.into()
             };
             if b.motion != want {
                 b.motion = want;

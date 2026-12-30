@@ -1464,8 +1464,9 @@
         (class: "Traffic", name: "Traffic19", location: (0, 0, 0), properties: {"kind": 5.0, "speed": 220.0, "t": 32200.0}),
         (class: "Traffic", name: "Traffic20", location: (0, 0, 0), properties: {"kind": 5.0, "speed": 220.0, "t": 36400.0}),
         (class: "Traffic", name: "Traffic21", location: (0, 0, 0), properties: {"kind": 5.0, "speed": 220.0, "t": 40600.0}),
-        (class: "SkeletalMeshActor", name: "HunterV2Walk", location: (-6800, -4600, 0), rotation: (0, 90, 0), properties: {"Mesh.mesh": "models/hunter_v2.glb", "Mesh.motion": "models/hunter_v2.glb#Walk", "Mesh.material": "materials/iron.ron", "Mesh.tint": (0.75, 0.78, 0.82)}),
-        (class: "SkeletalMeshActor", name: "HunterV2Idle", location: (-6500, -4600, 0), rotation: (0, 120, 0), properties: {"Mesh.mesh": "models/hunter_v2.glb", "Mesh.motion": "models/hunter_v2.glb#Idle", "Mesh.material": "materials/iron.ron", "Mesh.tint": (0.75, 0.78, 0.82)}),
-        (class: "SkeletalMeshActor", name: "CitizenV2Walk", location: (-6200, -4600, 0), rotation: (0, 60, 0), properties: {"Mesh.mesh": "models/hunter_v2.glb", "Mesh.motion": "models/hunter_v2.glb#Walk", "Mesh.material": "materials/enamel_green.ron", "Mesh.tint": (0.55, 0.75, 0.55)}),
+        (class: "SkeletalMeshActor", name: "HeroC1", location: (-6800, -4600, 0), rotation: (0, 90, 0), properties: {"Mesh.mesh": "models/hero_c1.glb", "Mesh.motion": "models/hero_c1.glb#Walk", "Mesh.material": "materials/iron.ron"}),
+        (class: "SkeletalMeshActor", name: "HeroC2", location: (-6500, -4600, 0), rotation: (0, 110, 0), properties: {"Mesh.mesh": "models/hero_c2.glb", "Mesh.motion": "models/hero_c2.glb#Walk", "Mesh.material": "materials/iron.ron"}),
+        (class: "SkeletalMeshActor", name: "HeroC3", location: (-6200, -4600, 0), rotation: (0, 70, 0), properties: {"Mesh.mesh": "models/hero_c3.glb", "Mesh.motion": "models/hero_c3.glb#Idle", "Mesh.material": "materials/iron.ron"}),
+        (class: "SkeletalMeshActor", name: "HeroC4", location: (-5900, -4600, 0), rotation: (0, 90, 0), properties: {"Mesh.mesh": "models/hero_c4.glb", "Mesh.motion": "models/hero_c4.glb#Walk", "Mesh.material": "materials/iron.ron"}),
     ],
 )

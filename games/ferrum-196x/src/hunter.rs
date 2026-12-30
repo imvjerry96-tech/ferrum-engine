@@ -321,8 +321,8 @@ impl Actor for Hunter {
         // Skinned humanoid from Blender; the kit mesh variants are the
         // .glb drop-in point for weaponled art later.
         let body = SkeletalMesh {
-            mesh: crate::art::HUNTER_V2.into(),
-            motion: crate::art::HUNTER_V2_WALK.into(),
+            mesh: crate::art::hero_glb(self.cls).into(),
+            motion: crate::art::hero_walk(self.cls).into(),
             tint: LinearColor::new(0.75, 0.78, 0.82),
             ..Default::default()
         };
@@ -336,9 +336,9 @@ impl Actor for Hunter {
         self.last_pos = here;
         if let Some(b) = ctx.get_mut(self.body) {
             let want: Name = if moved {
-                crate::art::HUNTER_V2_WALK.into()
+                crate::art::hero_walk(self.cls).into()
             } else {
-                crate::art::HUNTER_V2_IDLE.into()
+                crate::art::hero_idle(self.cls).into()
             };
             if b.motion != want {
                 b.motion = want;

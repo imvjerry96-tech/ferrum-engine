@@ -141,7 +141,7 @@ impl Actor for Match {
                             h.credits
                         );
                         if let Some(m) = ctx.get_mut(bh) {
-                            m.mesh = crate::art::hunter_mesh(cls).into();
+                            m.mesh = crate::art::hero_glb(cls).into();
                         }
                     } else {
                         println!(
